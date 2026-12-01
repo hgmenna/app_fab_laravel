@@ -180,6 +180,35 @@ function regulationCandidate(array $attributes): Tournament
     ], $attributes));
 }
 
+it('shows distance verification while creating a tournament using categories selected in modalities', function () {
+    regulationTournament([]);
+    $state = regulationCandidate(['categories' => []])->getAttributes();
+    $state['tournamentModalities'] = [
+        'new-row' => ['categories' => [(string) $this->category->id]],
+    ];
+    $get = new class($state) extends \Filament\Schemas\Components\Utilities\Get {
+        public function __construct(private array $values) {}
+        public function __invoke(string|\Filament\Schemas\Components\Component $key = '', bool $isAbsolute = false): mixed
+        {
+            return $this->values[$key] ?? null;
+        }
+    };
+    $schema = \App\Filament\Resources\Tournaments\Schemas\TournamentForm::configure(\Filament\Schemas\Schema::make());
+    $tabs = $schema->getComponents(withHidden: true)[0]->getDefaultChildComponents();
+    $tab = collect($tabs)->first(fn ($tab) => $tab->getLabel() === 'Verificación de distancias');
+    $visibility = (new ReflectionProperty($tab, 'isVisible'))->getValue($tab);
+    expect($visibility($get, null))->toBeTrue();
+    $state['tournamentModalities'] = [];
+    $emptyGet = new class($state) extends \Filament\Schemas\Components\Utilities\Get {
+        public function __construct(private array $values) {}
+        public function __invoke(string|\Filament\Schemas\Components\Component $key = '', bool $isAbsolute = false): mixed
+        {
+            return $this->values[$key] ?? null;
+        }
+    };
+    expect($visibility($emptyGet, null))->toBeFalse();
+});
+
 it('blocks every overlapping tournament when either type is exclusive', function () {
     $this->officialType->update(['exclusive_during_dates' => true]);
     regulationTournament(['tournament_type_id' => $this->officialType->id]);

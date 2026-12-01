@@ -382,6 +382,7 @@ class TournamentForm
                                     'external_venue_name', 'external_venue_address', 'external_venue_city',
                                     'external_venue_state_id', 'start_date', 'end_date', 'categories',
                                 ])->mapWithKeys(fn (string $field): array => [$field => $get($field)])->all());
+                                $candidate->categories = self::modalityCategoryIds($get('tournamentModalities') ?? []);
 
                                 if ($record) {
                                     $candidate->setAttribute('id', $record->id);
@@ -413,7 +414,7 @@ class TournamentForm
                                                     'external_venue_state_id' => $get('../../external_venue_state_id'),
                                                     'start_date' => $get('../../start_date'),
                                                     'end_date' => $get('../../end_date'),
-                                                    'categories' => $get('../../categories') ?? [],
+                                                    'categories' => self::modalityCategoryIds($get('../../tournamentModalities') ?? []),
                                                     'status' => $get('../../status') ?? 'draft',
                                                 ]);
 
@@ -581,11 +582,9 @@ class TournamentForm
                                     ->helperText('Cada modalidad administra sus categorías, precios y horarios.')
                                     ->minItems(1)->defaultItems(1)->collapsible()->live()
                                     ->afterStateUpdated(function (?array $state, Set $set): void {
-                                        $categories = collect($state ?? [])->flatMap(
-                                            fn (array $item): array => $item['categories'] ?? []
-                                        )->unique()->values()->all();
-                                        $set('../categories', $categories);
-                                        $set('../manual_route_checks', []);
+                                        $categories = self::modalityCategoryIds($state ?? []);
+                                        $set('categories', $categories);
+                                        $set('manual_route_checks', []);
                                     })->itemLabel(
                                         fn (array $state): ?string => DisciplineModality::find($state['discipline_modality_id'] ?? null)?->name
                                     )->schema([
@@ -617,6 +616,13 @@ class TournamentForm
                     ])->disabled(fn () => ! Auth::user()->canGloballyOrInAnyDiscipline('EditField')),
 
             ]);
+    }
+
+    public static function modalityCategoryIds(array $modalities): array
+    {
+        return collect($modalities)->flatMap(fn (array $item): array => $item['categories'] ?? [])
+            ->filter(fn ($id): bool => filled($id))
+            ->map(fn ($id): int => (int) $id)->unique()->values()->all();
     }
 
     public static function getResource(): string
