@@ -81,8 +81,7 @@ class TournamentRegistrationsTable
                     ->label('Integrantes')->listWithLineBreaks()->bulleted()
                     ->getStateUsing(function (TournamentRegistration $record): array {
                         $players = $record->participants->pluck('player')->filter();
-                        $categories = $record->competitionCategories();
-                        return $players->map(fn ($player) => $player->full_name.': '.($categories[$player->id] ?: 'Sin categoría'))->all();
+                        return $players->map(fn ($player) => $player->full_name)->all();
                     }),
 
                 // Categoría del ranking, con afiliación como respaldo si no tiene ranking.
