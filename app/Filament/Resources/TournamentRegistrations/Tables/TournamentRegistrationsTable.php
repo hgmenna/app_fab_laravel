@@ -59,8 +59,7 @@ class TournamentRegistrationsTable
                     ->label('Modalidad')->badge()->sortable(),
 
                 TextColumn::make('competition_name')
-                    ->description(fn (TournamentRegistration $record): ?string => $record->team_name ? $record->participant_names : null)
-                    ->label('Equipo / integrantes')
+                    ->label('Equipo')
                     ->getStateUsing(fn (TournamentRegistration $record): string => $record->competition_name ?: 'Sin integrantes')
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query
                           ->where('team_name', 'like', "%{$search}%")
@@ -79,22 +78,22 @@ class TournamentRegistrationsTable
                     ->label('Clubes')->listWithLineBreaks()->bulleted(),
 
                 TextColumn::make('participant_categories')
-                    ->label('Categorías')->listWithLineBreaks()->bulleted()
+                    ->label('Integrantes')->listWithLineBreaks()->bulleted()
                     ->getStateUsing(function (TournamentRegistration $record): array {
                         $players = $record->participants->pluck('player')->filter();
                         $categories = $record->competitionCategories();
                         return $players->map(fn ($player) => $player->full_name.': '.($categories[$player->id] ?: 'Sin categoría'))->all();
                     }),
 
-                // Columna para la Categoría del Ranking
+                // Categoría del ranking, con afiliación como respaldo si no tiene ranking.
                 TextColumn::make('ranking_category')
-                    ->label('C/R')
+                    ->label('Cat')
                     ->alignCenter()
                     ->listWithLineBreaks()->bulleted()
                     ->getStateUsing(function (TournamentRegistration $record): array {
                         $players = $record->participants->pluck('player')->filter();
-                        $rankings = app(\App\Services\RegistrationPlayerCategory::class)->rankings($players);
-                        return $players->map(fn ($player) => trim((string) $rankings->get($player->id)?->category) ?: '—')->all();
+                        $categories = app(\App\Services\RegistrationPlayerCategory::class)->codes($players);
+                        return $players->map(fn ($player) => $categories->get($player->id) ?: '—')->all();
                     }
                     ),
 
