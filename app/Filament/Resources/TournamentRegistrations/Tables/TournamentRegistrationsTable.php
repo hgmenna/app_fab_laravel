@@ -10,7 +10,6 @@ use App\Filament\Resources\TournamentRegistrations\TournamentRegistrationResourc
 use App\Mail\TournamentRegistrationNotification;
 use App\Models\Category;
 use App\Models\Federation;
-use App\Models\GeneralRanking;
 use App\Models\State;
 use App\Models\ThreeCushionStageResult;
 use App\Models\TournamentRegistration;
@@ -52,6 +51,8 @@ class TournamentRegistrationsTable
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with([
                 'tournamentInstance',
+                'participants.player.category',
+                'tournamentModality.modality',
             ]))
             ->columns([
                 TextColumn::make('tournamentModality.modality.name')
@@ -77,17 +78,23 @@ class TournamentRegistrationsTable
                 TextColumn::make('participants.player.club.name')
                     ->label('Clubes')->listWithLineBreaks()->bulleted(),
 
-                TextColumn::make('participants.player.category.name')
-                    ->label('Categorías')->listWithLineBreaks()->bulleted(),
+                TextColumn::make('participant_categories')
+                    ->label('Categorías')->listWithLineBreaks()->bulleted()
+                    ->getStateUsing(function (TournamentRegistration $record): array {
+                        $players = $record->participants->pluck('player')->filter();
+                        $categories = $record->competitionCategories();
+                        return $players->map(fn ($player) => $player->full_name.': '.($categories[$player->id] ?: 'Sin categoría'))->all();
+                    }),
 
                 // Columna para la Categoría del Ranking
                 TextColumn::make('ranking_category')
                     ->label('C/R')
                     ->alignCenter()
-                    ->getStateUsing(function ($record) {
-                        return GeneralRanking::where('first_name', $record->player?->first_name)
-                            ->where('last_name', $record->player?->last_name)
-                            ->value('category') ?? '-';
+                    ->listWithLineBreaks()->bulleted()
+                    ->getStateUsing(function (TournamentRegistration $record): array {
+                        $players = $record->participants->pluck('player')->filter();
+                        $rankings = app(\App\Services\RegistrationPlayerCategory::class)->rankings($players);
+                        return $players->map(fn ($player) => trim((string) $rankings->get($player->id)?->category) ?: '—')->all();
                     }
                     ),
 
@@ -95,10 +102,11 @@ class TournamentRegistrationsTable
                 TextColumn::make('ranking_rg')
                     ->label('RG')
                     ->alignCenter()
-                    ->getStateUsing(function ($record) {
-                        return GeneralRanking::where('first_name', $record->player?->first_name)
-                            ->where('last_name', $record->player?->last_name)
-                            ->value('RG') ?? '-';
+                    ->listWithLineBreaks()->bulleted()
+                    ->getStateUsing(function (TournamentRegistration $record): array {
+                        $players = $record->participants->pluck('player')->filter();
+                        $rankings = app(\App\Services\RegistrationPlayerCategory::class)->rankings($players);
+                        return $players->map(fn ($player) => (string) ($rankings->get($player->id)?->RG ?? '—'))->all();
                     }
                     ),
 

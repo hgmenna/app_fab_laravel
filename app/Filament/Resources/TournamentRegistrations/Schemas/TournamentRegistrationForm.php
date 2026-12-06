@@ -128,6 +128,13 @@ class TournamentRegistrationForm
             return [];
         }
         $categories = Category::whereIn('id', $configuration->categories ?? [])->get(['id', 'code']);
+        if (self::requiredPlayers($configurationId) === 4) {
+            $players = app(\App\Services\RegistrationPlayerCategory::class)->constrainTeamEligibility(
+                Player::query()->where('is_enabled_to_compete', true), $categories,
+            )->with('category')->orderBy('last_name')->orderBy('first_name')->get();
+            $codes = app(\App\Services\RegistrationPlayerCategory::class)->codes($players);
+            return $players->mapWithKeys(fn (Player $player): array => [$player->id => $player->full_name.' ('.($codes->get($player->id) ?: 'Sin categoría').')'])->all();
+        }
         $permanent = $categories->whereNotIn('code', ['M', 'N'])->pluck('id');
         $rankingCodes = $categories->whereIn('code', ['M', 'N'])->pluck('code');
 

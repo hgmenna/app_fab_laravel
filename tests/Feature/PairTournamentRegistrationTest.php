@@ -126,6 +126,53 @@ function saveTeamMatch($modality, array $match, bool $ko = false): void
     app(\App\Services\TeamCompetitionService::class)->saveResult($modality, $match['id'], $scores, $lines);
 }
 
+it('shows each team member ranking category before affiliation using player identity', function () {
+    [$modality, $teams] = teamCompetitionFixture(1);
+    DB::table('categories')->insert([['id' => 2, 'code' => 'M', 'name' => 'Master'], ['id' => 3, 'code' => 'N', 'name' => 'Nacional'], ['id' => 4, 'code' => 'P', 'name' => 'Primera']]);
+    DB::table('tournament_modalities')->where('id', $modality->id)->update(['categories' => '[1,2,3,4]']);
+    DB::table('general_rankings')->insert([['player_id' => 1, 'category' => 'M'], ['player_id' => 2, 'category' => 'N'], ['player_id' => 3, 'category' => ' p ']]);
+    expect($teams[0]->competitionCategories())->toBe([1 => 'M', 2 => 'N', 3 => 'P', 4 => 'T']);
+    $options = \App\Filament\Resources\TournamentRegistrations\Schemas\TournamentRegistrationForm::eligiblePlayers($modality->id);
+    expect($options[1])->toContain('(M)')->and($options[2])->toContain('(N)')->and($options[3])->toContain('(P)')->and($options[4])->toContain('(T)');
+    DB::table('general_rankings')->where('player_id', 2)->update(['category' => '  ']);
+    expect($teams[0]->fresh()->competitionCategories()[2])->toBe('T');
+});
+
+it('rejects a ranked team member whose affiliation alone would allow registration including reserves', function () {
+    [$modality, $teams] = teamCompetitionFixture(1);
+    DB::table('general_rankings')->insert([['player_id' => 6, 'category' => 'M']]);
+    $form = \App\Filament\Resources\TournamentRegistrations\Schemas\TournamentRegistrationForm::class;
+    expect($form::eligiblePlayers($modality->id))->not->toHaveKey(6);
+    expect(fn () => TournamentRegistration::create(['tournament_id' => 1, 'tournament_modality_id' => $modality->id, 'team_name' => 'Otro equipo', 'player_ids' => [5,6,7,8]]))->toThrow(ValidationException::class);
+    expect(fn () => $teams[0]->update(['reserve_player_ids' => [6]]))->toThrow(ValidationException::class);
+    DB::table('categories')->insert(['id' => 2, 'code' => 'M', 'name' => 'Master']);
+    DB::table('tournament_modalities')->where('id', $modality->id)->update(['categories' => '[1,2]']);
+    $registration = TournamentRegistration::create(['tournament_id' => 1, 'tournament_modality_id' => $modality->id, 'team_name' => 'Otro equipo', 'player_ids' => [5,6,7,8]]);
+    expect($registration->competitionCategories())->toBe([5 => 'T', 6 => 'M', 7 => 'T', 8 => 'T']);
+});
+
+it('renders every rubber and encounter points in the zone grid from either team perspective', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(2); $service = app(\App\Services\TeamCompetitionService::class);
+    $competition = $service->saveGroups($modality, [['name' => 'A', 'teams' => $teams->pluck('id')->all()]]);
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    $match = $competition->state['matches'][0];
+    $pending = preg_replace('/\s+/', '', strip_tags(view('partials.team-zone-results', ['encounter' => $match, 'teamId' => $match['teams'][0]])->render()));
+    expect($pending)->toContain('Puntosencuentro:Pendientes')->toContain('IndividualA:—–—');
+    saveTeamMatch($modality, $match);
+    $match = $competition->fresh()->state['matches'][0];
+    foreach ([0,1] as $side) {
+        $html = preg_replace('/\s+/', '', strip_tags(view('partials.team-zone-results', ['encounter' => $match, 'teamId' => $match['teams'][$side]])->render()));
+        expect($html)->toContain($side === 0 ? 'IndividualA:100–70' : 'IndividualA:70–100')
+            ->toContain($side === 0 ? 'IndividualB:100–80' : 'IndividualB:80–100')
+            ->toContain($side === 0 ? 'Parejas:100–90' : 'Parejas:90–100')
+            ->toContain($side === 0 ? 'Relevo:160–120' : 'Relevo:120–160')
+            ->toContain($side === 0 ? 'Puntosdeset:5–0' : 'Puntosdeset:0–5')
+            ->toContain($side === 0 ? 'Puntosencuentro:3' : 'Puntosencuentro:0');
+    }
+    $competition->fresh()->update(['is_public' => true]);
+    $this->get(route('team-competition.public', $competition->public_slug))->assertOk()->assertSee('vs. Equipo 1')->assertSee('vs. Equipo 2')->assertSee('Individual A:');
+});
+
 function teamMarkerFixture(): array
 {
     [$modality, $teams, $slot] = teamCompetitionFixture(3);

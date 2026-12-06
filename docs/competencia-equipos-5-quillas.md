@@ -6,6 +6,8 @@ Base deportiva: «World Championship 5 Pins National teams», UMB, vigente desde
 
 En modalidades de cuatro integrantes, cada inscripción representa un equipo: nombre obligatorio, cuatro titulares y suplentes opcionales. Un jugador no puede figurar en dos equipos de la misma modalidad, tampoco como suplente. Se conserva la aprobación pendiente de pago cuando corresponde. En otras modalidades no se solicita nombre de equipo.
 
+Cada titular y suplente se valida por su categoría del Ranking General, vinculada mediante su identificador de jugador. Sólo si no tiene una categoría de ranking se utiliza la de afiliación. Esa misma categoría se muestra al elegir los integrantes, en el listado, la constancia y la notificación de inscripción. Una afiliación permitida no habilita a un jugador cuya categoría de ranking esté excluida.
+
 Desde **Competencia por equipos** se pueden generar varias zonas vacías de una vez, distribuir los equipos aprobados y guardar el armado preliminar. Cada zona definitiva admite de dos a cuatro equipos. Al confirmar una o varias zonas se asigna un horario y se guarda en las inscripciones de los equipos; se generan todos los enfrentamientos de la zona. La selección de horarios durante la inscripción continúa dependiendo de la configuración del torneo.
 
 Un equipo ocupa un lugar, no cuatro, en la zona y en el cupo del horario. Reemplazar el armado elimina formaciones y programación anteriores y requiere que no existan resultados ni partidas enviadas al marcador. La publicación es opcional; el enlace público muestra zonas definitivas y sólo permite consulta.
@@ -17,6 +19,8 @@ Antes de jugar cada enfrentamiento se debe indicar nuevamente la formación de a
 Cada partida tiene su propia mesa, fecha y hora. El relevo se programa después de parejas y en su misma mesa. En eliminación se exige el orden A, B, parejas y relevo. Desde cuartos de final, las partidas equivalentes de cada ronda comparten hora de inicio. No se permiten dos partidas con el mismo inicio en una misma mesa; el organizador debe prever su duración al distribuir los horarios.
 
 ## Puntuación, zonas y eliminación
+
+El cuadro de zona incluye una columna por rival. Cada casillero muestra los resultados de Individual A, Individual B, Parejas y Relevo orientados desde el equipo de la fila, los puntos de set del cruce y los puntos de encuentro obtenidos (3 o 0). Mientras el enfrentamiento no esté completo, sus puntos de encuentro figuran pendientes. Los totales de la fila conservan partidos jugados, puntos de encuentro, puntos de set, tantos a favor/en contra y promedio.
 
 - Zonas: individuales y parejas a 100 puntos, un punto de set por victoria; relevo a 160, dos puntos de set. Se disputan las cuatro partidas aunque los primeros resultados sean 3–0.
 - Cada enfrentamiento otorga tres puntos de partido al ganador y cero al perdedor.

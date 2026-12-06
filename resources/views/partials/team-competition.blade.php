@@ -7,9 +7,20 @@
     <section class="team-panel">
         <h2>{{ $group['name'] }} · {{ $group['confirmed'] ? 'Definitiva' : 'Preliminar' }}</h2>
         <p>{{ $slots[$group['slot_id']] ?? 'Sin horario' }}</p>
-        <table><thead><tr><th>Puesto</th><th>Equipo</th><th>PJ</th><th>Puntos encuentro</th><th>Puntos set</th><th>A favor</th><th>En contra</th><th>Promedio</th></tr></thead><tbody>
+        <table><thead><tr><th>Puesto</th><th>Equipo</th>@foreach($group['teams'] as $opponentId)<th>vs. {{ $labels[$opponentId] ?? 'Equipo' }}</th>@endforeach<th>PJ</th><th>Puntos encuentro</th><th>Puntos set</th><th>A favor</th><th>En contra</th><th>Promedio</th></tr></thead><tbody>
         @foreach($standing['rows'] as $row)
-            <tr><td>{{ $row['place'] ?? '—' }}</td><td>{{ $labels[$row['id']] ?? 'Equipo no disponible' }}</td><td>{{ $row['played'] }}</td><td>{{ $row['match_points'] }}</td><td>{{ $row['set_points'] }}</td><td>{{ $row['for'] }}</td><td>{{ $row['against'] }}</td><td>{{ is_infinite($row['average']) ? '∞' : number_format($row['average'], 4, ',', '.') }}</td></tr>
+            <tr><td>{{ $row['place'] ?? '—' }}</td><td>{{ $labels[$row['id']] ?? 'Equipo no disponible' }}</td>
+                @foreach($group['teams'] as $opponentId)
+                    <td style="min-width:180px;vertical-align:top">
+                        @if((int) $opponentId === (int) $row['id'])
+                            <span aria-label="Mismo equipo">—</span>
+                        @else
+                            @php($encounter = collect($state['matches'])->first(fn ($item) => $item['group_id'] === $group['id'] && in_array((int) $row['id'], $item['teams'], true) && in_array((int) $opponentId, $item['teams'], true)))
+                            @include('partials.team-zone-results', ['encounter' => $encounter, 'teamId' => (int) $row['id']])
+                        @endif
+                    </td>
+                @endforeach
+                <td>{{ $row['played'] }}</td><td>{{ $row['match_points'] }}</td><td>{{ $row['set_points'] }}</td><td>{{ $row['for'] }}</td><td>{{ $row['against'] }}</td><td>{{ is_infinite($row['average']) ? '∞' : number_format($row['average'], 4, ',', '.') }}</td></tr>
         @endforeach
         </tbody></table>
         @if(!$standing['resolved'] && $group['confirmed'])<p class="team-muted">Clasificación provisoria: faltan resultados o resolver un desempate reglamentario.</p>@endif

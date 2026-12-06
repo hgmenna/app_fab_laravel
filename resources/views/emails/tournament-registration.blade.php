@@ -32,6 +32,7 @@
                 <div class="value">{{ $record->tournamentModality?->modality?->name ?? 'Sin modalidad' }}</div>
             </div>
 
+            @php($competitionCategories = $record->competitionCategories())
             @foreach($record->participants as $participant)
                 <div class="field-group">
                     <div class="label">Integrante {{ $loop->iteration }}</div>
@@ -41,7 +42,7 @@
                     <div class="label">Club / Categoría</div>
                     <div class="value">
                         {{ $participant->player?->club?->name ?? 'Sin club' }} -
-                        {{ $participant->player?->category?->name ?? 'Sin categoría' }}
+                        {{ $competitionCategories[$participant->player_id] ?? 'Sin categoría' }}
                     </div>
                 </div>
             @endforeach

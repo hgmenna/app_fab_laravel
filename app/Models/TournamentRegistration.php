@@ -144,6 +144,15 @@ class TournamentRegistration extends Model
         return filled($this->team_name) ? trim($this->team_name) : $this->participant_names;
     }
 
+    public function competitionCategories(): array
+    {
+        $players = $this->participants->pluck('player')->filter();
+        if ((int) $this->tournamentModality?->modality?->players_per_registration === 4) {
+            return app(\App\Services\RegistrationPlayerCategory::class)->codes($players)->all();
+        }
+        return $players->mapWithKeys(fn ($player) => [$player->id => $player->category?->name ?? 'Sin categoría'])->all();
+    }
+
     public function slot()
     {
         return $this->belongsTo(TournamentSlot::class, 'tournament_slot_id');
@@ -333,6 +342,12 @@ class TournamentRegistration extends Model
                         ->where('player_id', $player->id)
                         ->whereIn('category', $rankingCodes)
                         ->exists();
+                }
+
+                if ($requiredPlayers === 4) {
+                    $code = app(\App\Services\RegistrationPlayerCategory::class)->codes([$player])->get($player->id);
+                    $validByRanking = $enabledCategories->contains(fn ($category) => strtoupper(trim($category->code)) === $code);
+                    $validByPermanentCategory = false;
                 }
 
                 if (! $validByPermanentCategory && ! $validByRanking) {
