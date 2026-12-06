@@ -27,8 +27,9 @@ class TournamentRegistrationForm
             )->required()->live()
                 ->hidden(fn ($livewire): bool => $tournament !== null || $livewire instanceof \Filament\Resources\Pages\ManageRelatedRecords || method_exists($livewire, 'getOwnerRecord'))
                 ->afterStateUpdated(function (Set $set, mixed $state): void {
-                    $set('tournament_modality_id', self::singleModalityId(Tournament::find($state)));
-                    $set('player_ids', []);
+                    $configurationId = self::singleModalityId(Tournament::find($state));
+                    $set('tournament_modality_id', $configurationId);
+                    $set('player_ids', self::requiredPlayers($configurationId) > 1 ? [] : null);
                     $set('tournament_slot_id', null);
                     $set('status', Tournament::find($state)?->registrationDefaultStatus(Auth::user()) ?? 'pendiente');
                 })->dehydrated(),
@@ -47,14 +48,23 @@ class TournamentRegistrationForm
                 ->hidden(fn (Get $get, $livewire): bool => self::modalityCount(self::resolveTournament($get, $livewire, $tournament)) === 1)
                 ->required(fn (Get $get, $livewire): bool => self::modalityCount(self::resolveTournament($get, $livewire, $tournament)) > 1)
                 ->live()->native(false)
-                ->afterStateUpdated(function (Set $set): void {
-                    $set('player_ids', []);
+                ->afterStateUpdated(function (Set $set, mixed $state): void {
+                    $set('player_ids', self::requiredPlayers($state) > 1 ? [] : null);
                     $set('tournament_slot_id', null);
                 }),
-            Select::make('player_ids')->label('Integrantes')->multiple()->searchable()->preload()->required()
+            Select::make('player_ids')->label('Integrantes')
+                ->key(fn (Get $get): string => 'registration-players-'.($get('tournament_modality_id') ?? 'none'))
+                ->multiple(fn (Get $get): bool => self::requiredPlayers($get('tournament_modality_id')) > 1)
+                ->afterStateHydrated(function (Select $component, mixed $state): void {
+                    if (! $component->isMultiple() && is_array($state)) {
+                        $component->state($state[0] ?? null);
+                    }
+                })
+                ->dehydrateStateUsing(fn (mixed $state): array => filled($state) ? (is_array($state) ? array_values($state) : [$state]) : [])
+                ->searchable()->preload()->required()
                 ->options(fn (Get $get): array => self::eligiblePlayers($get('tournament_modality_id')))
-                ->minItems(fn (Get $get): int => self::requiredPlayers($get('tournament_modality_id')))
-                ->maxItems(fn (Get $get): int => self::requiredPlayers($get('tournament_modality_id')))
+                ->minItems(fn (Get $get): ?int => self::requiredPlayers($get('tournament_modality_id')) > 1 ? self::requiredPlayers($get('tournament_modality_id')) : null)
+                ->maxItems(fn (Get $get): ?int => self::requiredPlayers($get('tournament_modality_id')) > 1 ? self::requiredPlayers($get('tournament_modality_id')) : null)
                 ->helperText(fn (Get $get): string => 'Seleccioná exactamente '.self::requiredPlayers($get('tournament_modality_id')).' integrante(s).'),
             Select::make('tournament_slot_id')->label('Horario')->options(function (Get $get): array {
                 return TournamentSlot::query()->where('tournament_modality_id', $get('tournament_modality_id'))

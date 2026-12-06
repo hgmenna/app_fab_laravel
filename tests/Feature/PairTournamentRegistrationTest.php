@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
+    config(['app.key' => 'base64:'.base64_encode(str_repeat('a', 32))]);
     $payments = Mockery::mock(\App\Services\BankTransferService::class);
     $payments->shouldReceive('createTournamentRegistrationOrder')->andReturnNull();
     app()->instance(\App\Services\BankTransferService::class, $payments);
@@ -94,6 +95,51 @@ beforeEach(function () {
         ['id' => 2, 'tournament_id' => 1, 'discipline_modality_id' => 2, 'categories' => json_encode([1]), 'created_at' => now(), 'updated_at' => now()],
     ]);
     DB::table('tournament_slots')->insert(['id' => 1, 'tournament_id' => 1, 'tournament_modality_id' => 1, 'max_players' => 4, 'created_at' => now(), 'updated_at' => now()]);
+});
+
+class RegistrationPlayersFieldHarness extends \Livewire\Component implements \Filament\Schemas\Contracts\HasSchemas
+{
+    use \Filament\Schemas\Concerns\InteractsWithSchemas;
+
+    public ?array $data = [];
+    public array $saved = [];
+
+    public function mount(int $modalityId, array $players): void
+    {
+        $this->form->fill(['tournament_modality_id' => $modalityId, 'player_ids' => $players]);
+    }
+
+    public function form(\Filament\Schemas\Schema $schema): \Filament\Schemas\Schema
+    {
+        $definition = \App\Filament\Resources\TournamentRegistrations\Schemas\TournamentRegistrationForm::configure(
+            \Filament\Schemas\Schema::make($this), null,
+        );
+        $players = collect($definition->getComponents(withHidden: true))->first(fn ($component) => $component->getName() === 'player_ids');
+
+        return $schema->components([\Filament\Forms\Components\Hidden::make('tournament_modality_id'), $players])->statePath('data');
+    }
+
+    public function save(): void
+    {
+        $this->saved = $this->form->getState();
+    }
+
+    public function render(): string { return '<div></div>'; }
+}
+
+it('loads an existing individual player in a single select and saves the model array format', function () {
+    $component = \Livewire\Livewire::test(RegistrationPlayersFieldHarness::class, ['modalityId' => 2, 'players' => [1]]);
+    expect($component->instance()->form->getComponents()[1]->isMultiple())->toBeFalse();
+    $component->assertSet('data.player_ids', 1)->call('save')->assertHasNoErrors();
+    expect(array_map('intval', $component->get('saved')['player_ids']))->toBe([1]);
+});
+
+it('retains multiple selection and validates the exact size for pairs', function () {
+    $component = \Livewire\Livewire::test(RegistrationPlayersFieldHarness::class, ['modalityId' => 1, 'players' => [1, 2]]);
+    expect($component->instance()->form->getComponents()[1]->isMultiple())->toBeTrue();
+    $component->call('save')->assertHasNoErrors();
+    expect(array_map('intval', $component->get('saved')['player_ids']))->toBe([1, 2]);
+    $component->set('data.player_ids', [1])->call('save')->assertHasErrors(['data.player_ids']);
 });
 
 it('hides schedules and allows registration without choosing one when the tournament defers them to zones', function () {
