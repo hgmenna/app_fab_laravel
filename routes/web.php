@@ -21,6 +21,7 @@ Route::get('/reports/player-performance/{token}', \App\Http\Controllers\PlayerPe
 Route::get('/torneos.json', UpcomingTournamentsController::class)
     ->name('tournaments.public-calendar');
 Route::get('/ranking-carambola-3-bandas.json', ThreeCushionRankingController::class);
+Route::get('/torneos/equipos/{slug}', \App\Http\Controllers\TeamCompetitionPublicController::class)->name('team-competition.public');
 Route::get('/ranking-5-quillas.json', FiveQuillasRankingController::class);
 Route::get('/ranking-5-quillas.pdf', FiveQuillasRankingPdfController::class);
 Route::get('/torneos/5-quillas/{slug}/competencia.json', FiveQuillasCompetitionPublicController::class)

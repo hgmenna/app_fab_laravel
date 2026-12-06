@@ -97,6 +97,222 @@ beforeEach(function () {
     DB::table('tournament_slots')->insert(['id' => 1, 'tournament_id' => 1, 'tournament_modality_id' => 1, 'max_players' => 4, 'created_at' => now(), 'updated_at' => now()]);
 });
 
+function teamCompetitionFixture(int $count = 6): array
+{
+    (require database_path('migrations/2026_12_06_140000_add_team_name_to_tournament_registrations.php'))->up();
+    Schema::table('tournaments', fn (Blueprint $table) => $table->string('name')->default('Torneo por equipos'));
+    Schema::table('tournament_slots', function (Blueprint $table) {
+        $table->string('name')->default('Turno'); $table->dateTime('starts_at')->nullable(); $table->boolean('is_active')->default(true);
+    });
+    DB::table('discipline_modalities')->insert(['id' => 3, 'name' => 'Equipos 4', 'players_per_registration' => 4]);
+    DB::table('tournament_modalities')->insert(['id' => 3, 'tournament_id' => 1, 'discipline_modality_id' => 3, 'categories' => '[1]']);
+    for ($id = 4; $id <= $count * 4 + 4; $id++) DB::table('players')->insert(['id' => $id, 'category_id' => 1, 'first_name' => 'Jugador', 'last_name' => (string) $id]);
+    $modality = \App\Models\TournamentModality::with('modality')->findOrFail(3);
+    $teams = collect(range(1, $count))->map(fn ($n) => TournamentRegistration::create([
+        'tournament_id' => 1, 'tournament_modality_id' => 3, 'team_name' => 'Equipo '.$n,
+        'player_ids' => range(($n - 1) * 4 + 1, $n * 4), 'status' => 'aprobado',
+    ]));
+    $slot = TournamentSlot::create(['tournament_modality_id' => 3, 'name' => 'Sábado 10:00', 'starts_at' => '2027-04-17 10:00:00', 'max_players' => $count, 'is_active' => true]);
+    return [$modality, $teams, $slot];
+}
+
+function saveTeamMatch($modality, array $match, bool $ko = false): void
+{
+    $teams = TournamentRegistration::whereKey($match['teams'])->get()->keyBy('id');
+    $lines = [];
+    foreach ($match['teams'] as $id) { $four = $teams[$id]->participantIds(); $lines[] = [...$four, ...$four]; }
+    $target = $ko ? 120 : 100;
+    $scores = ['single_1' => [$target, 70], 'single_2' => [$target, 80], 'double' => [$target, 90], 'relay' => $ko ? [null,null] : [160,120]];
+    app(\App\Services\TeamCompetitionService::class)->saveResult($modality, $match['id'], $scores, $lines);
+}
+
+function teamMarkerFixture(): array
+{
+    [$modality, $teams, $slot] = teamCompetitionFixture(3);
+    foreach (['2026_11_09_000000_create_marker_tournament_links.php', '2026_11_09_010000_add_marker_username_to_tournament_links.php'] as $migration) (require database_path('migrations/'.$migration))->up();
+    config(['app.key' => 'base64:'.base64_encode(str_repeat('a', 32)), 'marker.url' => 'https://markers.example.test']);
+    \App\Models\MarkerTournamentLink::create(['tournament_id' => 1, 'external_id' => (string) \Illuminate\Support\Str::uuid(), 'club_code' => 'club', 'club_name' => 'Club', 'token' => 'test-token', 'expires_at' => now()->addDay()]);
+    $service = app(\App\Services\TeamCompetitionService::class);
+    $competition = $service->saveGroups($modality, [['name' => 'A', 'teams' => $teams->pluck('id')->all()]]);
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    $match = $competition->state['matches'][0]; $lines = [];
+    foreach ($match['teams'] as $id) { $ids = $teams->keyBy('id')[$id]->participantIds(); $lines[] = [...$ids, ...array_reverse($ids)]; }
+    $service->saveResult($modality, $match['id'], [], $lines);
+    $service->saveSchedule($modality, $match['id'], ['single_1' => ['table' => 1, 'starts_at' => '2027-04-17 10:00:00'], 'double' => ['table' => 2, 'starts_at' => '2027-04-17 11:00:00'], 'relay' => ['table' => 2, 'starts_at' => '2027-04-17 12:00:00']]);
+    return [$modality, $competition, $match, $lines];
+}
+
+it('sends team and actual singles or doubles participants and safely retries the same assignment', function () {
+    [$modality, $competition, $match, $lines] = teamMarkerFixture();
+    \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response([])]);
+    $markers = app(\App\Services\TeamMarkerService::class);
+    $markers->send($modality, $match['id'], 'single_1');
+    $markers->send($modality, $match['id'], 'single_1');
+    $markers->send($modality, $match['id'], 'double');
+    $state = $competition->fresh()->state; $single = $state['matches'][0]['markers']['single_1'];
+    expect($single['payload']['players'][0]['teamName'])->toBe('Equipo 1')
+        ->and($single['payload']['players'][0]['members'])->toHaveCount(1)
+        ->and($single['payload']['players'][0]['members'][0])->toBe(\App\Models\Player::find($lines[0][0])->full_name)
+        ->and($state['matches'][0]['markers']['double']['payload']['players'][0]['members'])->toHaveCount(2);
+    $sent = \Illuminate\Support\Facades\Http::recorded();
+    expect($sent[0][0]['id'])->toBe($sent[1][0]['id']);
+    [$lines[0][0], $lines[0][1]] = [$lines[0][1], $lines[0][0]];
+    expect(fn () => app(\App\Services\TeamCompetitionService::class)->saveResult($modality, $match['id'], [], $lines))->toThrow(ValidationException::class);
+    expect(fn () => app(\App\Services\TeamCompetitionService::class)->saveGroups($modality, [['teams' => []]]))->toThrow(ValidationException::class);
+});
+
+it('imports a completed marker rubber once and uses relay order with the group target', function () {
+    [$modality, $competition, $match] = teamMarkerFixture();
+    $markers = app(\App\Services\TeamMarkerService::class);
+    $assignment = null;
+    \Illuminate\Support\Facades\Http::fake(function ($request) use (&$assignment) {
+        return \Illuminate\Support\Facades\Http::response($request->method() === 'GET'
+            ? ['matches' => [['id' => $assignment['id'], 'table' => 2, 'status' => 'completed', 'sets' => [[100, 82]]]]] : []);
+    });
+    $markers->send($modality, $match['id'], 'double');
+    $assignment = $competition->fresh()->state['matches'][0]['markers']['double'];
+    expect($markers->refresh($modality))->toBe(1)->and($markers->refresh($modality))->toBe(0);
+    $state = $competition->fresh()->state;
+    expect($state['matches'][0]['result']['scores']['double'])->toBe([100, 82]);
+    $markers->send($modality, $match['id'], 'relay');
+    $payload = $competition->fresh()->state['matches'][0]['markers']['relay']['payload'];
+    expect($payload['pointsPerSet'])->toBe(160)->and($payload['players'][0]['relaySegment'])->toBe(40)
+        ->and($payload['players'][0]['members'])->toHaveCount(4)
+        ->and($payload['players'][0]['members'][0])->toBe(\App\Models\Player::find($state['matches'][0]['lineups'][0][4])->full_name);
+});
+
+it('keeps a failed marker reservation for retry and unlocks it only after cancellation', function () {
+    [$modality, $competition, $match] = teamMarkerFixture();
+    $markers = app(\App\Services\TeamMarkerService::class);
+    $reject = true;
+    \Illuminate\Support\Facades\Http::fake(function () use (&$reject) { return $reject
+        ? \Illuminate\Support\Facades\Http::response(['error' => 'Mesa ocupada'], 409)
+        : \Illuminate\Support\Facades\Http::response([]); });
+    expect(fn () => $markers->send($modality, $match['id'], 'single_1'))->toThrow(\RuntimeException::class);
+    $assignment = $competition->fresh()->state['matches'][0]['markers']['single_1'];
+    expect($assignment['status'])->toBe('pending');
+    expect(fn () => app(\App\Services\TeamCompetitionService::class)->saveSchedule($modality, $match['id'], []))->toThrow(ValidationException::class);
+    $reject = false;
+    $markers->cancel($modality, $match['id'], 'single_1');
+    app(\App\Services\TeamCompetitionService::class)->saveSchedule($modality, $match['id'], []);
+    expect($competition->fresh()->state['matches'][0]['markers']['single_1']['status'])->toBe('cancelled');
+});
+
+it('registers a named team as one inscription with four players and optional reserves', function () {
+    [$modality, $teams] = teamCompetitionFixture(2);
+    expect($teams)->toHaveCount(2)->and($teams[0]->competition_name)->toBe('Equipo 1')
+        ->and($teams[0]->participants()->count())->toBe(4);
+    $teams[0]->update(['reserve_player_ids' => [9,10]]);
+    expect($teams[0]->fresh()->reserve_player_ids)->toBe([9,10]);
+    expect(fn () => $teams[0]->update(['reserve_player_ids' => [1]]))->toThrow(ValidationException::class);
+});
+
+it('supports six qualifiers with byes and requires synchronized quarterfinal schedules', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(6); $service = app(\App\Services\TeamCompetitionService::class);
+    $groups = $teams->chunk(2)->map(fn ($pair, $index) => ['name' => 'Zona '.$index, 'teams' => $pair->pluck('id')->all()])->values()->all();
+    $competition = $service->saveGroups($modality, $groups);
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    foreach ($competition->state['matches'] as $match) saveTeamMatch($modality, $match);
+    $service->change($modality, function (&$state) use ($teams) { $state['seed_order'] = $teams->pluck('id')->all(); });
+    $competition = $service->createKnockout($modality);
+    $quarterfinals = collect($competition->state['knockout'])->where('round', 0)->where('bye', false)->values();
+    expect(collect($competition->state['knockout'])->where('bye', true))->toHaveCount(2)
+        ->and($quarterfinals)->toHaveCount(2);
+    $service->saveSchedule($modality, $quarterfinals[0]['id'], ['single_1' => ['table' => 1, 'starts_at' => '2027-04-17 15:00:00']]);
+    expect(fn () => $service->saveSchedule($modality, $quarterfinals[1]['id'], ['single_1' => ['table' => 2, 'starts_at' => '2027-04-17 15:30:00']]))->toThrow(ValidationException::class);
+    $service->saveSchedule($modality, $quarterfinals[1]['id'], ['single_1' => ['table' => 2, 'starts_at' => '2027-04-17 15:00:00']]);
+    foreach (array_keys($competition->fresh()->state['knockout']) as $index) {
+        $match = $competition->fresh()->state['knockout'][$index];
+        if (! $match['bye']) saveTeamMatch($modality, $match, true);
+    }
+    expect(array_column($service->finalRanking($competition->fresh()->state), 'final_place'))->toBe([1, 2, 3, 3, 5, 5]);
+});
+
+it('requires a team name and rejects a reserve already registered on another team', function () {
+    [$modality, $teams] = teamCompetitionFixture(2);
+    expect(fn () => $teams[0]->update(['team_name' => ' ']))->toThrow(ValidationException::class);
+    expect(fn () => $teams[0]->fresh()->update(['reserve_player_ids' => [5]]))->toThrow(ValidationException::class);
+});
+
+it('creates round robin groups of teams and assigns one schedule per team inscription', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(); $service = app(\App\Services\TeamCompetitionService::class);
+    $competition = $service->saveGroups($modality, [
+        ['name' => 'A', 'teams' => $teams->take(3)->pluck('id')->all()], ['name' => 'B', 'teams' => $teams->skip(3)->pluck('id')->all()],
+    ]);
+    expect($competition->state['matches'])->toBeEmpty();
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    expect($competition->state['matches'])->toHaveCount(6)
+        ->and(TournamentRegistration::where('tournament_slot_id', $slot->id)->count())->toBe(6)
+        ->and($teams[0]->participants()->count())->toBe(4);
+});
+
+it('requires a separate valid formation in every encounter and locks players of completed games', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(3); $service = app(\App\Services\TeamCompetitionService::class);
+    $competition = $service->saveGroups($modality, [['name' => 'A', 'teams' => $teams->pluck('id')->all()]]);
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    $match = $competition->state['matches'][0];
+    expect(fn () => $service->saveResult($modality, $match['id'], [], []))->toThrow(ValidationException::class);
+    saveTeamMatch($modality, $match);
+    $state = $competition->fresh()->state;
+    expect($state['matches'][0]['result']['sets'])->toBe([5,0])->and(isset($state['matches'][1]['lineups']))->toBeFalse();
+    $lineups = $state['matches'][0]['lineups']; [$lineups[0][0], $lineups[0][1]] = [$lineups[0][1], $lineups[0][0]];
+    expect(fn () => $service->saveResult($modality, $match['id'], $state['matches'][0]['result']['scores'], $lineups))->toThrow(ValidationException::class);
+});
+
+it('qualifies two per group, seeds their knockout and produces the final team classification', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(); $service = app(\App\Services\TeamCompetitionService::class);
+    $competition = $service->saveGroups($modality, [['name' => 'A', 'teams' => $teams->take(3)->pluck('id')->all()], ['name' => 'B', 'teams' => $teams->skip(3)->pluck('id')->all()]]);
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    foreach ($competition->state['matches'] as $match) saveTeamMatch($modality, $match);
+    // Two groups can have exactly equal numerical results. The director resolves only those equalities.
+    $service->change($modality, function (&$state) use ($teams) { $state['seed_order'] = $teams->pluck('id')->all(); });
+    $competition = $service->createKnockout($modality);
+    expect($competition->state['knockout'])->toHaveCount(3);
+    for ($index = 0; $index < 3; $index++) saveTeamMatch($modality, $competition->fresh()->state['knockout'][$index], true);
+    $ranking = $service->finalRanking($competition->fresh()->state);
+    expect(array_column($ranking, 'final_place'))->toBe([1,2,3,3,5,6]);
+    expect(fn () => $service->resetKnockout($modality))->toThrow(ValidationException::class);
+});
+
+it('stores individual tables and times and enforces relay table and booking conflicts', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(3); $service = app(\App\Services\TeamCompetitionService::class);
+    $competition = $service->saveGroups($modality, [['name' => 'A', 'teams' => $teams->pluck('id')->all()]]);
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    $matches = $competition->state['matches'];
+    $schedule = ['single_1' => ['table' => 1, 'starts_at' => '2027-04-17 10:00:00'],
+        'single_2' => ['table' => 2, 'starts_at' => '2027-04-17 10:00:00'],
+        'double' => ['table' => 3, 'starts_at' => '2027-04-17 11:00:00'],
+        'relay' => ['table' => 3, 'starts_at' => '2027-04-17 12:00:00']];
+    $service->saveSchedule($modality, $matches[0]['id'], $schedule);
+    expect($competition->fresh()->state['matches'][0]['schedule']['single_2']['table'])->toBe(2);
+    expect(fn () => $service->saveSchedule($modality, $matches[1]['id'], ['single_1' => $schedule['single_1']]))->toThrow(ValidationException::class);
+    $schedule['relay']['table'] = 4;
+    expect(fn () => $service->saveSchedule($modality, $matches[0]['id'], $schedule))->toThrow(ValidationException::class);
+    expect($competition->fresh()->state['matches'][0]['schedule']['relay']['table'])->toBe(3);
+});
+
+it('saves a formation before results without assuming the formation of the next encounter', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(3); $service = app(\App\Services\TeamCompetitionService::class);
+    $competition = $service->saveGroups($modality, [['name' => 'A', 'teams' => $teams->pluck('id')->all()]]);
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    $match = $competition->state['matches'][0]; $indexed = $teams->keyBy('id'); $lines = [];
+    foreach ($match['teams'] as $id) { $ids = $indexed[$id]->participantIds(); $lines[] = [...array_reverse($ids), ...$ids]; }
+    $service->saveResult($modality, $match['id'], [], $lines);
+    $state = $competition->fresh()->state;
+    expect($state['matches'][0]['lineups'])->toBe($lines)
+        ->and($state['matches'][0]['result']['complete'])->toBeFalse()
+        ->and(isset($state['matches'][1]['lineups']))->toBeFalse();
+});
+
+it('keeps the public team competition private until the organizer publishes it', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(3); $service = app(\App\Services\TeamCompetitionService::class);
+    $competition = $service->saveGroups($modality, [['name' => 'A', 'teams' => $teams->pluck('id')->all()]]);
+    $this->get(route('team-competition.public', $competition->public_slug))->assertNotFound();
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    $competition->update(['is_public' => true]);
+    $this->get(route('team-competition.public', $competition->public_slug))->assertOk()->assertSee('Equipo 1')->assertSee('Equipo 2')->assertDontSee('wire:click');
+});
+
 class RegistrationPlayersFieldHarness extends \Livewire\Component implements \Filament\Schemas\Contracts\HasSchemas
 {
     use \Filament\Schemas\Concerns\InteractsWithSchemas;

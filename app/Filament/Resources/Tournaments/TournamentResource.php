@@ -90,6 +90,7 @@ class TournamentResource extends Resource
             'edit' => EditTournament::route('/{record}/edit'),
             'registrations' => Pages\ManageTournamentRegistrations::route('/{record}/registrations'),
             'competition' => Pages\ManageTournamentCompetition::route('/{record}/competition'),
+            'teamCompetition' => Pages\ManageTeamCompetition::route('/{record}/team-competition'),
 
         ];
     }
@@ -111,6 +112,9 @@ class TournamentResource extends Resource
             && $user->canAccessTournament('ManageTournamentCompetition', $record)
         ) {
             $pages[] = Pages\ManageTournamentCompetition::class;
+            if ($record->tournamentModalities()->whereHas('modality', fn ($query) => $query->where('players_per_registration', 4))->exists()) {
+                $pages[] = Pages\ManageTeamCompetition::class;
+            }
         }
 
         return $page->generateNavigationItems($pages);

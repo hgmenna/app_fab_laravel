@@ -117,6 +117,12 @@ class ManageTournamentCompetition extends Page
             403,
         );
 
+        if ($this->record->tournamentModalities()->whereHas('modality', fn ($query) => $query->where('players_per_registration', 4))->exists()
+            && ! $this->record->tournamentModalities()->whereHas('modality', fn ($query) => $query->where('players_per_registration', '!=', 4))->exists()) {
+            $this->redirect(TournamentResource::getUrl('teamCompetition', ['record' => $this->record]));
+            return;
+        }
+
         // Incorpora cambios de inscripción realizados fuera de esta pantalla,
         // incluidos los ausentes que antes estaban pendientes o retirados.
         if ($competition = FiveQuillasCompetition::query()->where('tournament_id', $this->record->id)->first()) {

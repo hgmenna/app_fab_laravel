@@ -57,11 +57,13 @@ class TournamentRegistrationsTable
                 TextColumn::make('tournamentModality.modality.name')
                     ->label('Modalidad')->badge()->sortable(),
 
-                TextColumn::make('participant_names')
-                    ->label('Integrantes')
-                    ->getStateUsing(fn (TournamentRegistration $record): string => $record->participant_names ?: 'Sin integrantes')
+                TextColumn::make('competition_name')
+                    ->description(fn (TournamentRegistration $record): ?string => $record->team_name ? $record->participant_names : null)
+                    ->label('Equipo / integrantes')
+                    ->getStateUsing(fn (TournamentRegistration $record): string => $record->competition_name ?: 'Sin integrantes')
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query
-                        ->whereHas('participants.player', fn (Builder $players): Builder => $players
+                          ->where('team_name', 'like', "%{$search}%")
+                          ->orWhereHas('participants.player', fn (Builder $players): Builder => $players
                             ->where('first_name', 'like', "%{$search}%")
                             ->orWhere('last_name', 'like', "%{$search}%"))
                         ->orWhereHas('player', fn (Builder $player): Builder => $player

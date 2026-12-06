@@ -10,6 +10,7 @@ use App\Models\Tournament;
 use App\Models\TournamentModality;
 use App\Models\TournamentSlot;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -30,6 +31,8 @@ class TournamentRegistrationForm
                     $configurationId = self::singleModalityId(Tournament::find($state));
                     $set('tournament_modality_id', $configurationId);
                     $set('player_ids', self::requiredPlayers($configurationId) > 1 ? [] : null);
+                    $set('team_name', null);
+                    $set('reserve_player_ids', []);
                     $set('tournament_slot_id', null);
                     $set('status', Tournament::find($state)?->registrationDefaultStatus(Auth::user()) ?? 'pendiente');
                 })->dehydrated(),
@@ -50,8 +53,13 @@ class TournamentRegistrationForm
                 ->live()->native(false)
                 ->afterStateUpdated(function (Set $set, mixed $state): void {
                     $set('player_ids', self::requiredPlayers($state) > 1 ? [] : null);
+                    $set('team_name', null);
+                    $set('reserve_player_ids', []);
                     $set('tournament_slot_id', null);
                 }),
+            TextInput::make('team_name')->label('Nombre del equipo')->maxLength(255)
+                ->visible(fn (Get $get): bool => self::requiredPlayers($get('tournament_modality_id')) === 4)
+                ->required(fn (Get $get): bool => self::requiredPlayers($get('tournament_modality_id')) === 4),
             Select::make('player_ids')->label('Integrantes')
                 ->key(fn (Get $get): string => 'registration-players-'.($get('tournament_modality_id') ?? 'none'))
                 ->multiple(fn (Get $get): bool => self::requiredPlayers($get('tournament_modality_id')) > 1)
@@ -66,6 +74,9 @@ class TournamentRegistrationForm
                 ->minItems(fn (Get $get): ?int => self::requiredPlayers($get('tournament_modality_id')) > 1 ? self::requiredPlayers($get('tournament_modality_id')) : null)
                 ->maxItems(fn (Get $get): ?int => self::requiredPlayers($get('tournament_modality_id')) > 1 ? self::requiredPlayers($get('tournament_modality_id')) : null)
                 ->helperText(fn (Get $get): string => 'Seleccioná exactamente '.self::requiredPlayers($get('tournament_modality_id')).' integrante(s).'),
+            Select::make('reserve_player_ids')->label('Suplentes del equipo')->multiple()->searchable()->preload()
+                ->options(fn (Get $get): array => self::eligiblePlayers($get('tournament_modality_id')))
+                ->visible(fn (Get $get): bool => self::requiredPlayers($get('tournament_modality_id')) === 4),
             Select::make('tournament_slot_id')->label('Horario')->options(function (Get $get): array {
                 return TournamentSlot::query()->where('tournament_modality_id', $get('tournament_modality_id'))
                     ->where('is_active', true)->orderBy('starts_at')->get()->mapWithKeys(fn (TournamentSlot $slot): array => [

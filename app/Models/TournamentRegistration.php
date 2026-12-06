@@ -19,6 +19,8 @@ class TournamentRegistration extends Model
         'player_id',
         'partner_player_id',
         'player_ids',
+        'team_name',
+        'reserve_player_ids',
         'status',
         'price',
         'payment_status',
@@ -40,6 +42,7 @@ class TournamentRegistration extends Model
         'checked_in' => 'boolean',
         'result_instance_value' => 'integer',
         'player_ids' => 'array',
+        'reserve_player_ids' => 'array',
     ];
 
     /** Serializa las altas y modificaciones de la web y la app antes de validar cupos y duplicados. */
@@ -136,6 +139,11 @@ class TournamentRegistration extends Model
             ->implode(' / ');
     }
 
+    public function getCompetitionNameAttribute(): string
+    {
+        return filled($this->team_name) ? trim($this->team_name) : $this->participant_names;
+    }
+
     public function slot()
     {
         return $this->belongsTo(TournamentSlot::class, 'tournament_slot_id');
@@ -165,12 +173,30 @@ class TournamentRegistration extends Model
     protected static function booted()
     {
         static::saving(function (TournamentRegistration $registration) {
+            if ((! $registration->exists || $registration->isDirty(['tournament_modality_id', 'team_name']))
+                && ! $registration->tournament_modality_id && $registration->tournament_id) {
+                $ids = TournamentModality::query()->where('tournament_id', $registration->tournament_id)->limit(2)->pluck('id');
+                if ($ids->count() === 1) $registration->tournament_modality_id = $ids->first();
+            }
+            if (! $registration->exists || $registration->isDirty(['tournament_modality_id', 'team_name'])) {
+                $size = TournamentModality::query()->with('modality')->find($registration->tournament_modality_id)?->modality?->players_per_registration;
+                if ((int) $size === 4) {
+                    $name = trim((string) $registration->team_name);
+                    if ($name === '' || mb_strlen($name) > 255) {
+                        throw ValidationException::withMessages(['team_name' => 'Ingresá un nombre de equipo de hasta 255 caracteres.']);
+                    }
+                    $registration->team_name = $name;
+                } elseif ($registration->team_name !== null) {
+                    $registration->team_name = null;
+                }
+            }
             if ($registration->exists && ! $registration->isDirty([
                 'tournament_id',
                 'tournament_modality_id',
                 'player_ids',
                 'player_id',
                 'partner_player_id',
+                'reserve_player_ids',
             ])) {
                 // Un cambio de horario/estado revalida cupos, sin volver a evaluar la elegibilidad histórica del jugador.
                 if ($registration->isDirty(['tournament_slot_id', 'status'])) {
@@ -234,7 +260,14 @@ class TournamentRegistration extends Model
 
             static::validateSlotCapacity($registration);
 
-            $players = $playerIds->mapWithKeys(fn (int $id, int $index) => ["player_ids.{$index}" => $id]);
+            $reserves = collect($registration->reserve_player_ids ?? [])->map(fn ($id): int => (int) $id)->values();
+            if ($requiredPlayers === 4) $registration->reserve_player_ids = $reserves->all();
+            if ($reserves->duplicates()->isNotEmpty() || $reserves->intersect($playerIds)->isNotEmpty()
+                || ($requiredPlayers !== 4 && $reserves->isNotEmpty())) {
+                throw ValidationException::withMessages(['reserve_player_ids' => 'Los suplentes deben ser distintos de los cuatro titulares y exclusivos de modalidades de equipos.']);
+            }
+            $players = $playerIds->mapWithKeys(fn (int $id, int $index) => ["player_ids.{$index}" => $id])
+                ->merge($reserves->mapWithKeys(fn (int $id, int $index) => ["reserve_player_ids.{$index}" => $id]));
 
             foreach ($players as $field => $playerId) {
                 $player = Player::find($playerId);
@@ -315,7 +348,10 @@ class TournamentRegistration extends Model
                 $exists = self::query()
                     ->where('tournament_id', $registration->tournament_id)
                     ->where('tournament_modality_id', $registration->tournament_modality_id)
-                    ->whereHas('participants', fn ($query) => $query->where('player_id', $playerId))
+                    ->where(function ($query) use ($playerId, $requiredPlayers): void {
+                        $query->whereHas('participants', fn ($query) => $query->where('player_id', $playerId));
+                        if ($requiredPlayers === 4) $query->orWhereJsonContains('reserve_player_ids', $playerId);
+                    })
                     ->when(
                         $registration->exists,
                         fn ($query) => $query->whereKeyNot($registration->getKey())

@@ -53,6 +53,7 @@ class MobileRegistrationController extends Controller
             'player_ids' => ['required', 'array', 'max:20'],
             'player_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
             'tournament_slot_id' => ['nullable', 'integer', 'min:1'],
+            'team_name' => ['nullable', 'string', 'max:255'],
         ]);
 
         $registration = DB::transaction(function () use ($request, $tournament, $data) {

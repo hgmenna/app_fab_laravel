@@ -39,6 +39,9 @@
             </label>
             <p id="registration-status" role="status"></p>
             <div id="participants" data-selected="{{ json_encode(old('player_ids', [])) }}"></div>
+            <label id="registration-team-name" hidden>Nombre del equipo
+                <input name="team_name" maxlength="255" value="{{ old('team_name') }}">
+            </label>
             <label id="registration-slot" hidden>Horario
                 <select name="tournament_slot_id" data-selected="{{ old('tournament_slot_id') }}"></select>
             </label>

@@ -52,6 +52,12 @@ class TournamentMarkerService
         if ($existing && $existing->club_code !== $code && $existing->assignments()->whereIn('status', ['pending', 'sent'])->exists()) {
             throw new RuntimeException('Todavía hay partidas pendientes del club vinculado.');
         }
+        if ($existing && $existing->club_code !== $code && \Illuminate\Support\Facades\Schema::hasTable('team_competitions')) {
+            $competitions = \App\Models\TeamCompetition::whereHas('tournamentModality', fn ($query) => $query->where('tournament_id', $tournamentId))->get();
+            foreach ($competitions as $competition) foreach ([...$competition->state['matches'], ...$competition->state['knockout']] as $match) {
+                if (collect($match['markers'] ?? [])->contains(fn ($assignment) => in_array($assignment['status'], ['pending', 'sent'], true))) throw new RuntimeException('Hay partidas por equipos pendientes del club vinculado. Importalas o cancelalas antes de cambiar de club.');
+            }
+        }
         $externalId = $existing?->club_code === $code ? $existing->external_id : (string) Str::uuid();
         $username = trim((string) ($credentials['username'] ?? ''));
         $grant = $this->api->request('POST', '/login', [...$credentials, 'username' => $username, 'tournament' => $externalId]);

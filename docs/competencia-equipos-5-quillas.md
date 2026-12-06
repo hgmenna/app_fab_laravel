@@ -1,0 +1,46 @@
+# Competencia de equipos de cuatro
+
+Base deportiva: «World Championship 5 Pins National teams», UMB, vigente desde el 1 de enero de 2027, artículos 2–9 y apéndices. Adaptación solicitada: otras cantidades de equipos y zonas; promedio = puntos a favor / puntos en contra. No se trasladan los cupos por país, nacionalidad, premios ni obligaciones comerciales del campeonato mundial.
+
+## Inscripción y preparación
+
+En modalidades de cuatro integrantes, cada inscripción representa un equipo: nombre obligatorio, cuatro titulares y suplentes opcionales. Un jugador no puede figurar en dos equipos de la misma modalidad, tampoco como suplente. Se conserva la aprobación pendiente de pago cuando corresponde. En otras modalidades no se solicita nombre de equipo.
+
+Desde **Competencia por equipos** se pueden generar varias zonas vacías de una vez, distribuir los equipos aprobados y guardar el armado preliminar. Cada zona definitiva admite de dos a cuatro equipos. Al confirmar una o varias zonas se asigna un horario y se guarda en las inscripciones de los equipos; se generan todos los enfrentamientos de la zona. La selección de horarios durante la inscripción continúa dependiendo de la configuración del torneo.
+
+Un equipo ocupa un lugar, no cuatro, en la zona y en el cupo del horario. Reemplazar el armado elimina formaciones y programación anteriores y requiere que no existan resultados ni partidas enviadas al marcador. La publicación es opcional; el enlace público muestra zonas definitivas y sólo permite consulta.
+
+## Formación por enfrentamiento
+
+Antes de jugar cada enfrentamiento se debe indicar nuevamente la formación de ambos equipos: Individual A, Individual B, los dos integrantes de Parejas y los cuatro relevistas en orden. Los cuatro primeros puestos deben corresponder a jugadores distintos. Los relevistas también deben ser cuatro distintos, elegidos entre titulares y suplentes. No se copia automáticamente la formación de otro enfrentamiento.
+
+Cada partida tiene su propia mesa, fecha y hora. El relevo se programa después de parejas y en su misma mesa. En eliminación se exige el orden A, B, parejas y relevo. Desde cuartos de final, las partidas equivalentes de cada ronda comparten hora de inicio. No se permiten dos partidas con el mismo inicio en una misma mesa; el organizador debe prever su duración al distribuir los horarios.
+
+## Puntuación, zonas y eliminación
+
+- Zonas: individuales y parejas a 100 puntos, un punto de set por victoria; relevo a 160, dos puntos de set. Se disputan las cuatro partidas aunque los primeros resultados sean 3–0.
+- Cada enfrentamiento otorga tres puntos de partido al ganador y cero al perdedor.
+- Clasificación de zona: puntos de partido; empate de dos equipos, enfrentamiento directo. Empate de tres: puntos de set; si dos siguen empatados, enfrentamiento directo. Si los tres igualan en sets, el menor promedio queda tercero y el enfrentamiento directo resuelve los dos restantes. La igualdad total requiere tiros de desempate registrados por el director: cuatro tiros y, de continuar, tiros alternados de muerte súbita. Mientras falten desempates no se habilita la eliminación.
+- Clasificación general: primero todos los ganadores de zona, luego los segundos y así sucesivamente. Dentro de cada bloque: puntos de partido, de set y promedio. Una igualdad exacta restante exige resolución explícita del director; no se desempata por identificador ni azar.
+- Clasifican los dos primeros de cada zona. Para ocho clasificados se utiliza la llave del PDF: 1–8, 5–4, 3–6, 7–2. Otras cantidades usan una llave de potencia de dos con avances por lugares libres.
+- Eliminación: individuales y parejas a 120 puntos; relevo a 200. El relevo se omite sólo con 3–0 después de las tres primeras partidas; con 2–1 es obligatorio. No hay partido por el tercer puesto: ambos semifinalistas perdedores quedan terceros.
+
+Se pueden corregir resultados mientras no alteren enfrentamientos posteriores ya disputados o enviados al marcador. Para corregir zonas después de preparar la eliminación, primero se retira la llave, lo cual sólo se permite si todavía no se disputó ni tiene envíos pendientes.
+
+## Marcador, overlay y zócalo
+
+Vincular el club desde la competencia por equipos con sus credenciales del marcador. Guardar la formación y programación; luego **Enviar al marcador / reintentar**, eligiendo la partida. Cada partida se envía a un solo set y con la distancia reglamentaria de su fase.
+
+El envío incluye por cada lado el nombre del equipo y el jugador del individual, ambos jugadores de parejas o los cuatro relevistas ordenados. Marcador y overlay muestran «Equipo · integrante»; en parejas muestran ambos integrantes. En relevo muestran el integrante del tramo correspondiente al puntaje de su equipo: 40 puntos por integrante en zonas y 50 en eliminación. El zócalo recibe los mismos nombres. Los cambios de bola y la restauración de partidas conservan la identidad de cada equipo.
+
+El identificador de envío se guarda antes de contactar al marcador. Si la red falla, reintentar conserva ese identificador y evita duplicados. Mientras el envío esté pendiente o activo no se puede modificar su formación, mesa ni horario, ni cargar manualmente ese resultado. Para modificarlo, primero cancelar el envío; si la tablet ya confirmó el resultado, importarlo. Los resultados confirmados se importan al refrescar la página (cada diez segundos) o desde **Importar resultados del marcador**. No se cuentan como resultado los parciales sin confirmar.
+
+## Actualización
+
+```sh
+git pull --ff-only origin main
+php artisan migrate --force
+php artisan optimize:clear
+```
+
+La migración añade el nombre y los suplentes de las inscripciones y una tabla independiente para la competencia por equipos. No convierte ni borra enfrentamientos individuales existentes. Las modalidades anteriores de cuatro jugadores que ya tuvieran una competencia individual deben revisarse antes de usar el nuevo armado por equipos.

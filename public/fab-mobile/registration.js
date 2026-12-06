@@ -8,13 +8,14 @@ function initializeRegistration() {
     const modality = form.elements.tournament_modality_id;
     const participants = document.querySelector('#participants');
     const slot = form.elements.tournament_slot_id;
+    const teamName = form.elements.team_name;
     const status = document.querySelector('#registration-status');
     const submit = form.querySelector('[type=submit]');
     let current, loading = false, ready = false, confirming = false, approved = false;
     let required = 0, requiresSlot = false, players = [], optionsFingerprint = '', message = '';
     const oldPlayers = JSON.parse(participants.dataset.selected || '[]').map(String);
     const selections = () => [...participants.querySelectorAll('select')].map(field => field.value);
-    const signature = () => JSON.stringify([modality.value, selections(), slot.value]);
+    const signature = () => JSON.stringify([modality.value, selections(), slot.value, teamName?.value]);
     function confirmState() {
         const chosen = selections();
         const distinct = new Set(chosen.filter(Boolean)).size === chosen.length;
@@ -61,6 +62,7 @@ function initializeRegistration() {
             const availableSlots = (payload.slots || []).filter(item => item.remaining === null || Number(item.remaining) > 0);
             const nextFingerprint = JSON.stringify([selectedModality, payload.required, payload.players, availableSlots, payload.requires_slot]);
             required = Number(payload.required);
+            if (teamName) { teamName.parentElement.hidden = required !== 4; teamName.required = required === 4; teamName.disabled = required !== 4; }
             requiresSlot = payload.requires_slot ?? Boolean((payload.slots || []).length);
             if (nextFingerprint !== optionsFingerprint || restore) {
                 players = payload.players || [];

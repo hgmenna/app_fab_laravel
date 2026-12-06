@@ -79,6 +79,8 @@ class FiveQuillasCompetitionService
         $activePlayerIds = collect();
 
         foreach ($registrations as $registration) {
+            // Los equipos compiten por inscripción en TeamCompetitionService, no como cuatro jugadores separados.
+            if (filled($registration->team_name)) continue;
             if ($registration->slot && ! $registration->slot->is_active) {
                 continue;
             }
