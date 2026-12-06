@@ -115,12 +115,14 @@ class TournamentRegistrationsTable
                     ->getStateUsing(fn (TournamentRegistration $record): string =>
                         $record->result_description
                             ?: ($record->tournamentInstance?->description ?: '—'))
-                    ->visible(fn () => Auth::user()?->canGloballyOrInAnyDiscipline('EditField')
+                    ->visible(fn ($livewire): bool => ! self::isTeamTournament($tournament, $livewire)
+                        && (Auth::user()?->canGloballyOrInAnyDiscipline('EditField') ?? false)
                     ),
 
                 TextColumn::make('points')
                     ->label('Puntos')
-                    ->visible(fn () => Auth::user()?->canGloballyOrInAnyDiscipline('EditField'))
+                    ->visible(fn ($livewire): bool => ! self::isTeamTournament($tournament, $livewire)
+                        && (Auth::user()?->canGloballyOrInAnyDiscipline('EditField') ?? false))
                     ->formatStateUsing(fn ($record) => $record->points !== null
                             ? number_format($record->points, 2)
                             : '—'),
@@ -867,6 +869,18 @@ class TournamentRegistrationsTable
                 $livewire->dispatch('refreshTable');
             })
             ->successNotificationTitle('Puntajes asignados correctamente');
+    }
+
+    private static function isTeamTournament($tournament, $livewire): bool
+    {
+        $tournament ??= method_exists($livewire, 'getOwnerRecord') ? $livewire->getOwnerRecord() : null;
+        if ($tournament instanceof Collection) $tournament = $tournament->first();
+        if (is_numeric($tournament)) $tournament = \App\Models\Tournament::find($tournament);
+        if (! $tournament instanceof \App\Models\Tournament) return false;
+
+        $modalities = $tournament->tournamentModalities()->with('modality')->get();
+        return $modalities->isNotEmpty()
+            && $modalities->every(fn ($configuration): bool => (int) $configuration->modality?->players_per_registration === 4);
     }
 
     private static function resolveTournament($tournament, $livewire)
