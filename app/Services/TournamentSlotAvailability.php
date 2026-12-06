@@ -10,6 +10,9 @@ class TournamentSlotAvailability
 {
     public function options(?TournamentModality $modality): array
     {
+        if ($modality && ! $modality->tournament->registrationSelectsSlot()) {
+            return ['requires_slot' => false, 'slots' => []];
+        }
         $slots = $modality?->slots()->where('is_active', true)->orderBy('starts_at')
             ->withCount(['registrations as occupied_places' => fn ($query) => $query->whereNotIn('status', ['denegado', 'rechazado'])])->get() ?? collect();
 
@@ -27,6 +30,12 @@ class TournamentSlotAvailability
     /** Se ejecuta dentro del bloqueo del torneo, inmediatamente antes del alta. */
     public function assertAvailable(TournamentModality $modality, ?int $slotId): void
     {
+        if (! $modality->tournament->registrationSelectsSlot()) {
+            if ($slotId) {
+                throw ValidationException::withMessages(['tournament_slot_id' => 'Este torneo asigna horarios desde las zonas.']);
+            }
+            return;
+        }
         if (! $slotId) {
             if ($modality->slots()->exists()) {
                 throw ValidationException::withMessages(['tournament_slot_id' => 'Elegí un horario disponible. No se puede inscribir sin horario cuando el torneo tiene turnos configurados.']);

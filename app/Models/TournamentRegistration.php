@@ -195,6 +195,13 @@ class TournamentRegistration extends Model
                 ]);
             }
 
+            if (! $registration->exists && ! $tournament->registrationSelectsSlot() && $registration->tournament_slot_id) {
+                throw ValidationException::withMessages(['tournament_slot_id' => 'Este torneo asigna horarios desde las zonas definitivas.']);
+            }
+            if (! $registration->exists && blank($registration->status)) {
+                $registration->status = $tournament->registrationDefaultStatus(\Illuminate\Support\Facades\Auth::user());
+            }
+
             if ($registration->status === 'aprobado'
                 && $tournament->is_payment_enabled
                 && $registration->payment_status !== 'paid') {

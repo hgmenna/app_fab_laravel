@@ -30,6 +30,7 @@ class TournamentRegistrationForm
                     $set('tournament_modality_id', self::singleModalityId(Tournament::find($state)));
                     $set('player_ids', []);
                     $set('tournament_slot_id', null);
+                    $set('status', Tournament::find($state)?->registrationDefaultStatus(Auth::user()) ?? 'pendiente');
                 })->dehydrated(),
             Select::make('tournament_modality_id')->label('Modalidad')
                 ->options(function (Get $get, $livewire) use ($tournament): array {
@@ -60,9 +61,11 @@ class TournamentRegistrationForm
                     ->where('is_active', true)->orderBy('starts_at')->get()->mapWithKeys(fn (TournamentSlot $slot): array => [
                         $slot->id => $slot->name.' — '.$slot->starts_at?->format(config('cliente.formato_fecha').' H:i').' ('.($slot->max_players - $slot->occupiedPlaces()).' cupos)',
                     ])->all();
-            })->native(false),
+            })->native(false)
+                ->visible(fn (Get $get, $livewire): bool => self::resolveTournament($get, $livewire, $tournament)?->registrationSelectsSlot() ?? true),
             Select::make('status')->options(['pendiente' => 'Pendiente', 'aprobado' => 'Aprobado', 'ausente' => 'Ausente', 'rechazado' => 'Rechazado'])
-                ->default('pendiente')->disabled(fn (): bool => ! (Auth::user()?->canGloballyOrInAnyDiscipline('UpdateStatusTournament') ?? false))->dehydrated(),
+                ->default(fn (Get $get, $livewire): string => self::resolveTournament($get, $livewire, $tournament)?->registrationDefaultStatus(Auth::user()) ?? 'pendiente')
+                ->disabled(fn (): bool => ! (Auth::user()?->canGloballyOrInAnyDiscipline('UpdateStatusTournament') ?? false))->dehydrated(),
         ]);
     }
 

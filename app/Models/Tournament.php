@@ -13,6 +13,11 @@ class Tournament extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (Tournament $tournament): void {
+            if (\Illuminate\Support\Facades\Auth::id()) {
+                $tournament->created_by = \Illuminate\Support\Facades\Auth::id();
+            }
+        });
         static::saving(function (Tournament $tournament): void {
             $type = $tournament->tournament_type_id
                 ? TournamentType::query()->with('discipline')->find($tournament->tournament_type_id)
@@ -43,6 +48,7 @@ class Tournament extends Model
         'registration_open_at',
         'registration_close_at',
         'registration_enabled',
+        'registration_selects_slot',
         'entry_fee',
         'venue_id',
         'organizer_club_id',
@@ -65,6 +71,7 @@ class Tournament extends Model
         'registration_open_at' => 'datetime',
         'registration_close_at' => 'datetime',
         'registration_enabled' => 'boolean',
+        'registration_selects_slot' => 'boolean',
         'regulatory_override' => 'boolean',
         'regulatory_override_at' => 'datetime',
         'manual_route_checks' => 'array',
@@ -72,6 +79,18 @@ class Tournament extends Model
         'categories' => 'array',
         'is_payment_enabled' => 'boolean',
     ];
+
+    public function registrationSelectsSlot(): bool
+    {
+        return $this->registration_selects_slot ?? true;
+    }
+
+    public function registrationDefaultStatus(?User $user): string
+    {
+        return ! $this->is_payment_enabled && $user && ($user->hasRole('super-admin')
+            || ($this->created_by && (int) $this->created_by === (int) $user->getKey()))
+            ? 'aprobado' : 'pendiente';
+    }
 
     public function discipline()
     {

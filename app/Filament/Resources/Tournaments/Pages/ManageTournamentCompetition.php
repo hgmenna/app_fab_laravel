@@ -226,7 +226,7 @@ class ManageTournamentCompetition extends Page
                         $phase->matches()->whereNull('group_id')->update(['is_public' => $phasePublic]);
                         $phase->groups->each(function ($group) use ($phase, $phasePublic, $slotKeys): void {
                             $slotKey = $group->tournament_slot_id ? 'slot_'.$group->tournament_slot_id : 'without_slot';
-                            $groupPublic = $phasePublic && ($phase->phase_type !== 'zones' || $slotKeys->contains($slotKey));
+                            $groupPublic = $group->status !== 'draft' && $phasePublic && ($phase->phase_type !== 'zones' || $slotKeys->contains($slotKey));
                             $group->update(['is_public' => $groupPublic]);
                             $group->matches()->update(['is_public' => $groupPublic]);
                         });
@@ -404,7 +404,7 @@ class ManageTournamentCompetition extends Page
                         $phase->matches()->whereNull('group_id')->update(['is_public' => $phasePublic]);
                         $phase->groups->each(function ($group) use ($phase, $phasePublic, $webSlotKeys): void {
                             $slotKey = $group->tournament_slot_id ? 'slot_'.$group->tournament_slot_id : 'without_slot';
-                            $groupPublic = $phasePublic && ($phase->phase_type !== 'zones' || $webSlotKeys->contains($slotKey));
+                            $groupPublic = $group->status !== 'draft' && $phasePublic && ($phase->phase_type !== 'zones' || $webSlotKeys->contains($slotKey));
                             $group->update(['is_public' => $groupPublic]);
                             $group->matches()->update(['is_public' => $groupPublic]);
                         });
@@ -686,12 +686,12 @@ class ManageTournamentCompetition extends Page
     {
         $competition = $this->competition();
 
-        if ($slotId < 1 || ! $competition) {
+        if ($slotId < 0 || ! $competition) {
             return [];
         }
 
         return $competition->entries()
-            ->where('source_slot_id', $slotId)
+            ->where('source_slot_id', $slotId ?: null)
             ->whereIn('status', ['eligible', 'assigned'])
             ->when($excludedEntryIds !== [], fn ($query) => $query->whereNotIn('id', $excludedEntryIds))
             ->with(['player.club', 'player.category'])
@@ -820,7 +820,7 @@ class ManageTournamentCompetition extends Page
             'player_4' => null,
         ];
 
-        if ($slotId < 1 || ! $this->competition()) {
+        if ($slotId < 0 || ! $this->competition()) {
             return [$emptyZone];
         }
 
@@ -841,7 +841,7 @@ class ManageTournamentCompetition extends Page
         $emptyZone['name'] = 'Zona '.($lastZoneNumber + 1);
 
         $rows = $phase->groups()
-            ->where('tournament_slot_id', $slotId)
+            ->where('tournament_slot_id', $slotId ?: null)
             ->with(['groupEntries', 'matches:id,group_id,status'])
             ->orderBy('sort_order')
             ->get()
@@ -875,8 +875,51 @@ class ManageTournamentCompetition extends Page
     }
 
     /**
-     * Permite vaciar el armado previo de todas las zonas con confirmación explícita.
+     * Confirma una selección de zonas y actualiza los horarios de sus inscriptos.
      */
+    public function confirmZonesAction(): Action
+    {
+        return Action::make('confirmZones')->label('Asignar horario y confirmar zonas')
+            ->icon('heroicon-o-check-circle')->color('success')->size('sm')
+            ->schema([
+                CheckboxList::make('group_ids')->label('Zonas preliminares')->required()
+                    ->options(fn (): array => $this->competition()->phases()->where('phase_type', 'zones')->get()->flatMap->groups
+                        ->where('status', 'draft')->mapWithKeys(fn ($group): array => [$group->id => $group->name.' · '.$group->groupEntries()->count().' jugadores'])->all()),
+                Select::make('slot_id')->label('Horario para las zonas seleccionadas')->required()->searchable()
+                    ->options(fn (): array => $this->record->slots()->where('is_active', true)->whereNotNull('starts_at')->orderBy('starts_at')->pluck('name', 'id')->all())
+                    ->createOptionForm([
+                        Select::make('tournament_modality_id')->label('Modalidad')->required()
+                            ->options(fn (): array => $this->record->tournamentModalities()->with('modality')->get()
+                                ->mapWithKeys(fn ($item): array => [$item->id => $item->modality->name])->all()),
+                        TextInput::make('name')->label('Nombre del horario')->required()->maxLength(255),
+                        DateTimePicker::make('starts_at')->label('Fecha y hora')->required()->native(false),
+                        TextInput::make('max_players')->label('Cupo de inscripciones')->numeric()->integer()->minValue(1)->required(),
+                    ])
+                    ->createOptionUsing(function (array $data): int {
+                        $modality = $this->record->tournamentModalities()->findOrFail($data['tournament_modality_id']);
+
+                        return (int) $modality->slots()->create([
+                            'tournament_id' => $this->record->id, 'name' => $data['name'],
+                            'starts_at' => $data['starts_at'], 'max_players' => $data['max_players'], 'is_active' => true,
+                        ])->id;
+                    }),
+            ])->modalHeading('Pasar zonas a definitivas y asignar horario')
+            ->modalDescription('Se asignará el mismo horario a las zonas seleccionadas y a las inscripciones de todos sus jugadores. Deben tener 3 o 4 jugadores y cupo disponible.')
+            ->action(function (array $data, Action $action): void {
+                try {
+                    $count = app(FiveQuillasCompetitionService::class)->confirmPreliminaryZones($this->competition(), $data['group_ids'], (int) $data['slot_id']);
+                } catch (ValidationException $exception) {
+                    Notification::make()->danger()->title('No se pudieron confirmar las zonas')
+                        ->body(collect($exception->errors())->flatten()->first())->persistent()->send();
+                    $action->halt();
+
+                    return;
+                }
+                Notification::make()->success()->title($count.' zonas definitivas. Horarios guardados en las inscripciones.')->send();
+            });
+    }
+
+    /** Permite vaciar las zonas antes de iniciar la competencia. */
     public function clearZonesAction(): Action
     {
         return Action::make('clearZones')
@@ -918,7 +961,7 @@ class ManageTournamentCompetition extends Page
                 }
 
                 return [
-                    'slot_id' => $slotId ?: null,
+                    'slot_id' => $slotId,
                     'zone_revision' => $this->zoneConfigurationRevision($slotId),
                     'zones' => $this->zoneRowsForSlot($slotId),
                 ];
@@ -926,13 +969,31 @@ class ManageTournamentCompetition extends Page
             ->schema([
                 Hidden::make('zone_revision'),
                 Select::make('slot_id')->label('Horario')
-                    ->options(fn (): array => $this->record->slots()->where('is_active', true)->orderBy('starts_at')->pluck('name', 'id')->all())
+                    ->options(fn (): array => [0 => 'Preliminares · sin horario'] + $this->record->slots()->where('is_active', true)->orderBy('starts_at')->pluck('name', 'id')->all())
                     ->required()->searchable()->live()
                     ->afterStateUpdated(function ($state, Set $set): void {
                         $set('zone_revision', $this->zoneConfigurationRevision((int) $state));
                         $set('zones', $this->zoneRowsForSlot((int) $state));
                     }),
-                Repeater::make('zones')->label('Zonas del horario')
+                TextInput::make('zone_count')->label('Cantidad de zonas a generar')->numeric()->minValue(1)->maxValue(128)->default(1)
+                    ->visible(fn (Get $get): bool => (int) $get('slot_id') === 0),
+                \Filament\Schemas\Components\Actions::make([
+                    Action::make('generateEmptyZones')->label('Generar zonas vacías')
+                        ->requiresConfirmation()->modalDescription('Reemplaza las filas del formulario. Los cambios se guardan al confirmar Configurar zonas.')
+                        ->action(function (Get $get, Set $set): void {
+                            $count = max(1, min(128, (int) $get('zone_count')));
+                            $lastNumber = $this->competition()->phases()->where('phase_type', 'zones')->get()->flatMap->groups
+                                ->whereNotNull('tournament_slot_id')->pluck('name')->map(function ($name): int {
+                                    preg_match('/(\d+)\s*$/', (string) $name, $matches);
+
+                                    return (int) ($matches[1] ?? 0);
+                                })->max() ?? 0;
+                            $set('zones', collect(range(1, $count))->map(fn ($number): array => [
+                                'name' => 'Zona '.($lastNumber + $number), 'player_1' => null, 'player_2' => null, 'player_3' => null, 'player_4' => null,
+                            ])->all());
+                        }),
+                ])->visible(fn (Get $get): bool => (int) $get('slot_id') === 0),
+                Repeater::make('zones')->label('Zonas')
                     ->visible(fn (Get $get): bool => filled($get('slot_id')))
                     ->table([
                         TableColumn::make('Zona')->width('12%'),
@@ -974,7 +1035,7 @@ class ManageTournamentCompetition extends Page
                     ->reorderable(false)->columnSpanFull(),
             ])
             ->modalHeading('Carga manual de zonas')
-            ->modalDescription('Elegí un horario para ver sus zonas. Podés modificar las que todavía no comenzaron y agregar las que falten. Las zonas con partidos iniciados se muestran protegidas.')
+            ->modalDescription('Elegí Preliminares para armar zonas sin horario. Podés dejarlas vacías o completar jugadores y luego asignar horarios para confirmarlas. Las zonas con partidos iniciados están protegidas.')
             ->modalWidth('7xl')->requiresConfirmation()
             ->action(function (Action $action, array $data, array $arguments): void {
                 try {
@@ -1000,7 +1061,7 @@ class ManageTournamentCompetition extends Page
     {
         $phase = $this->competition()?->phases()->where('phase_type', 'zones')->where('is_enabled', true)->first();
 
-        return $phase && $slotId > 0
+        return $phase && $slotId >= 0
             ? app(FiveQuillasCompetitionService::class)->zoneConfigurationRevision($phase, $slotId)
             : null;
     }

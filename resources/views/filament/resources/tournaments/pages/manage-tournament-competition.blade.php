@@ -139,6 +139,7 @@
                 <div class="fq-phase-actions">
                     @if($zonePhase->status !== 'completed'){{ ($this->createZonesAction)(['phaseId' => $zonePhase->id]) }}@endif
                     @if($zonePhase->groups->isNotEmpty()){{ $this->clearZonesAction }}@endif
+                    @if($zonePhase->groups->where('status', 'draft')->isNotEmpty()){{ $this->confirmZonesAction }}@endif
                     @include('filament.resources.tournaments.pages.partials.competition-qualified-action', ['phase' => $zonePhase])
                     @include('filament.resources.tournaments.pages.partials.competition-section-tools', ['sectionTitle' => $zonePhase->name, 'sectionKey' => 'phase-'.$zonePhase->id, 'filterZoneSlot' => true])
                 </div>
@@ -156,7 +157,7 @@
                 <div class="fq-slot-tabs">
                     @foreach($groupsBySlot as $slotKey => $slotGroups)
                         <button type="button" class="fq-slot-tab" data-fq-slot="{{ $slotKey }}" :class="activeSlot === @js((string)$slotKey) && 'is-active'" @click="activeSlot = @js((string)$slotKey)">
-                            {{ $slotGroups->first()?->slot?->name ?? 'SIN HORARIO' }}
+                            {{ $slotGroups->first()?->slot?->name ?? 'PRELIMINARES · SIN HORARIO' }}
                         </button>
                     @endforeach
                 </div>
@@ -164,7 +165,16 @@
                     <div class="fq-zones" x-show="activeSlot === @js((string)$slotKey)" x-cloak>
                         @foreach($slotGroups as $group)
                             <section class="fq-zone">
-                                <header class="fq-zone-head"><strong>{{ $group->name }}</strong><span>{{ $group->slot?->name ?? 'SIN HORARIO' }}</span></header>
+                                <header class="fq-zone-head"><strong>{{ $group->name }} · {{ $group->status === 'draft' ? 'Preliminar' : 'Definitiva' }}</strong><span>{{ $group->slot?->name ?? 'SIN HORARIO' }}</span></header>
+                                @if($group->status === 'draft')
+                                    <div class="fq-zone-body">
+                                        @forelse($group->groupEntries->sortBy('position') as $position)
+                                            <div class="fq-player">{{ $position->position }}. {{ $position->entry?->player?->full_name ?? 'Jugador' }}</div>
+                                        @empty
+                                            <p>Zona vacía. Completá los jugadores en Configurar zonas.</p>
+                                        @endforelse
+                                    </div>
+                                @endif
                                 <div class="fq-zone-body">
                                     <div class="fq-zone-bracket-wrap">
                                     <div class="fq-zone-bracket">

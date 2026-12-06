@@ -96,6 +96,51 @@ beforeEach(function () {
     DB::table('tournament_slots')->insert(['id' => 1, 'tournament_id' => 1, 'tournament_modality_id' => 1, 'max_players' => 4, 'created_at' => now(), 'updated_at' => now()]);
 });
 
+it('hides schedules and allows registration without choosing one when the tournament defers them to zones', function () {
+    Schema::table('tournaments', function (Blueprint $table) { $table->boolean('registration_selects_slot')->default(true); });
+    DB::table('tournaments')->where('id', 1)->update(['registration_selects_slot' => false]);
+    $modality = \App\Models\TournamentModality::findOrFail(1);
+    $availability = app(\App\Services\TournamentSlotAvailability::class);
+    expect($availability->options($modality))->toBe(['requires_slot' => false, 'slots' => []]);
+    $availability->assertAvailable($modality, null);
+    expect(fn () => $availability->assertAvailable($modality, 1))->toThrow(ValidationException::class);
+});
+
+it('defaults approval only for the creator or super administrator and keeps paid tournaments pending', function () {
+    $creator = Mockery::mock(\App\Models\User::class)->makePartial();
+    $creator->forceFill(['id' => 12]);
+    $creator->shouldReceive('hasRole')->with('super-admin')->andReturn(false);
+    $admin = Mockery::mock(\App\Models\User::class)->makePartial();
+    $admin->forceFill(['id' => 13]);
+    $admin->shouldReceive('hasRole')->with('super-admin')->andReturn(true);
+    $other = Mockery::mock(\App\Models\User::class)->makePartial();
+    $other->forceFill(['id' => 14]);
+    $other->shouldReceive('hasRole')->with('super-admin')->andReturn(false);
+    $tournament = (new \App\Models\Tournament)->forceFill(['created_by' => 12, 'is_payment_enabled' => false]);
+    expect($tournament->registrationDefaultStatus($creator))->toBe('aprobado')
+        ->and($tournament->registrationDefaultStatus($admin))->toBe('aprobado')
+        ->and($tournament->registrationDefaultStatus($other))->toBe('pendiente')
+        ->and($tournament->registrationDefaultStatus(null))->toBe('pendiente');
+    $tournament->is_payment_enabled = true;
+    expect($tournament->registrationDefaultStatus($creator))->toBe('pendiente')
+        ->and($tournament->registrationDefaultStatus($admin))->toBe('pendiente');
+});
+
+it('migrates existing tournaments preserving schedule choice and recovering the recorded creator', function () {
+    Schema::create('users', function (Blueprint $table) { $table->id(); });
+    Schema::create('tournament_regulation_audits', function (Blueprint $table) {
+        $table->id(); $table->unsignedBigInteger('tournament_id'); $table->unsignedBigInteger('user_id'); $table->string('operation');
+    });
+    DB::table('users')->insert(['id' => 12]);
+    DB::table('tournament_regulation_audits')->insert(['tournament_id' => 1, 'user_id' => 12, 'operation' => 'create']);
+    $migration = require database_path('migrations/2026_12_06_120000_add_preliminary_zone_registration_settings.php');
+    $migration->up();
+    expect((bool) DB::table('tournaments')->where('id', 1)->value('registration_selects_slot'))->toBeTrue()
+        ->and((int) DB::table('tournaments')->where('id', 1)->value('created_by'))->toBe(12);
+    $migration->down();
+    expect(Schema::hasColumn('tournaments', 'registration_selects_slot'))->toBeFalse();
+});
+
 it('requires the exact number of participants and occupies one registration', function () {
     expect(fn () => TournamentRegistration::query()->create([
         'tournament_id' => 1,

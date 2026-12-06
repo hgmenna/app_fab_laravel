@@ -56,6 +56,15 @@ class FiveQuillasCompetitionService
      */
     public function syncApprovedEntries(FiveQuillasCompetition $competition): int
     {
+        return DB::transaction(function () use ($competition): int {
+            $this->lockCompetition($competition->id);
+
+            return $this->syncApprovedEntriesLocked($competition);
+        });
+    }
+
+    private function syncApprovedEntriesLocked(FiveQuillasCompetition $competition): int
+    {
         $competition->loadMissing('tournament');
         $registrations = $competition->tournament->registrations()
             ->whereIn('status', ['aprobado', 'ausente'])
@@ -176,8 +185,70 @@ class FiveQuillasCompetitionService
     }
 
     /**
-     * Vacía el armado de zonas antes del inicio, sin eliminar inscriptos ni alterar otras fases.
+     * Confirma zonas preliminares y asigna su horario a todas las inscripciones, de forma atómica.
      */
+    public function confirmPreliminaryZones(FiveQuillasCompetition $competition, array $groupIds, int $slotId): int
+    {
+        return DB::transaction(function () use ($competition, $groupIds, $slotId): int {
+            $this->lockCompetition($competition->id);
+            \App\Models\Tournament::query()->lockForUpdate()->findOrFail($competition->tournament_id);
+            $phase = $competition->phases()->where('phase_type', 'zones')->where('is_enabled', true)->firstOrFail();
+            $ids = collect($groupIds)->map(fn ($id): int => (int) $id)->unique()->values();
+            $groups = $phase->groups()->whereIn('id', $ids)->lockForUpdate()->with('groupEntries.entry')->get();
+            $slot = \App\Models\TournamentSlot::query()->where('tournament_id', $competition->tournament_id)
+                ->where('is_active', true)->lockForUpdate()->find($slotId);
+            if (! $slot || ! $slot->starts_at || $ids->isEmpty() || $groups->count() !== $ids->count()) {
+                throw ValidationException::withMessages(['zones' => 'Seleccioná zonas del torneo y un horario activo válido.']);
+            }
+            foreach ($groups as $group) {
+                if ($group->status !== 'draft' || $group->tournament_slot_id !== null || $group->matches()->exists()
+                    || ! in_array($group->groupEntries->count(), [3, 4], true)) {
+                    throw ValidationException::withMessages(['zones' => 'Cada zona debe ser preliminar, sin partidos y tener 3 o 4 jugadores antes de confirmarla.']);
+                }
+            }
+            $entries = $groups->flatMap->groupEntries->map->entry;
+            if ($entries->contains(null) || $entries->pluck('id')->duplicates()->isNotEmpty()) {
+                throw ValidationException::withMessages(['zones' => 'Hay jugadores duplicados o inexistentes en las zonas seleccionadas.']);
+            }
+            $registrations = TournamentRegistration::query()->whereIn('id', $entries->pluck('tournament_registration_id'))
+                ->where('tournament_id', $competition->tournament_id)->lockForUpdate()->get();
+            foreach ($entries as $entry) {
+                $registration = $registrations->firstWhere('id', $entry->tournament_registration_id);
+                if (! $registration || ! in_array($registration->status, ['aprobado', 'ausente'], true)
+                    || (int) $registration->tournament_modality_id !== (int) $slot->tournament_modality_id) {
+                    throw ValidationException::withMessages(['zones' => 'Todos los jugadores deben tener inscripción aprobada de la modalidad del horario seleccionado.']);
+                }
+            }
+            $splitRegistration = $competition->entries()->whereIn('tournament_registration_id', $registrations->pluck('id'))
+                ->whereNotIn('id', $entries->pluck('id'))->exists();
+            if ($splitRegistration) {
+                throw ValidationException::withMessages(['zones' => 'Seleccioná juntas las zonas de todos los integrantes de una inscripción.']);
+            }
+            $occupied = $slot->registrations()->whereNotIn('status', ['denegado', 'rechazado'])
+                ->whereNotIn('id', $registrations->pluck('id'))->count();
+            if ($slot->max_players !== null && $occupied + $registrations->count() > $slot->max_players) {
+                throw ValidationException::withMessages(['zones' => 'El horario no tiene cupo suficiente para todas las zonas seleccionadas.']);
+            }
+            foreach ($registrations as $registration) {
+                $registration->update(['tournament_slot_id' => $slot->id]);
+            }
+            foreach ($entries as $entry) {
+                $entry->update(['source_slot_id' => $slot->id, 'status' => 'assigned']);
+            }
+            foreach ($groups as $group) {
+                $group->update(['tournament_slot_id' => $slot->id, 'status' => 'confirmed', 'is_public' => (bool) $competition->is_public]);
+                $positions = $group->groupEntries->keyBy('position');
+                $this->createZoneBracket($phase, $group, collect(range(1, 4))
+                    ->mapWithKeys(fn ($position): array => [$position => $positions->get($position)?->entry]));
+                $this->recalculateGroupStatistics($group->id);
+            }
+            $phase->update(['status' => $phase->fresh()->status === 'in_progress' ? 'in_progress' : 'ready']);
+
+            return $groups->count();
+        });
+    }
+
+    /** Vacía zonas no iniciadas conservando los inscriptos y las demás fases. */
     public function clearUnstartedZones(FiveQuillasCompetition $competition): int
     {
         return DB::transaction(function () use ($competition): int {
@@ -224,6 +295,9 @@ class FiveQuillasCompetitionService
     {
         return DB::transaction(function () use ($competition, $slotId, $zoneRows, $expectedRevision): int {
             $this->lockCompetition($competition->id);
+            if ($slotId < 0 || count($zoneRows) > 128) {
+                throw ValidationException::withMessages(['zones' => 'Seleccioná un horario activo del torneo o Preliminares. Se permiten hasta 128 zonas por carga.']);
+            }
             $phase = $competition->phases()->where('phase_type', 'zones')->where('is_enabled', true)->firstOrFail();
             if ($expectedRevision !== null && ! hash_equals($this->zoneConfigurationRevision($phase, $slotId), $expectedRevision)) {
                 throw ValidationException::withMessages([
@@ -231,7 +305,11 @@ class FiveQuillasCompetitionService
                 ]);
             }
             $previousPhaseStatus = $phase->status;
-            $existing = $phase->groups()->where('tournament_slot_id', $slotId)
+            if ($slotId > 0 && ! \App\Models\TournamentSlot::query()->where('tournament_id', $competition->tournament_id)
+                ->where('is_active', true)->whereKey($slotId)->exists()) {
+                throw ValidationException::withMessages(['zones' => 'Seleccioná un horario activo de este torneo.']);
+            }
+            $existing = $phase->groups()->where('tournament_slot_id', $slotId ?: null)
                 ->with(['matches', 'groupEntries'])->get();
             // Conserva los partidos convocados y los resultados al modificar otras zonas.
             $lockedGroups = $existing->filter(
@@ -251,9 +329,12 @@ class FiveQuillasCompetitionService
             $editableGroups = $existing->diff($lockedGroups);
             $lockedEntryIds = $lockedGroups->flatMap->groupEntries->pluck('entry_id')->unique();
 
+            $otherGroupEntryIds = FiveQuillasGroupEntry::query()->whereHas('group', fn ($query) => $query
+                ->where('phase_id', $phase->id)->whereNotIn('id', $existing->pluck('id')))->pluck('entry_id');
             $availableEntries = $competition->entries()
-                ->where('source_slot_id', $slotId)
+                ->where('source_slot_id', $slotId ?: null)
                 ->whereIn('status', ['eligible', 'assigned'])
+                ->whereNotIn('id', $otherGroupEntryIds)
                 ->whereNotIn('id', $lockedEntryIds)
                 ->get()->keyBy('id');
 
@@ -274,7 +355,7 @@ class FiveQuillasCompetitionService
                 throw ValidationException::withMessages(['zones' => 'Agregá al menos una zona.']);
             }
             foreach ($zones as $index => $zone) {
-                if (! in_array($zone['positions']->filter()->count(), [3, 4], true)) {
+                if ($slotId > 0 && ! in_array($zone['positions']->filter()->count(), [3, 4], true)) {
                     throw ValidationException::withMessages(['zones' => 'La zona '.($index + 1).' debe tener 3 o 4 jugadores.']);
                 }
             }
@@ -292,11 +373,11 @@ class FiveQuillasCompetitionService
 
             foreach ($zones as $index => $zone) {
                 $group = $phase->groups()->create([
-                    'tournament_slot_id' => $slotId,
+                    'tournament_slot_id' => $slotId ?: null,
                     'name' => $zone['name'] ?: 'Zona '.($firstOrder + $index + 1),
                     'sort_order' => $firstOrder + $index + 1,
-                    'status' => 'confirmed',
-                    'is_public' => (bool) $competition->is_public,
+                    'status' => $slotId > 0 ? 'confirmed' : 'draft',
+                    'is_public' => $slotId > 0 && (bool) $competition->is_public,
                 ]);
 
                 foreach ($zone['positions']->filter() as $position => $entryId) {
@@ -307,18 +388,21 @@ class FiveQuillasCompetitionService
                         'entry_phase_id' => $phase->id,
                     ]);
                 }
-                $this->createZoneBracket($phase, $group, $zone['positions']->map(fn ($entryId) => $entryId ? $availableEntries->get($entryId) : null));
-                $this->recalculateGroupStatistics($group->id);
+                if ($slotId > 0) {
+                    $this->createZoneBracket($phase, $group, $zone['positions']->map(fn ($entryId) => $entryId ? $availableEntries->get($entryId) : null));
+                    $this->recalculateGroupStatistics($group->id);
+                }
             }
 
-            $phase->update(['status' => $previousPhaseStatus === 'in_progress' ? 'in_progress' : 'ready']);
+            $phase->update(['status' => $previousPhaseStatus === 'in_progress' ? 'in_progress'
+                : ($phase->groups()->where('status', '!=', 'draft')->exists() ? 'ready' : 'pending')]);
             return $zones->count();
         });
     }
 
     public function zoneConfigurationRevision(FiveQuillasPhase $phase, int $slotId): string
     {
-        $groups = $phase->groups()->where('tournament_slot_id', $slotId)->orderBy('id')
+        $groups = $phase->groups()->where('tournament_slot_id', $slotId ?: null)->orderBy('id')
             ->with(['groupEntries' => fn ($query) => $query->orderBy('id'), 'matches' => fn ($query) => $query->orderBy('id')])
             ->get()->map(fn ($group): array => [
                 $group->getAttributes(),
@@ -1248,6 +1332,10 @@ class FiveQuillasCompetitionService
     {
         return DB::transaction(function () use ($phase): int {
             $this->lockCompetition($phase->competition_id);
+            if (FiveQuillasGroup::query()->whereHas('phase', fn ($query) => $query->where('competition_id', $phase->competition_id))
+                ->where('status', 'draft')->whereNull('tournament_slot_id')->exists()) {
+                throw ValidationException::withMessages(['phase' => 'Confirmá y asigná horario a todas las zonas preliminares antes de preparar la fase siguiente.']);
+            }
             $phase->loadMissing('competition.tournament.type');
             // Repara también competencias ya iniciadas con el criterio anterior,
             // que no reconocía las categorías temporales N y M del Ranking General.

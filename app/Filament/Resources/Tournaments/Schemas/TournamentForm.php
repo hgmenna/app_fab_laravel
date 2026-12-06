@@ -333,6 +333,10 @@ class TournamentForm
                                     ->afterOrEqual('registration_open_at')
                                     ->beforeOrEqual('start_date'),
 
+                                Toggle::make('registration_selects_slot')
+                                    ->label('Elegir horario al inscribirse')->default(true)
+                                    ->helperText('Si lo desactivás, las inscripciones quedan sin horario. Podrás armar zonas preliminares y asignar horarios desde las zonas definitivas.')
+                                    ->columnSpanFull(),
                                 Hidden::make('categories')->default([]),
 
                                 Toggle::make('is_payment_enabled')

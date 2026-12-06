@@ -66,7 +66,7 @@ class MobileRegistrationController extends Controller
 
             // La validación del modelo vuelve a contar los cupos dentro del bloqueo compartido con la web.
 
-            return $locked->registrations()->create([...$data, 'status' => 'pendiente']);
+            return $locked->registrations()->create([...$data, 'status' => $locked->registrationDefaultStatus($request->user())]);
         });
         $order = $registration->bankTransferOrderItems()->with('order')->latest('id')->first()?->order;
 

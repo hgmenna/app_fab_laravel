@@ -64,7 +64,105 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    foreach (['tournament_registrations','five_quillas_group_entries','five_quillas_groups','five_quillas_matches','five_quillas_entries','five_quillas_phases','five_quillas_competitions','categories'] as $table) Schema::dropIfExists($table);
+    foreach (['tournament_registrations','five_quillas_group_entries','five_quillas_groups','five_quillas_matches','five_quillas_entries','five_quillas_phases','five_quillas_competitions','categories', 'tournament_slots', 'tournaments'] as $table) Schema::dropIfExists($table);
+});
+
+function preliminaryZonesFixture(): array
+{
+    Schema::create('tournaments', function (Blueprint $t) { $t->id(); });
+    Schema::create('tournament_slots', function (Blueprint $t) {
+        $t->id(); $t->unsignedBigInteger('tournament_id'); $t->unsignedBigInteger('tournament_modality_id');
+        $t->string('name'); $t->dateTime('starts_at')->nullable(); $t->integer('max_players')->nullable(); $t->boolean('is_active');
+    });
+    Schema::table('five_quillas_groups', function (Blueprint $t) { $t->string('name')->nullable(); $t->boolean('is_public')->default(false); });
+    Schema::table('five_quillas_group_entries', function (Blueprint $t) { $t->integer('points_against')->default(0); });
+    Schema::table('tournament_registrations', function (Blueprint $t) {
+        $t->unsignedBigInteger('tournament_id')->nullable(); $t->unsignedBigInteger('tournament_modality_id')->nullable();
+        $t->unsignedBigInteger('tournament_slot_id')->nullable(); $t->timestamps();
+    });
+    \Illuminate\Support\Facades\DB::table('tournaments')->insert(['id' => 1]);
+    \Illuminate\Support\Facades\DB::table('tournament_slots')->insert([
+        'id' => 1, 'tournament_id' => 1, 'tournament_modality_id' => 1, 'name' => 'Sábado 10:00',
+        'starts_at' => '2027-04-17 10:00:00', 'max_players' => 12, 'is_active' => true,
+    ]);
+    test()->competition->update(['tournament_id' => 1]);
+    test()->phase->update(['phase_type' => 'zones']);
+    $entries = collect(range(1, 6))->map(function ($id) {
+        \Illuminate\Support\Facades\DB::table('tournament_registrations')->insert([
+            'id' => $id, 'tournament_id' => 1, 'tournament_modality_id' => 1, 'status' => 'aprobado',
+        ]);
+        return FiveQuillasEntry::create(['competition_id' => test()->competition->id, 'player_id' => $id,
+            'tournament_registration_id' => $id, 'status' => 'eligible']);
+    });
+    return $entries->chunk(3)->values()->map(fn ($chunk, $index): array => [
+        'name' => 'Zona '.($index + 1), 'player_1' => $chunk->values()[0]->id,
+        'player_2' => $chunk->values()[1]->id, 'player_3' => $chunk->values()[2]->id,
+    ])->all();
+}
+
+it('creates multiple empty preliminary zones without schedules or matches', function () {
+    preliminaryZonesFixture();
+    $service = app(FiveQuillasCompetitionService::class);
+    expect($service->createManualZones($this->competition, 0, [['name' => 'Zona 1'], ['name' => 'Zona 2']]))->toBe(2);
+    $groups = $this->phase->groups()->get();
+    expect($groups->pluck('status')->unique()->all())->toBe(['draft'])
+        ->and($groups->whereNull('tournament_slot_id')->count())->toBe(2)
+        ->and($groups->sum(fn ($group) => $group->matches()->count()))->toBe(0)
+        ->and($this->phase->fresh()->status)->toBe('pending');
+});
+
+it('confirms several preliminary zones and writes the same schedule to every registration atomically', function () {
+    $rows = preliminaryZonesFixture();
+    $service = app(FiveQuillasCompetitionService::class);
+    $service->createManualZones($this->competition, 0, $rows);
+    $ids = $this->phase->groups()->pluck('id')->all();
+    expect($service->confirmPreliminaryZones($this->competition, $ids, 1))->toBe(2)
+        ->and($this->phase->groups()->where('status', 'confirmed')->where('tournament_slot_id', 1)->count())->toBe(2)
+        ->and(\Illuminate\Support\Facades\DB::table('tournament_registrations')->where('tournament_slot_id', 1)->count())->toBe(6)
+        ->and($this->competition->entries()->where('source_slot_id', 1)->count())->toBe(6)
+        ->and($this->phase->groups()->get()->sum(fn ($group) => $group->matches()->count()))->toBe(10);
+});
+
+it('does not partially assign zones when the schedule lacks capacity', function () {
+    $rows = preliminaryZonesFixture();
+    $service = app(FiveQuillasCompetitionService::class);
+    $service->createManualZones($this->competition, 0, $rows);
+    \Illuminate\Support\Facades\DB::table('tournament_slots')->where('id', 1)->update(['max_players' => 5]);
+    expect(fn () => $service->confirmPreliminaryZones($this->competition, $this->phase->groups()->pluck('id')->all(), 1))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+    expect($this->phase->groups()->where('status', 'draft')->count())->toBe(2)
+        ->and(\Illuminate\Support\Facades\DB::table('tournament_registrations')->whereNotNull('tournament_slot_id')->count())->toBe(0);
+});
+
+it('rejects incomplete preliminary zones and a schedule from another modality', function () {
+    $rows = preliminaryZonesFixture();
+    $service = app(FiveQuillasCompetitionService::class);
+    $service->createManualZones($this->competition, 0, [['name' => 'Vacía']]);
+    expect(fn () => $service->confirmPreliminaryZones($this->competition, $this->phase->groups()->pluck('id')->all(), 1))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+    $service->createManualZones($this->competition, 0, $rows);
+    \Illuminate\Support\Facades\DB::table('tournament_slots')->where('id', 1)->update(['starts_at' => null]);
+    expect(fn () => $service->confirmPreliminaryZones($this->competition, $this->phase->groups()->pluck('id')->all(), 1))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+    \Illuminate\Support\Facades\DB::table('tournament_slots')->where('id', 1)->update(['starts_at' => '2027-04-17 10:00:00']);
+    \Illuminate\Support\Facades\DB::table('tournament_slots')->where('id', 1)->update(['tournament_modality_id' => 2]);
+    expect(fn () => $service->confirmPreliminaryZones($this->competition, $this->phase->groups()->pluck('id')->all(), 1))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+    expect($this->phase->groups()->where('status', 'draft')->count())->toBe(2);
+});
+
+it('keeps non selected preliminary zones without schedule when confirming a subset', function () {
+    $rows = preliminaryZonesFixture();
+    $service = app(FiveQuillasCompetitionService::class);
+    $service->createManualZones($this->competition, 0, $rows);
+    $ids = $this->phase->groups()->orderBy('id')->pluck('id');
+    $this->phase->update(['status' => 'in_progress']);
+    expect($service->confirmPreliminaryZones($this->competition, [$ids[0]], 1))->toBe(1)
+        ->and($this->phase->fresh()->status)->toBe('in_progress')
+        ->and($this->phase->groups()->where('status', 'draft')->whereNull('tournament_slot_id')->count())->toBe(1)
+        ->and(\Illuminate\Support\Facades\DB::table('tournament_registrations')->where('tournament_slot_id', 1)->count())->toBe(3);
+    expect(fn () => $service->confirmPreliminaryZones($this->competition, [$ids[0]], 1))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
 });
 
 it('resolves first round byes and advances without proclaiming an undecided final', function () {
