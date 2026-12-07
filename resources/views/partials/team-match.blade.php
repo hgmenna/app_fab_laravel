@@ -15,7 +15,7 @@
         <div class="tc-versus"><strong @class(['competition-winner' => $completed && ($match['result']['winner'] ?? null) === 0])>{{ $labels[$match['teams'][0]] ?? ((($match['bye'] ?? false) || ($match['seed_labels'][0] ?? '') === 'LIBRE') ? 'LIBRE' : 'A definir') }}</strong><span class="tc-aggregate"><x-competition.score :points="($match['preview'] ?? false) ? null : ($match['result']['sets'][0] ?? 0)" :winner="$completed && ($match['result']['winner'] ?? null) === 0" /> – <x-competition.score :points="($match['preview'] ?? false) ? null : ($match['result']['sets'][1] ?? 0)" :winner="$completed && ($match['result']['winner'] ?? null) === 1" /></span><strong @class(['competition-winner' => $completed && ($match['result']['winner'] ?? null) === 1])>{{ $labels[$match['teams'][1]] ?? ((($match['bye'] ?? false) || ($match['seed_labels'][1] ?? '') === 'LIBRE') ? 'LIBRE' : 'A definir') }}</strong></div>
     </div>
     @if(!($match['bye'] ?? false))
-        @if($editable && $hasTeams)<div class="tc-match-tools">{{ ($this->teamResultAction)(['match' => $match['id']]) }}</div>@endif
+        @if($editable && $hasTeams && !($match['preview'] ?? false))<div class="tc-match-tools">{{ ($this->teamResultAction)(['match' => $match['id']]) }}</div>@endif
         @foreach(['single_1' => ['Individual A', [0]], 'single_2' => ['Individual B', [1]], 'double' => ['Parejas', [2,3]], 'relay' => ['Relevo', [4,5,6,7]]] as $rubber => [$rubberLabel, $positions])
             @include('partials.team-rubber', ['rubber' => $rubber, 'rubberLabel' => $rubberLabel, 'positions' => $positions])
         @endforeach

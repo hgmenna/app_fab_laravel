@@ -211,6 +211,19 @@ class TeamCompetitionService
         return app(TeamFivePinsRules::class)->standings($group['teams'], array_values(array_filter($state['matches'], fn ($match) => $match['group_id'] === $group['id'])), $group['penalties'] ?? []);
     }
 
+    private function qualifiedTeamsByGroup(array $state): array
+    {
+        $qualified = [];
+        foreach ($state['groups'] as $group) {
+            $standing = $this->groupStandings($state, $group);
+            if ($group['confirmed'] && $standing['resolved']) {
+                $qualified[$group['id']] = $standing['rows'];
+            }
+        }
+
+        return $qualified;
+    }
+
     public function saveSchedule(TournamentModality $modality, string $matchId, array $schedule): TeamCompetition
     {
         return $this->change($modality, function (&$state) use ($matchId, $schedule) {
@@ -353,10 +366,7 @@ class TeamCompetitionService
         if (! $this->knockoutReady($state)) {
             $this->fail('Completá las zonas y sus desempates.');
         }
-        $qualified = [];
-        foreach ($state['groups'] as $group) {
-            $qualified[$group['id']] = $this->groupStandings($state, $group)['rows'];
-        }
+        $qualified = $this->qualifiedTeamsByGroup($state);
         $crossings = $this->zoneCrossings($state);
         $size = count($crossings) * 2;
         $rounds = [];
@@ -445,6 +455,7 @@ class TeamCompetitionService
         if (! count($crossings)) {
             return [];
         }
+        $qualified = $this->qualifiedTeamsByGroup($state);
         $size = count($crossings) * 2;
         $matches = [];
         for ($round = 0, $width = $size / 2; $width >= 1; $round++, $width /= 2) {
@@ -452,7 +463,8 @@ class TeamCompetitionService
                 $labels = $round === 0 ? array_map(fn ($slot) => $slot['label'] ?? 'LIBRE', $crossings[$i])
                     : ['Ganador del cruce '.($i * 2 + 1).' de la ronda anterior', 'Ganador del cruce '.($i * 2 + 2).' de la ronda anterior'];
                 $planned = collect($state['knockout_layout'] ?? [])->where('round', $round)->values()->get($i);
-                $matches[] = ['id' => $planned['id'] ?? (string) Str::uuid(), 'round' => $round, 'teams' => [null, null], 'result' => null, 'preview' => true, 'seed_labels' => $labels]
+                $teams = $round === 0 ? array_map(fn ($slot) => $slot ? ($qualified[$slot['group']][$slot['place'] - 1]['id'] ?? null) : null, $crossings[$i]) : [null, null];
+                $matches[] = ['id' => $planned['id'] ?? (string) Str::uuid(), 'round' => $round, 'teams' => $teams, 'result' => null, 'preview' => true, 'seed_labels' => $labels]
                     + (isset($planned['schedule']) ? ['schedule' => $planned['schedule']] : []);
             }
         }
@@ -532,7 +544,7 @@ class TeamCompetitionService
 
     public function assertCanPlay(array $match, string $rubber, bool $knockout): void
     {
-        if (! in_array($rubber, TeamFivePinsRules::RUBBERS, true) || ($match['bye'] ?? false)
+        if (! in_array($rubber, TeamFivePinsRules::RUBBERS, true) || ($match['bye'] ?? false) || ($match['preview'] ?? false)
             || count(array_filter($match['teams'])) !== 2 || ! isset($match['lineups'])) {
             $this->fail('Definí los dos equipos y sus formaciones antes de llamar la partida.');
         }

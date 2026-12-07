@@ -752,7 +752,13 @@ it('pairs first against second from the other zone regardless of the general ran
     expect(array_column(array_slice($preview, 0, 2), 'seed_labels'))->toBe([['1.º Zona A', '2.º Zona B'], ['1.º Zona B', '2.º Zona A']]);
     $service->saveSchedule($modality, $preview[0]['id'], ['single_1' => ['starts_at' => '2027-04-19 10:00:00']]);
     $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
-    foreach ($competition->state['matches'] as $match) saveTeamMatch($modality, $match);
+    saveTeamMatch($modality, $competition->state['matches'][0]);
+    $partial = $competition->fresh()->state;
+    $partialPreview = $service->knockoutDisplay($partial);
+    expect($partial['knockout'])->toBe([])
+        ->and(array_column(array_slice($partialPreview, 0, 2), 'teams'))->toBe([[$teams[0]->id, null], [null, $teams[1]->id]])
+        ->and($partialPreview[0]['id'])->toBe($preview[0]['id']);
+    saveTeamMatch($modality, $competition->state['matches'][1]);
     $current = $competition->fresh()->state;
     expect($service->rankedTeams($current)['ready'])->toBeFalse()
         ->and(array_column(array_slice($current['knockout'], 0, 2), 'teams'))->toBe([[$teams[0]->id, $teams[3]->id], [$teams[2]->id, $teams[1]->id]])
