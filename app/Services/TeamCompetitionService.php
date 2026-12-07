@@ -516,7 +516,9 @@ class TeamCompetitionService
             $schedule[$rubber] = ['table' => $table, 'starts_at' => $startsAt];
             // El mismo bloqueo del torneo protege la programación y la reserva de mesa.
             $state = $this->saveSchedule($modality, $matchId, $schedule)->state;
-            $state[$stage][$index]['calls'][$rubber] = ['status' => 'called', 'table' => $table, 'called_at' => now()->toIso8601String()];
+            $state[$stage][$index]['calls'][$rubber] = ['status' => 'called', 'table' => $table, 'called_at' => now()->toIso8601String(),
+                'scheduled_before_call' => isset($match['schedule'][$rubber]['starts_at'])
+                    ? ['table' => null, 'starts_at' => $match['schedule'][$rubber]['starts_at']] : null];
         });
     }
 
@@ -531,7 +533,16 @@ class TeamCompetitionService
             if (in_array($match['markers'][$rubber]['status'] ?? '', ['pending', 'sent'], true)) {
                 $this->fail('Cancelá primero el envío al marcador.');
             }
-            $state[$stage][$index]['calls'][$rubber]['status'] = 'cancelled';
+            if (($match['calls'][$rubber]['status'] ?? '') === 'cancelled') {
+                return;
+            }
+            $previous = $match['calls'][$rubber]['scheduled_before_call'] ?? null;
+            if ($previous !== null) {
+                $state[$stage][$index]['schedule'][$rubber] = $previous;
+            } else {
+                unset($state[$stage][$index]['schedule'][$rubber]);
+            }
+            $state[$stage][$index]['calls'][$rubber] = ['status' => 'cancelled'];
         });
     }
 

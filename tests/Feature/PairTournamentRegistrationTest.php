@@ -348,8 +348,23 @@ it('calls an unlinked team rubber locally and reserves its table until a result 
     $service->recordRubber($modality, $match['id'], 'single_1', [100,70], $service::revision($current));
     $service->callRubber($modality, $other['id'], 'single_1', 1, '2027-04-17 11:00:00');
     $service->cancelRubberCall($modality, $other['id'], 'single_1');
+    $cancelled = collect($competition->fresh()->state['matches'])->firstWhere('id', $other['id']);
+    expect(isset($cancelled['schedule']['single_1']))->toBeFalse()
+        ->and($cancelled['calls']['single_1'])->toBe(['status' => 'cancelled']);
     expect($service->availableTableOptions($modality, $match['id'], 'single_2'))->toHaveKey(1);
     \Illuminate\Support\Facades\Http::assertNothingSent();
+});
+
+it('cancels a called rubber retaining only its previously programmed time', function () {
+    [$modality, $competition, $match] = teamMarkerFixture();
+    $service = app(\App\Services\TeamCompetitionService::class);
+    $service->saveSchedule($modality, $match['id'], ['single_1' => ['starts_at' => '2027-04-17 10:00:00']]);
+    $service->callRubber($modality, $match['id'], 'single_1', 1, '2027-04-17 10:00:00');
+    $service->cancelRubberCall($modality, $match['id'], 'single_1');
+    $service->cancelRubberCall($modality, $match['id'], 'single_1');
+    $cancelled = $competition->fresh()->state['matches'][0];
+    expect($cancelled['schedule']['single_1'])->toBe(['table' => null, 'starts_at' => '2027-04-17 10:00:00'])
+        ->and($cancelled['calls']['single_1'])->toBe(['status' => 'cancelled']);
 });
 
 it('one call automatically sends a linked rubber and shows live points without closing it', function () {

@@ -4,6 +4,8 @@
     $assignment = $match['markers'][$rubber] ?? null;
     $pendingMarker = in_array($assignment['status'] ?? '', ['pending','sent'], true);
     $rubberCalled = ($match['calls'][$rubber]['status'] ?? '') === 'called' && !$rubberDone;
+    $rubberSchedule = $match['schedule'][$rubber] ?? null;
+    if (($match['calls'][$rubber]['status'] ?? '') === 'cancelled' && isset($rubberSchedule['table'])) { $rubberSchedule = null; }
     $rubberLive = $assignment ? ($liveScores[$assignment['id']] ?? null) : null;
     $displayPoints = $rubberDone ? $rubberPoints : ($rubberLive['points'] ?? [null,null]);
     $notRequired = $knockout && $rubber === 'relay' && $completed && in_array(3, $match['result']['sets'], true);
@@ -22,7 +24,7 @@
                 <span>{{ collect($positions)->map(fn ($position) => $playerNames[$match['lineups'][$side][$position] ?? 0] ?? 'A definir')->implode($rubber === 'relay' ? ' → ' : ' / ') }}</span>
             @endforeach
         </div>
-        <div class="tc-rubber-foot"><span class="tc-caption">{{ isset($match['schedule'][$rubber]['starts_at']) ? \Carbon\Carbon::parse($match['schedule'][$rubber]['starts_at'])->format('d/m H:i') : 'Sin horario' }} @if(isset($match['schedule'][$rubber]['table']))· Mesa {{ $match['schedule'][$rubber]['table'] }}@endif</span>
+        <div class="tc-rubber-foot"><span class="tc-caption">{{ isset($rubberSchedule['starts_at']) ? \Carbon\Carbon::parse($rubberSchedule['starts_at'])->format('d/m H:i') : 'Sin horario' }} @if(isset($rubberSchedule['table']))· Mesa {{ $rubberSchedule['table'] }}@endif</span>
             @if($editable && $hasTeams)
                 <div class="tc-actions">
                     {{ ($this->teamScheduleAction)(['match' => $match['id'], 'rubber' => $rubber]) }}
