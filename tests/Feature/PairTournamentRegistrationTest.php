@@ -157,7 +157,7 @@ it('renders every rubber and encounter points in the zone grid from either team 
     $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
     $match = $competition->state['matches'][0];
     $pending = preg_replace('/\s+/', '', strip_tags(view('partials.team-zone-results', ['encounter' => $match, 'teamId' => $match['teams'][0]])->render()));
-    expect($pending)->toContain('PF:0·PC:0')->toContain('IndividualA:—–—');
+    expect($pending)->toContain('PF·PC—–—')->toContain('IndividualA:—–—');
     saveTeamMatch($modality, $match);
     $match = $competition->fresh()->state['matches'][0];
     foreach ([0,1] as $side) {
@@ -166,7 +166,7 @@ it('renders every rubber and encounter points in the zone grid from either team 
             ->toContain($side === 0 ? 'IndividualB:100–80' : 'IndividualB:80–100')
             ->toContain($side === 0 ? 'Parejas:100–90' : 'Parejas:90–100')
             ->toContain($side === 0 ? 'Relevo:160–120' : 'Relevo:120–160')
-            ->toContain($side === 0 ? 'PF:5·PC:0' : 'PF:0·PC:5');
+            ->toContain($side === 0 ? 'PF·PC5–0' : 'PF·PC0–5');
     }
     $competition->fresh()->update(['is_public' => true]);
     $this->get(route('team-competition.public', $competition->public_slug))->assertOk()->assertSee('vs. Equipo 1')->assertSee('vs. Equipo 2')->assertSee('Individual A:');
@@ -213,7 +213,7 @@ it('renders the administrator team match actions rather than only the public sco
     [$modality, $competition, $match] = teamMarkerFixture();
     \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['tables' => [['number' => 1, 'linked' => true, 'available' => true]]])]);
     \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
-    $component = \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])->assertOk()->assertSee('Llamar')->assertSee('Cargar resultado')->assertSee('Formación')
+    $component = \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])->assertOk()->assertSee('Llamar')->assertSee('Cargar / editar resultado')->assertSee('Formación')
         ->assertSee('Configurar vista pública')->assertDontSee('Importar resultados del marcador');
     expect($component->instance()->headerActionNamesForTest())->toBe(['connectTeamMarkers', 'configureTeamPublic', 'teamModality']);
     expect(\App\Filament\Resources\Tournaments\Pages\ManageTeamCompetition::getNavigationLabel())->toBe('Competencia');
@@ -608,7 +608,7 @@ it('renders team encounters and a visual knockout while retaining the detailed g
     $competition->fresh()->update(['is_public' => true]);
     $this->get(route('team-competition.public', $competition->public_slug))->assertOk()->assertSee('tc-encounters')->assertSee('tc-bracket')
         ->assertSee('Semifinales')->assertSee('Final')->assertSee('No se disputa')->assertSee('Cuadro de resultados y clasificación de la zona')
-        ->assertSee('vs. Equipo 1')->assertSee('PF:')->assertSee('PC:')->assertDontSee('wire:click')->assertDontSee('Enviar al marcador');
+        ->assertSee('vs. Equipo 1')->assertSee('PF · PC')->assertDontSee('wire:click')->assertDontSee('Enviar al marcador');
 });
 
 it('programs a time without a table and assigns the table only when calling the rubber', function () {

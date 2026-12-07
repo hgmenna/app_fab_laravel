@@ -1,0 +1,25 @@
+@once
+<style>
+.competition-score,.fq-set-point,.set-point{display:inline-grid;place-items:center;min-width:1.35rem;height:1.2rem;padding:0 .12rem;border:1px solid #9aa8ba;background:var(--surface,#fff);color:var(--ink,#17253a);font-size:.62rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dark .competition-score,.dark .fq-set-point,.dark .set-point{border-color:#53627a;background:#111a28;color:#eef4ff}
+.competition-score.is-set-winner,.fq-set-point.is-set-winner,.set-point.is-set-winner{border-color:#07844d;background:#dff7ea;color:#067647;font-weight:900}
+.dark .competition-score.is-set-winner,.dark .fq-set-point.is-set-winner,.dark .set-point.is-set-winner{border-color:#278b64;background:#11392a;color:#5aeda7}
+.competition-score.is-live,.fq-set-point-live,.set-point.is-live{border-color:#1c73ce;background:#dceeff;color:#103d73}
+.dark .competition-score.is-live,.dark .fq-set-point-live,.dark .set-point.is-live{background:#13365e;color:#dceeff}
+.competition-winner,.fq-match-player.is-winner,.line.winner{color:#07844d;font-weight:900}
+.dark .competition-winner,.dark .fq-match-player.is-winner,.dark .line.winner{color:#5aeda7}
+.competition-result-list{display:grid;gap:.4rem;width:max-content;margin-inline:auto;text-align:left}
+.competition-result-row{display:grid;grid-template-columns:5.5rem 1.7rem .5rem 1.7rem;gap:.25rem;align-items:center;line-height:1.3}
+.competition-result-label{font-size:.72rem;color:var(--muted,#65758b);font-weight:500}
+.dark .competition-result-label{color:#a9b8ca}
+.competition-result-divider{text-align:center;color:#65758b}
+.competition-result-total{border-top:1px solid #d8e0ea;padding-top:.5rem;margin-top:.15rem}
+.dark .competition-result-total{border-color:#2b3950}
+.competition-result-total .competition-result-label{font-weight:800;color:inherit}
+.competition-results-table thead th{padding:.8rem .65rem;background:#f4f7fb;border-bottom:2px solid #d8e0ea;font-size:.7rem;letter-spacing:.025em}
+.dark .competition-results-table thead th{background:#182334;border-color:#2b3950}
+.competition-results-table tbody td{padding:1rem .65rem}
+.competition-results-table tbody tr:nth-child(even){background:rgba(127,127,127,.035)}
+.competition-results-table tbody td:nth-child(2){font-weight:750;min-width:8rem}
+</style>
+@endonce

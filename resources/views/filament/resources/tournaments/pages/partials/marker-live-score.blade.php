@@ -9,11 +9,11 @@
     @endif
 >
     @forelse($matchSets as $set)
-        <span @class(['fq-set-point', 'is-set-winner' => isset($set[$pointsKey]) && (int) $set[$pointsKey] === $pointsPerSet])
+        <x-competition.score :points="$set[$pointsKey] ?? null" :target="$pointsPerSet" confirmed
             @if($receivesLiveScore) x-show="score?.status !== 'in_progress'" @endif
-        >{{ $set[$pointsKey] ?? '—' }}</span>
+        />
     @empty
-        <span class="fq-set-point" @if($receivesLiveScore) x-show="score?.status !== 'in_progress'" @endif>—</span>
+        <x-competition.score @if($receivesLiveScore) x-show="score?.status !== 'in_progress'" @endif />
     @endforelse
     @if($receivesLiveScore)
         <template x-for="(set, index) in (score?.status === 'in_progress' ? (score.sets ?? []) : [])" x-bind:key="index">

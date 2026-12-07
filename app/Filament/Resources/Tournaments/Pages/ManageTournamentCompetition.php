@@ -1688,10 +1688,7 @@ class ManageTournamentCompetition extends Page
      */
     public function recordResultAction(): Action
     {
-        return Action::make('recordResult')
-            ->label('Cargar / editar resultado')
-            ->icon('heroicon-o-pencil-square')->color('success')->size('xs')
-            ->iconButton()->tooltip('Cargar o editar resultado')
+        return \App\Filament\Support\CompetitionMatchActions::result('recordResult')
             ->fillForm(function (array $arguments): array {
                 $match = $this->competitionMatch((int) ($arguments['matchId'] ?? 0));
                 $storedScores = is_array($match?->set_scores) ? $match->set_scores : [];
@@ -2098,10 +2095,7 @@ class ManageTournamentCompetition extends Page
 
     public function sendMarkerMatchAction(): Action
     {
-        return Action::make('sendMarkerMatch')
-            ->label('Reintentar envío a tablet')
-            ->icon('heroicon-o-device-tablet')
-            ->iconButton()->size('xs')->tooltip('Reintentar envío a tablet')
+        return \App\Filament\Support\CompetitionMatchActions::retry('sendMarkerMatch')
             ->action(function (array $arguments): void {
                 $this->authorizeMarkerAccess();
                 $match = $this->competitionMatch((int) ($arguments['matchId'] ?? 0));
@@ -2137,13 +2131,7 @@ class ManageTournamentCompetition extends Page
      */
     public function callMatchAction(): Action
     {
-        return Action::make('callMatch')
-            ->label('Llamar')
-            ->icon('heroicon-o-megaphone')
-            ->color('info')
-            ->size('xs')
-            ->iconButton()
-            ->tooltip('Llamar partido')
+        return \App\Filament\Support\CompetitionMatchActions::call('callMatch')
             ->fillForm(function (array $arguments): array {
                 $match = $this->competitionMatch((int) ($arguments['matchId'] ?? 0));
 
@@ -2217,13 +2205,7 @@ class ManageTournamentCompetition extends Page
      */
     public function cancelMatchCallAction(): Action
     {
-        return Action::make('cancelMatchCall')
-            ->label('Cancelar llamado')
-            ->icon('heroicon-o-x-mark')
-            ->color('danger')
-            ->size('xs')
-            ->iconButton()
-            ->tooltip('Cancelar llamado y liberar mesa')
+        return \App\Filament\Support\CompetitionMatchActions::cancel('cancelMatchCall')
             ->fillForm(fn (array $arguments): array => [
                 'match_revision' => $this->competitionMatch((int) ($arguments['matchId'] ?? 0))?->editRevision(),
             ])

@@ -19,8 +19,8 @@
     @if(!$notRequired)
         <div class="tc-players">
             @foreach([0,1] as $side)
-                @if($side === 1)<b class="tc-points"><span class="tc-score" data-team-score="0">{{ $displayPoints[0] ?? '—' }}</span><span>–</span><span class="tc-score" data-team-score="1">{{ $displayPoints[1] ?? '—' }}</span></b>@endif
-                <span>{{ isset($match['lineups'][$side]) ? collect($positions)->map(fn ($position) => $playerNames[$match['lineups'][$side][$position] ?? 0] ?? 'A definir')->implode($rubber === 'relay' ? ' → ' : ' / ') : 'A definir' }}</span>
+                @if($side === 1)<b class="tc-points"><x-competition.score :points="$displayPoints[0]" :target="$target" :confirmed="$rubberDone" :live="($rubberLive['status'] ?? '') === 'in_progress'" data-team-score="0" /><span>–</span><x-competition.score :points="$displayPoints[1]" :target="$target" :confirmed="$rubberDone" :live="($rubberLive['status'] ?? '') === 'in_progress'" data-team-score="1" /></b>@endif
+                <span @class(['competition-winner' => $rubberDone && (int) $rubberPoints[$side] === $target])>{{ isset($match['lineups'][$side]) ? collect($positions)->map(fn ($position) => $playerNames[$match['lineups'][$side][$position] ?? 0] ?? 'A definir')->implode($rubber === 'relay' ? ' → ' : ' / ') : 'A definir' }}</span>
             @endforeach
         </div>
         <div class="tc-rubber-foot"><span class="tc-caption">{{ isset($rubberSchedule['starts_at']) ? \Carbon\Carbon::parse($rubberSchedule['starts_at'])->format('d/m H:i') : 'Sin horario' }} @if(isset($rubberSchedule['table']))· Mesa {{ $rubberSchedule['table'] }}@endif</span>

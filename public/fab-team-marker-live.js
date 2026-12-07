@@ -10,8 +10,8 @@
                 if (rubber.classList.contains('is-completed')) return;
                 const score = scores[rubber.dataset.teamAssignment];
                 if (!score || !Array.isArray(score.points) || score.points.length !== 2 || !score.points.every(Number.isInteger)) return;
-                rubber.querySelectorAll('[data-team-score]').forEach(node => { node.textContent = String(score.points[Number(node.dataset.teamScore)]); });
                 const live = score.status === 'in_progress';
+                rubber.querySelectorAll('[data-team-score]').forEach(node => { node.textContent = String(score.points[Number(node.dataset.teamScore)]); node.classList.toggle('is-live', live); node.classList.remove('is-set-winner'); });
                 rubber.classList.toggle('is-live', live);
                 rubber.classList.toggle('is-called', !live);
                 const status = rubber.querySelector('[data-team-status]');

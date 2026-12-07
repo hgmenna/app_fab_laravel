@@ -449,7 +449,7 @@ class ManageTeamCompetition extends Page
 
     public function retryTeamCallAction(): Action
     {
-        return Action::make('retryTeamCall')->label('Reintentar llamado')->icon('heroicon-o-arrow-path')->iconButton()->tooltip('Reintentar envío a tablet')->size('xs')->color('info')
+        return \App\Filament\Support\CompetitionMatchActions::retry('retryTeamCall')
             ->action(function (array $arguments, Action $action): void {
                 $this->perform(function () use ($arguments): void {
                     if (($this->match($arguments['match'])['markers'][$arguments['rubber']]['status'] ?? '') !== 'pending') {
@@ -462,7 +462,7 @@ class ManageTeamCompetition extends Page
 
     public function cancelTeamMarkerAction(): Action
     {
-        return Action::make('cancelTeamMarker')->label('Cancelar llamado')->icon('heroicon-o-x-mark')->iconButton()->tooltip('Cancelar llamado y liberar mesa')->size('xs')->color('danger')
+        return \App\Filament\Support\CompetitionMatchActions::cancel('cancelTeamMarker')
             ->requiresConfirmation()->action(function (array $arguments, Action $action): void {
                 $this->perform(function () use ($arguments): void {
                     $match = $this->match($arguments['match']);
@@ -476,7 +476,7 @@ class ManageTeamCompetition extends Page
 
     public function callTeamRubberAction(): Action
     {
-        return Action::make('callTeamRubber')->label('Llamar')->icon('heroicon-o-megaphone')->iconButton()->tooltip('Llamar partido')->size('xs')->color('info')
+        return \App\Filament\Support\CompetitionMatchActions::call('callTeamRubber')
             ->modalHeading('Llamar partida')->modalSubmitActionLabel('Llamar e iniciar')
             ->fillForm(function (array $arguments): array {
                 $match = $this->match($arguments['match']);
@@ -519,7 +519,7 @@ class ManageTeamCompetition extends Page
 
     public function recordTeamRubberAction(): Action
     {
-        return Action::make('recordTeamRubber')->label('Cargar resultado')->icon('heroicon-o-pencil-square')->iconButton()->tooltip('Cargar o editar resultado')->size('xs')->color('gray')
+        return \App\Filament\Support\CompetitionMatchActions::result('recordTeamRubber')
             ->modalHeading('Resultado de la partida')->modalSubmitActionLabel('Guardar resultado')
             ->fillForm(function (array $arguments): array {
                 $match = $this->match($arguments['match']);

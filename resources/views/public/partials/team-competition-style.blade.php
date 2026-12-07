@@ -16,14 +16,13 @@
     .public-team .tc-match{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
     .public-team .tc-match-top{padding:9px 12px;background:var(--soft)}
     .public-team .tc-match-meta{font-size:10px}
-    .public-team .tc-versus strong{font-size:12px;color:var(--navy)}
+    .public-team .tc-versus strong:not(.competition-winner){font-size:12px;color:var(--navy)}
     .public-team .tc-aggregate{font-size:18px}
     .public-team .tc-rubber{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:8px;padding:7px;margin:8px;background:var(--soft);font-size:11px}
     .public-team .tc-rubber.is-called{border-color:var(--gold);background:#fff5c7;box-shadow:0 0 0 2px rgba(228,169,0,.2)}
     .public-team .tc-rubber.is-live{border-color:var(--green);background:#dff7ea;box-shadow:0 0 0 2px rgba(7,132,77,.2)}
     .public-team .tc-rubber-name{font-size:10px;color:var(--navy)}
     .public-team .tc-players{font-size:11px;line-height:1.4}
-    .public-team .tc-score{display:inline-grid;place-items:center;min-width:21px;height:19px;padding:0 2px;border:1px solid var(--line);border-radius:0;background:var(--surface);font-weight:900}
     .public-team .tc-caption,.public-team .tc-pill{font-size:10px}
     .public-team .tc-root table{font-size:11px}
     .public-team .tc-root th,.public-team .tc-root td{padding:7px;border:1px solid var(--line);text-align:center}
@@ -35,6 +34,6 @@
     .public-team .tc-round>h3{padding:7px;background:var(--navy);color:#fff;border-radius:7px;font-size:11px}
     .public-team .tc-empty{padding:35px;text-align:center;background:var(--surface);border:1px dashed var(--line);border-radius:12px}
     #team-public-status:empty{display:none}
-    @media(prefers-color-scheme:dark){.public-team .tc-versus strong,.public-team .tc-rubber-name{color:#8db7ff}.public-team .tc-rubber.is-called{background:#3b3215;color:#fff4c2}.public-team .tc-rubber.is-live{background:#11392a;color:#e5fff2}.public-team .tc-zone-tabs button[aria-selected=true]{background:#173358;color:#a9d1ff}}
+    @media(prefers-color-scheme:dark){.public-team .tc-versus strong:not(.competition-winner),.public-team .tc-rubber-name{color:#8db7ff}.public-team .tc-rubber.is-called{background:#3b3215;color:#fff4c2}.public-team .tc-rubber.is-live{background:#11392a;color:#e5fff2}.public-team .tc-zone-tabs button[aria-selected=true]{background:#173358;color:#a9d1ff}}
     @media(max-width:760px){.public-team .tc-encounters{grid-template-columns:1fr}.public-team .tc-root table{min-width:580px}.public-team .tc-players{font-size:11px}}
 </style>

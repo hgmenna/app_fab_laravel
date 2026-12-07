@@ -9,7 +9,7 @@ function page() {
         const values = new Set();
         return { contains: key => values.has(key), add: key => values.add(key), remove: key => values.delete(key), toggle(key, on) { on ? values.add(key) : values.delete(key); } };
     };
-    const fields = [0, 1].map(side => ({dataset:{teamScore:String(side)},textContent:'0'}));
+    const fields = [0, 1].map(side => ({dataset:{teamScore:String(side)},textContent:'0',classList:classes()}));
     const status = {textContent:'Llamado'};
     const rubber = {dataset:{teamAssignment:'one'},classList:classes(),querySelectorAll:()=>fields,querySelector:()=>status};
     const pending = {dataset:{teamAssignment:''},classList:classes(),querySelectorAll(){throw new Error('No debe tocar partidas sin envío');}};
@@ -28,6 +28,7 @@ test('actualiza sólo los puntos y el estado de la partida y conserva los datos 
     assert.equal(view.status.textContent,'En juego');
     assert.equal(view.aggregate.textContent,'En juego');
     assert.equal(view.rubber.classList.contains('is-live'),true);
+    assert.equal(view.fields.every(node=>node.classList.contains('is-live')),true);
     view.fields[0].textContent='anterior';view.refresh();
     assert.equal(view.fields[0].textContent,'35');
     view.update(9,{one:{status:'in_progress',points:[99,99]}});

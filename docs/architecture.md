@@ -49,6 +49,18 @@ Logos, fotos, reglamentos y comprobantes usan el disco Laravel. Las vistas deben
 
 ## Livewire
 
+### Presentación y acciones de competencia
+
+Los formatos de torneo comparten presentación y controles. Antes de crear una variante, extender los componentes existentes:
+
+- `App\View\Components\Competition\Score` decide la presentación de un puntaje pendiente, en vivo o confirmado; `components/competition/score.blade.php` sólo dibuja ese dato.
+- `components/competition/result-line.blade.php` alinea una etiqueta y dos puntajes. La matriz de enfrentamientos reutiliza ese componente.
+- `partials/competition-score-style.blade.php` concentra colores y presentación de puntajes y ganadores para Organización y la web pública, tanto individual como por equipos.
+- `App\Filament\Support\CompetitionMatchActions` construye los controles comunes de llamar, cancelar, reintentar y cargar resultados. Cada página agrega su autorización, formulario y ejecución sobre esos controles.
+- `TournamentMarkerService::readMatches` centraliza la consulta al marcador para los formatos individuales y por equipos.
+
+Los controladores HTTP y las páginas Livewire coordinan autorización y operaciones; los servicios mantienen las reglas deportivas y los modelos la persistencia. Las vistas no deben recalcular clasificación, decidir permisos ni consultar el marcador. Las reglas particulares de un formato se implementan en su servicio, sin copiar los controles o estilos de otro torneo.
+
 El formulario vive en el estado del componente. Repetidores y selects requieren rutas y claves estables. Reemplazar nodos con HTML externo o claves cambiantes rompe el enlace Livewire. Tras desplegar cambios de formulario ejecute `php artisan optimize:clear`.
 
 ## Salud y diagnóstico
