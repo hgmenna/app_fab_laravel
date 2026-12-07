@@ -4,8 +4,7 @@
     $assignment = $match['markers'][$rubber] ?? null;
     $pendingMarker = in_array($assignment['status'] ?? '', ['pending','sent'], true);
     $rubberCalled = ($match['calls'][$rubber]['status'] ?? '') === 'called' && !$rubberDone;
-    $rubberSchedule = $match['schedule'][$rubber] ?? null;
-    if (($match['calls'][$rubber]['status'] ?? '') === 'cancelled' && isset($rubberSchedule['table'])) { $rubberSchedule = null; }
+    $rubberSchedule = \App\Services\TeamCompetitionService::rubberSchedule($match, $rubber);
     $rubberLive = $assignment ? ($liveScores[$assignment['id']] ?? null) : null;
     $displayPoints = $rubberDone ? $rubberPoints : ($rubberLive['points'] ?? [null,null]);
     $notRequired = $knockout && $rubber === 'relay' && $completed && in_array(3, $match['result']['sets'], true);

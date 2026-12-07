@@ -12,6 +12,16 @@ use Illuminate\Validation\ValidationException;
 
 class TeamCompetitionService
 {
+    public static function rubberSchedule(array $match, string $rubber): ?array
+    {
+        return ($match['calls'][$rubber]['status'] ?? '') === 'cancelled' ? null : ($match['schedule'][$rubber] ?? null);
+    }
+
+    public static function callStartsAt(array $match, string $rubber): string
+    {
+        return self::rubberSchedule($match, $rubber)['starts_at'] ?? now()->timezone(config('cliente.zona_horaria', 'America/Argentina/Buenos_Aires'))->startOfMinute()->format('Y-m-d H:i:s');
+    }
+
     public function teams(TournamentModality $modality)
     {
         return $modality->registrations()->where('status', 'aprobado')->with('participants.player')->get()->keyBy('id');
@@ -281,6 +291,11 @@ class TeamCompetitionService
                 }
             }
             $state[$stage][$index]['schedule'] = $clean;
+            foreach (array_keys($clean) as $rubber) {
+                if (($state[$stage][$index]['calls'][$rubber]['status'] ?? '') === 'cancelled') {
+                    unset($state[$stage][$index]['calls'][$rubber]);
+                }
+            }
         });
     }
 
@@ -510,12 +525,15 @@ class TeamCompetitionService
             }
             $this->assertTableFree($modality, $matchId, $rubber, $table);
             $schedule = $match['schedule'] ?? [];
+            foreach ($match['calls'] ?? [] as $key => $call) {
+                if (($call['status'] ?? '') === 'cancelled') {
+                    unset($schedule[$key]);
+                }
+            }
             $schedule[$rubber] = ['table' => $table, 'starts_at' => $startsAt];
             // El mismo bloqueo del torneo protege la programación y la reserva de mesa.
             $state = $this->saveSchedule($modality, $matchId, $schedule)->state;
-            $state[$stage][$index]['calls'][$rubber] = ['status' => 'called', 'table' => $table, 'called_at' => now()->toIso8601String(),
-                'scheduled_before_call' => isset($match['schedule'][$rubber]['starts_at'])
-                    ? ['table' => null, 'starts_at' => $match['schedule'][$rubber]['starts_at']] : null];
+            $state[$stage][$index]['calls'][$rubber] = ['status' => 'called', 'table' => $table, 'called_at' => now()->toIso8601String()];
         });
     }
 
@@ -530,15 +548,7 @@ class TeamCompetitionService
             if (in_array($match['markers'][$rubber]['status'] ?? '', ['pending', 'sent'], true)) {
                 $this->fail('Cancelá primero el envío al marcador.');
             }
-            if (($match['calls'][$rubber]['status'] ?? '') === 'cancelled') {
-                return;
-            }
-            $previous = $match['calls'][$rubber]['scheduled_before_call'] ?? null;
-            if ($previous !== null) {
-                $state[$stage][$index]['schedule'][$rubber] = $previous;
-            } else {
-                unset($state[$stage][$index]['schedule'][$rubber]);
-            }
+            unset($state[$stage][$index]['schedule'][$rubber]);
             $state[$stage][$index]['calls'][$rubber] = ['status' => 'cancelled'];
         });
     }

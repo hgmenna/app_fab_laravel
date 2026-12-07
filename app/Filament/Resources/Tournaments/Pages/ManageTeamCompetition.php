@@ -282,7 +282,7 @@ class ManageTeamCompetition extends Page
         $rubbers = ['single_1' => 'Individual A', 'single_2' => 'Individual B', 'double' => 'Parejas', 'relay' => 'Relevo'];
 
         return Action::make('teamSchedule')->label(function (array $arguments): string {
-            $date = isset($arguments['match'], $arguments['rubber']) ? ($this->match($arguments['match'])['schedule'][$arguments['rubber']]['starts_at'] ?? null) : null;
+            $date = isset($arguments['match'], $arguments['rubber']) ? (TeamCompetitionService::rubberSchedule($this->match($arguments['match']), $arguments['rubber'])['starts_at'] ?? null) : null;
 
             return $date ? \Carbon\Carbon::parse($date)->format('d/m H:i') : 'Sin horario';
         })->modalHeading('Programar horario de la partida')
@@ -291,8 +291,8 @@ class ManageTeamCompetition extends Page
                 $match = $this->match($arguments['match']);
                 $data = [];
                 foreach (TeamFivePinsRules::RUBBERS as $key) {
-                    $data[$key.'_table'] = $match['schedule'][$key]['table'] ?? null;
-                    $data[$key.'_starts_at'] = $match['schedule'][$key]['starts_at'] ?? null;
+                    $data[$key.'_table'] = TeamCompetitionService::rubberSchedule($match, $key)['table'] ?? null;
+                    $data[$key.'_starts_at'] = TeamCompetitionService::rubberSchedule($match, $key)['starts_at'] ?? null;
                 }
 
                 return $data;
@@ -308,7 +308,13 @@ class ManageTeamCompetition extends Page
                 return [Grid::make(2)->schema($fields)];
             })->modalDescription('Programá únicamente el horario. La mesa se elige al llamar la partida.')
             ->action(function (array $data, array $arguments, Action $action): void {
-                $schedule = $this->match($arguments['match'])['schedule'] ?? [];
+                $match = $this->match($arguments['match']);
+                $schedule = [];
+                foreach (TeamFivePinsRules::RUBBERS as $key) {
+                    if ($planned = TeamCompetitionService::rubberSchedule($match, $key)) {
+                        $schedule[$key] = $planned;
+                    }
+                }
                 foreach (TeamFivePinsRules::RUBBERS as $key) {
                     if (isset($arguments['rubber']) && $arguments['rubber'] !== $key) {
                         continue;
@@ -460,10 +466,9 @@ class ManageTeamCompetition extends Page
             ->modalHeading('Llamar partida')->modalSubmitActionLabel('Llamar e iniciar')->modalDescription('Elegí la mesa para iniciar la partida. Si el marcador está vinculado, se enviará automáticamente.')
             ->fillForm(function (array $arguments): array {
                 $match = $this->match($arguments['match']);
-                $schedule = $match['schedule'][$arguments['rubber']] ?? [];
-                $peerTime = isset($match['round']) ? collect($this->state()['knockout'])->where('round', $match['round'])->map(fn ($peer) => $peer['schedule'][$arguments['rubber']]['starts_at'] ?? null)->filter()->first() : null;
+                $schedule = TeamCompetitionService::rubberSchedule($match, $arguments['rubber']) ?? [];
 
-                return ['table' => $schedule['table'] ?? null, 'starts_at' => $schedule['starts_at'] ?? $peerTime ?? now()->startOfMinute()->format('Y-m-d H:i:s'), 'revision' => TeamCompetitionService::revision($match)];
+                return ['table' => $schedule['table'] ?? null, 'revision' => TeamCompetitionService::revision($match)];
             })->schema(function (array $arguments): array {
                 if (blank($arguments['match'] ?? null) || blank($arguments['rubber'] ?? null)) {
                     return [];
@@ -483,7 +488,7 @@ class ManageTeamCompetition extends Page
             })->action(function (array $data, array $arguments, Action $action): void {
                 $this->perform(function () use ($data, $arguments): void {
                     $match = $this->match($arguments['match']);
-                    $startsAt = $match['schedule'][$arguments['rubber']]['starts_at'] ?? now()->startOfMinute()->format('Y-m-d H:i:s');
+                    $startsAt = TeamCompetitionService::callStartsAt($match, $arguments['rubber']);
                     app(TeamMarkerService::class)->call($this->modality(), $arguments['match'], $arguments['rubber'], (int) $data['table'], $startsAt, $data['revision']);
                 }, $action);
             });

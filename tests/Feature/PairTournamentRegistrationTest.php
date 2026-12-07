@@ -364,7 +364,23 @@ it('calls an unlinked team rubber locally and reserves its table until a result 
     \Illuminate\Support\Facades\Http::assertNothingSent();
 });
 
-it('cancels a called rubber retaining only its previously programmed time', function () {
+it('uses the configured local timezone for a call and ignores times left by legacy cancellations', function () {
+    config(['app.timezone' => 'UTC', 'cliente.zona_horaria' => 'America/Argentina/Buenos_Aires']);
+    \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-12-07 01:53:00', 'UTC'));
+    try {
+        $service = \App\Services\TeamCompetitionService::class;
+        expect($service::callStartsAt([], 'single_1'))->toBe('2026-12-06 22:53:00');
+        $legacy = ['calls' => ['single_1' => ['status' => 'cancelled']], 'schedule' => ['single_1' => ['table' => null, 'starts_at' => '2026-12-07 01:53:00']]];
+        expect($service::rubberSchedule($legacy, 'single_1'))->toBeNull()
+            ->and($service::callStartsAt($legacy, 'single_1'))->toBe('2026-12-06 22:53:00');
+        unset($legacy['calls']);
+        expect($service::callStartsAt($legacy, 'single_1'))->toBe('2026-12-07 01:53:00');
+    } finally {
+        \Illuminate\Support\Carbon::setTestNow();
+    }
+});
+
+it('cancels a called rubber clearing its table and time even after a repeated cancellation', function () {
     [$modality, $competition, $match] = teamMarkerFixture();
     $service = app(\App\Services\TeamCompetitionService::class);
     $service->saveSchedule($modality, $match['id'], ['single_1' => ['starts_at' => '2027-04-17 10:00:00']]);
@@ -372,8 +388,10 @@ it('cancels a called rubber retaining only its previously programmed time', func
     $service->cancelRubberCall($modality, $match['id'], 'single_1');
     $service->cancelRubberCall($modality, $match['id'], 'single_1');
     $cancelled = $competition->fresh()->state['matches'][0];
-    expect($cancelled['schedule']['single_1'])->toBe(['table' => null, 'starts_at' => '2027-04-17 10:00:00'])
+    expect(isset($cancelled['schedule']['single_1']))->toBeFalse()
         ->and($cancelled['calls']['single_1'])->toBe(['status' => 'cancelled']);
+    $service->saveSchedule($modality, $match['id'], ['single_1' => ['starts_at' => '2027-04-17 11:00:00']]);
+    expect($service::rubberSchedule($competition->fresh()->state['matches'][0], 'single_1')['starts_at'])->toBe('2027-04-17 11:00:00');
 });
 
 it('one call automatically sends a linked rubber and shows live points without closing it', function () {
