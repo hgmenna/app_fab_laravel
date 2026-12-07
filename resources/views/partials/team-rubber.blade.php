@@ -22,13 +22,13 @@
                 <span>{{ collect($positions)->map(fn ($position) => $playerNames[$match['lineups'][$side][$position] ?? 0] ?? 'A definir')->implode($rubber === 'relay' ? ' → ' : ' / ') }}</span>
             @endforeach
         </div>
-        <div class="tc-rubber-foot"><span class="tc-caption">@if(!$editable){{ isset($match['schedule'][$rubber]['starts_at']) ? \Carbon\Carbon::parse($match['schedule'][$rubber]['starts_at'])->format('d/m H:i') : 'Sin horario' }}@endif @if(isset($match['schedule'][$rubber]['table']))Mesa {{ $match['schedule'][$rubber]['table'] }}@endif</span>
+        <div class="tc-rubber-foot"><span class="tc-caption">{{ isset($match['schedule'][$rubber]['starts_at']) ? \Carbon\Carbon::parse($match['schedule'][$rubber]['starts_at'])->format('d/m H:i') : 'Sin horario' }} @if(isset($match['schedule'][$rubber]['table']))· Mesa {{ $match['schedule'][$rubber]['table'] }}@endif</span>
             @if($editable && $hasTeams)
                 <div class="tc-actions">
                     {{ ($this->teamScheduleAction)(['match' => $match['id'], 'rubber' => $rubber]) }}
                     @if(!$rubberDone && !$rubberCalled && !$pendingMarker)
                         @if($canPlay){{ ($this->callTeamRubberAction)(['match' => $match['id'], 'rubber' => $rubber]) }}
-                        @else<button type="button" disabled aria-disabled="true" title="{{ $playReason }}" class="tc-caption">Llamar</button>@endif
+                        @else<x-filament::icon-button icon="heroicon-o-megaphone" label="Llamar" :tooltip="$playReason" disabled size="xs" color="info" />@endif
                     @endif
                     @if(!$rubberDone && ($rubberCalled || $pendingMarker))
                         @if($pendingMarker && ($assignment['status'] ?? '') === 'pending'){{ ($this->retryTeamCallAction)(['match' => $match['id'], 'rubber' => $rubber]) }}@endif

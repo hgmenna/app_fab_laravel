@@ -181,7 +181,7 @@ class ManageTeamCompetition extends Page
 
     public function teamResultAction(): Action
     {
-        return Action::make('teamResult')->label('Formación')->icon('heroicon-o-users')->size('sm')->color('gray')->modalWidth('6xl')
+        return Action::make('teamResult')->label('Formación')->icon('heroicon-o-users')->iconButton()->tooltip('Definir formación de los equipos')->size('sm')->color('gray')->modalWidth('6xl')
             ->fillForm(function (array $arguments): array {
                 $match = $this->match($arguments['match']);
                 $data = [];
@@ -230,7 +230,7 @@ class ManageTeamCompetition extends Page
             $date = isset($arguments['match'], $arguments['rubber']) ? ($this->match($arguments['match'])['schedule'][$arguments['rubber']]['starts_at'] ?? null) : null;
             return $date ? \Carbon\Carbon::parse($date)->format('d/m H:i') : 'Sin horario';
         })->modalHeading('Programar horario de la partida')
-            ->icon('heroicon-o-clock')->size('xs')->color('gray')->modalWidth('lg')
+            ->icon('heroicon-o-clock')->iconButton()->tooltip('Informar o modificar el horario de esta partida')->size('xs')->color('gray')->modalWidth('lg')
             ->fillForm(function (array $arguments): array {
                 $match = $this->match($arguments['match']);
                 $data = [];
@@ -373,7 +373,7 @@ class ManageTeamCompetition extends Page
 
     public function retryTeamCallAction(): Action
     {
-        return Action::make('retryTeamCall')->label('Reintentar llamado')->icon('heroicon-o-arrow-path')->size('xs')->color('info')
+        return Action::make('retryTeamCall')->label('Reintentar llamado')->icon('heroicon-o-arrow-path')->iconButton()->tooltip('Reintentar envío a tablet')->size('xs')->color('info')
             ->action(function (array $arguments, Action $action): void {
                 $this->perform(function () use ($arguments): void {
                     if (($this->match($arguments['match'])['markers'][$arguments['rubber']]['status'] ?? '') !== 'pending') {
@@ -386,7 +386,7 @@ class ManageTeamCompetition extends Page
 
     public function cancelTeamMarkerAction(): Action
     {
-        return Action::make('cancelTeamMarker')->label('Cancelar llamado')->icon('heroicon-o-x-mark')->size('xs')->color('danger')
+        return Action::make('cancelTeamMarker')->label('Cancelar llamado')->icon('heroicon-o-x-mark')->iconButton()->tooltip('Cancelar llamado y liberar mesa')->size('xs')->color('danger')
             ->requiresConfirmation()->action(function (array $arguments, Action $action): void {
                 $this->perform(function () use ($arguments): void {
                     $match = $this->match($arguments['match']);
@@ -400,7 +400,7 @@ class ManageTeamCompetition extends Page
 
     public function callTeamRubberAction(): Action
     {
-        return Action::make('callTeamRubber')->label('Llamar')->icon('heroicon-o-megaphone')->size('xs')->color('info')
+        return Action::make('callTeamRubber')->label('Llamar')->icon('heroicon-o-megaphone')->iconButton()->tooltip('Llamar partido')->size('xs')->color('info')
             ->modalHeading('Llamar partida')->modalSubmitActionLabel('Llamar e iniciar')->modalDescription('Elegí la mesa para iniciar la partida. Si el marcador está vinculado, se enviará automáticamente.')
             ->fillForm(function (array $arguments): array {
                 $match = $this->match($arguments['match']);
@@ -444,7 +444,7 @@ class ManageTeamCompetition extends Page
 
     public function recordTeamRubberAction(): Action
     {
-        return Action::make('recordTeamRubber')->label('Cargar resultado')->icon('heroicon-o-pencil-square')->size('xs')->color('gray')
+        return Action::make('recordTeamRubber')->label('Cargar resultado')->icon('heroicon-o-pencil-square')->iconButton()->tooltip('Cargar o editar resultado')->size('xs')->color('gray')
             ->modalHeading('Resultado de la partida')->modalSubmitActionLabel('Guardar resultado')
             ->fillForm(function (array $arguments): array {
                 $match = $this->match($arguments['match']);
