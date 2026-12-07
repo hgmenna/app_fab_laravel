@@ -226,7 +226,10 @@ class ManageTeamCompetition extends Page
     {
         $rubbers = ['single_1' => 'Individual A', 'single_2' => 'Individual B', 'double' => 'Parejas', 'relay' => 'Relevo'];
 
-        return Action::make('teamSchedule')->label(fn (array $arguments) => 'Programar'.(isset($arguments['rubber']) ? ' '.$rubbers[$arguments['rubber']] : ''))
+        return Action::make('teamSchedule')->label(function (array $arguments): string {
+            $date = isset($arguments['match'], $arguments['rubber']) ? ($this->match($arguments['match'])['schedule'][$arguments['rubber']]['starts_at'] ?? null) : null;
+            return $date ? \Carbon\Carbon::parse($date)->format('d/m H:i') : 'Sin horario';
+        })->modalHeading('Programar horario de la partida')
             ->icon('heroicon-o-clock')->size('xs')->color('gray')->modalWidth('lg')
             ->fillForm(function (array $arguments): array {
                 $match = $this->match($arguments['match']);
@@ -243,19 +246,18 @@ class ManageTeamCompetition extends Page
                     if (isset($arguments['rubber']) && $arguments['rubber'] !== $key) {
                         continue;
                     }
-                    $fields[] = TextInput::make($key.'_table')->label($label.' · Mesa')->numeric()->integer()->minValue(1)->maxValue(9999);
                     $fields[] = DateTimePicker::make($key.'_starts_at')->label($label.' · Fecha y hora')->native(false);
                 }
 
                 return [Grid::make(2)->schema($fields)];
-            })->modalDescription('Cada partida tiene mesa y horario propios. El relevo usa la mesa de parejas y comienza después. En eliminación se respeta el orden A, B, parejas y relevo. El relevo queda condicionado al resultado de los tres primeros partidos.')
+            })->modalDescription('Programá únicamente el horario. La mesa se elige al llamar la partida.')
             ->action(function (array $data, array $arguments, Action $action): void {
                 $schedule = $this->match($arguments['match'])['schedule'] ?? [];
                 foreach (TeamFivePinsRules::RUBBERS as $key) {
                     if (isset($arguments['rubber']) && $arguments['rubber'] !== $key) {
                         continue;
                     }
-                    $schedule[$key] = ['table' => $data[$key.'_table'] ?? null, 'starts_at' => $data[$key.'_starts_at'] ?? null];
+                    $schedule[$key] = ['table' => $schedule[$key]['table'] ?? null, 'starts_at' => $data[$key.'_starts_at'] ?? null];
                 }
                 $this->perform(fn () => app(TeamCompetitionService::class)->saveSchedule($this->modality(), $arguments['match'], $schedule), $action);
             });
@@ -399,7 +401,7 @@ class ManageTeamCompetition extends Page
     public function callTeamRubberAction(): Action
     {
         return Action::make('callTeamRubber')->label('Llamar')->icon('heroicon-o-megaphone')->size('xs')->color('info')
-            ->modalHeading('Llamar partida')->modalDescription('Asigná mesa y horario. Si el club está vinculado, la partida se enviará a su tablet.')
+            ->modalHeading('Llamar partida')->modalSubmitActionLabel('Llamar e iniciar')->modalDescription('Elegí la mesa para iniciar la partida. Si el marcador está vinculado, se enviará automáticamente.')
             ->fillForm(function (array $arguments): array {
                 $match = $this->match($arguments['match']);
                 $schedule = $match['schedule'][$arguments['rubber']] ?? [];
@@ -421,10 +423,12 @@ class ManageTeamCompetition extends Page
                     }
                 })->native(false)->searchable()->helperText($link ? 'Mesas libres con tablet vinculada.' : 'Mesas libres de la competencia. La cantidad se configura en Opciones → Mesas de juego.');
 
-                return [Hidden::make('revision')->required(), $table->label('Mesa disponible')->required(), DateTimePicker::make('starts_at')->label('Fecha y hora')->seconds(false)->required()];
+                return [Hidden::make('revision')->required(), $table->label('Mesa disponible')->required()];
             })->action(function (array $data, array $arguments, Action $action): void {
                 $this->perform(function () use ($data, $arguments): void {
-                    app(TeamMarkerService::class)->call($this->modality(), $arguments['match'], $arguments['rubber'], (int) $data['table'], $data['starts_at'], $data['revision']);
+                    $match = $this->match($arguments['match']);
+                    $startsAt = $match['schedule'][$arguments['rubber']]['starts_at'] ?? now()->startOfMinute()->format('Y-m-d H:i:s');
+                    app(TeamMarkerService::class)->call($this->modality(), $arguments['match'], $arguments['rubber'], (int) $data['table'], $startsAt, $data['revision']);
                 }, $action);
             });
     }

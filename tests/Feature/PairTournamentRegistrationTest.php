@@ -218,7 +218,7 @@ it('renders the administrator team match actions rather than only the public sco
     $component->call('unmountAction')->call('mountAction', 'teamSchedule', ['match' => $planned['id']])->assertOk()->assertSet('mountedActions.0.data.single_1_table', null);
     $component->call('unmountAction')->call('mountAction', 'teamSchedule', ['match' => $match['id'], 'rubber' => 'single_2'])->assertOk();
     $scheduleFields = $component->instance()->getSchema($component->instance()->getMountedActionSchemaName())->getFlatFields();
-    expect(collect($scheduleFields)->map(fn ($field) => $field->getName())->values()->all())->toBe(['single_2_table', 'single_2_starts_at']);
+    expect(collect($scheduleFields)->map(fn ($field) => $field->getName())->values()->all())->toBe(['single_2_starts_at']);
     $component->call('unmountAction')->call('mountAction', 'configureTeamPublic')->assertOk()->assertSet('mountedActions.0.data.web_enabled', false);
     $instance = $component->instance();
     $fields = collect($instance->getSchema($instance->getMountedActionSchemaName())->getComponents(withHidden:true))->map(fn ($field) => $field->getName())->all();
@@ -231,7 +231,7 @@ it('keeps individual call controls visible before the encounter formation is def
     \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
     \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])->assertOk()
         ->assertSee('Llamar')->assertSee('Definí los dos equipos y sus formaciones antes de llamar la partida.')
-        ->assertSee('Programar Individual A')->assertSee('Programar Individual B')->assertSee('Programar Parejas')->assertSee('Programar Relevo');
+        ->assertSee('Sin horario')->assertSee('17/04 10:00');
 });
 
 it('publishes selected team phases and schedules on the web and OBS with separate controls', function () {
@@ -386,6 +386,19 @@ it('renders team encounters and a visual knockout while retaining the detailed g
     $this->get(route('team-competition.public', $competition->public_slug))->assertOk()->assertSee('tc-encounters')->assertSee('tc-bracket')
         ->assertSee('Semifinales')->assertSee('Final')->assertSee('No se disputa · 3–0')->assertSee('Cuadro de resultados y clasificación de la zona')
         ->assertSee('vs. Equipo 1')->assertSee('Puntos encuentro:')->assertDontSee('wire:click')->assertDontSee('Enviar al marcador');
+});
+
+it('programs a time without a table and assigns the table only when calling the rubber', function () {
+    [$modality, $competition, $match] = teamMarkerFixture();
+    $service = app(\App\Services\TeamCompetitionService::class);
+    $service->saveSchedule($modality, $match['id'], ['single_1' => ['starts_at' => '2027-04-17 10:00:00']]);
+    $planned = $competition->fresh()->state['matches'][0];
+    expect($planned['schedule']['single_1'])->toBe(['table' => null, 'starts_at' => '2027-04-17 10:00:00'])
+        ->and($planned['calls'] ?? [])->toBe([]);
+    $service->callRubber($modality, $match['id'], 'single_1', 1, $planned['schedule']['single_1']['starts_at']);
+    $called = $competition->fresh()->state['matches'][0];
+    expect($called['calls']['single_1']['status'])->toBe('called')
+        ->and($called['schedule']['single_1'])->toBe(['table' => 1, 'starts_at' => '2027-04-17 10:00:00']);
 });
 
 it('sends team and actual singles or doubles participants and safely retries the same assignment', function () {

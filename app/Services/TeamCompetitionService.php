@@ -213,8 +213,8 @@ class TeamCompetitionService
                 if (blank($table) && blank($date)) {
                     continue;
                 }
-                if (filter_var($table, FILTER_VALIDATE_INT) === false || (int) $table < 1 || (int) $table > 9999 || blank($date)) {
-                    $this->fail('Cada partida programada necesita una mesa válida y fecha y hora.');
+                if ((! blank($table) && (filter_var($table, FILTER_VALIDATE_INT) === false || (int) $table < 1 || (int) $table > 9999)) || blank($date)) {
+                    $this->fail('Indicá fecha y hora válidas para la partida.');
                 }
                 $originalDate = strlen($date) === 16 ? $date.':00' : $date;
                 try {
@@ -225,10 +225,10 @@ class TeamCompetitionService
                 if (! $date || $date->format('Y-m-d H:i:s') !== $originalDate) {
                     $this->fail('La fecha y hora de la partida no son válidas.');
                 }
-                $clean[$key] = ['table' => (int) $table, 'starts_at' => $date->format('Y-m-d H:i:s')];
+                $clean[$key] = ['table' => blank($table) ? null : (int) $table, 'starts_at' => $date->format('Y-m-d H:i:s')];
             }
             if (isset($clean['double'], $clean['relay'])) {
-                if ($clean['double']['table'] !== $clean['relay']['table']) {
+                if (isset($clean['double']['table'], $clean['relay']['table']) && $clean['double']['table'] !== $clean['relay']['table']) {
                     $this->fail('El relevo debe jugarse en la misma mesa que parejas.');
                 }
                 if ($clean['relay']['starts_at'] <= $clean['double']['starts_at']) {
@@ -260,10 +260,12 @@ class TeamCompetitionService
                     }
                 }
                 foreach ($match['schedule'] ?? [] as $item) {
+                    if (! isset($item['table'])) { continue; }
                     $used[$item['table'].'|'.$item['starts_at']] = true;
                 }
             }
             foreach ($clean as $item) {
+                if (! isset($item['table'])) { continue; }
                 $key = $item['table'].'|'.$item['starts_at'];
                 if (isset($used[$key])) {
                     $this->fail('Ya existe otra partida programada en esa mesa a la misma fecha y hora.');

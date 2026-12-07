@@ -19,7 +19,7 @@
     @if($match['preview'] ?? false)
         @if($editable)<div class="tc-match-tools">@foreach(\App\Services\TeamFivePinsRules::RUBBERS as $plannedRubber){{ ($this->teamScheduleAction)(['match' => $match['id'], 'rubber' => $plannedRubber]) }}@endforeach</div>@endif
         @foreach($match['schedule'] ?? [] as $plannedRubber => $planning)
-            <div class="tc-caption" style="padding:.3rem .8rem">{{ ['single_1'=>'Individual A','single_2'=>'Individual B','double'=>'Parejas','relay'=>'Relevo'][$plannedRubber] }} · Mesa {{ $planning['table'] }} · {{ \Carbon\Carbon::parse($planning['starts_at'])->format('d/m H:i') }}</div>
+            <div class="tc-caption" style="padding:.3rem .8rem">{{ ['single_1'=>'Individual A','single_2'=>'Individual B','double'=>'Parejas','relay'=>'Relevo'][$plannedRubber] }} @if(isset($planning['table']))· Mesa {{ $planning['table'] }}@endif · {{ \Carbon\Carbon::parse($planning['starts_at'])->format('d/m H:i') }}</div>
         @endforeach
     @endif
     @if(!($match['bye'] ?? false) && !($match['preview'] ?? false))

@@ -22,7 +22,7 @@
                 <span>{{ collect($positions)->map(fn ($position) => $playerNames[$match['lineups'][$side][$position] ?? 0] ?? 'A definir')->implode($rubber === 'relay' ? ' → ' : ' / ') }}</span>
             @endforeach
         </div>
-        <div class="tc-rubber-foot"><span class="tc-caption">@if(isset($match['schedule'][$rubber]))Mesa {{ $match['schedule'][$rubber]['table'] }} · {{ \Carbon\Carbon::parse($match['schedule'][$rubber]['starts_at'])->format('d/m H:i') }}@else Sin mesa ni horario @endif</span>
+        <div class="tc-rubber-foot"><span class="tc-caption">@if(!$editable){{ isset($match['schedule'][$rubber]['starts_at']) ? \Carbon\Carbon::parse($match['schedule'][$rubber]['starts_at'])->format('d/m H:i') : 'Sin horario' }}@endif @if(isset($match['schedule'][$rubber]['table']))Mesa {{ $match['schedule'][$rubber]['table'] }}@endif</span>
             @if($editable && $hasTeams)
                 <div class="tc-actions">
                     {{ ($this->teamScheduleAction)(['match' => $match['id'], 'rubber' => $rubber]) }}
