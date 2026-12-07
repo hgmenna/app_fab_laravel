@@ -213,6 +213,37 @@ it('renders the administrator team match actions rather than only the public sco
     $component->call('mountAction', 'teamResult', ['match' => $match['id']])->assertOk()->assertSet('mountedActions.0.data.line_0_0', 1);
     $component->call('unmountAction')->call('mountAction', 'recordTeamRubber', ['match' => $match['id'], 'rubber' => 'single_1'])->assertOk()->assertSet('mountedActions.0.data.one', null);
     $component->call('unmountAction')->call('mountAction', 'callTeamRubber', ['match' => $match['id'], 'rubber' => 'single_1'])->assertOk()->assertSet('mountedActions.0.data.table', 1);
+    $planned = app(\App\Services\TeamCompetitionService::class)->knockoutDisplay($competition->fresh()->state)[0];
+    $component->call('unmountAction')->call('mountAction', 'teamSchedule', ['match' => $planned['id']])->assertOk()->assertSet('mountedActions.0.data.single_1_table', null);
+});
+
+it('shows the final bracket before playing and fills it automatically after the last group rubber', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(2); $service = app(\App\Services\TeamCompetitionService::class);
+    $competition = $service->saveGroups($modality, [['name' => 'Zona A', 'teams' => $teams->pluck('id')->all()]]);
+    $preview = $service->knockoutDisplay($competition->state);
+    expect($preview)->toHaveCount(1)->and($preview[0]['teams'])->toBe([null,null])->and($preview[0]['seed_labels'])->toBe(['1.º general','2.º general'])
+        ->and($competition->state['knockout'])->toBe([]);
+    $service->saveSchedule($modality, $preview[0]['id'], ['single_1' => ['table' => 1, 'starts_at' => '2027-04-19 10:00:00']]);
+    expect(fn () => $service->callRubber($modality, $preview[0]['id'], 'single_1', 1, '2027-04-19 10:00:00'))->toThrow(ValidationException::class);
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'],'id'), $slot->id);
+    $match = $competition->state['matches'][0]; $lines = [];
+    foreach ($teams as $team) { $ids = $team->participantIds(); $lines[] = [...$ids,...$ids]; }
+    $scores = ['single_1' => [100,70], 'single_2' => [100,80], 'double' => [100,90]];
+    $service->saveResult($modality, $match['id'], $scores, $lines);
+    expect($competition->fresh()->state['knockout'])->toBe([]);
+    $service->recordRubber($modality, $match['id'], 'relay', [160,100]);
+    $state = $competition->fresh()->state;
+    expect($state['knockout'])->toHaveCount(1)->and($state['knockout'][0]['teams'])->toBe($teams->pluck('id')->all())
+        ->and(isset($state['knockout'][0]['preview']))->toBeFalse()->and($state['knockout'][0]['id'])->toBe($preview[0]['id'])
+        ->and($state['knockout'][0]['schedule']['single_1']['starts_at'])->toBe('2027-04-19 10:00:00');
+    $competition->fresh()->update(['is_public' => true]);
+    $this->get(route('team-competition.public', $competition->public_slug))->assertOk()->assertSee('data-team-phase="zones"', false)
+        ->assertSee('data-team-phase="knockout"', false)->assertSee('data-team-zone="'.$state['groups'][0]['id'].'"', false);
+    $service->resetKnockout($modality);
+    $service->change($modality, function (&$state) {});
+    expect($competition->fresh()->state['knockout'])->toBe([]);
+    $service->createKnockout($modality);
+    expect($competition->fresh()->state['knockout'])->toHaveCount(1);
 });
 
 it('calls an unlinked team rubber locally and reserves its table until a result or cancellation', function () {

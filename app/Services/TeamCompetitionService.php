@@ -29,6 +29,12 @@ class TeamCompetitionService
             $competition = TeamCompetition::query()->lockForUpdate()->findOrFail($competition->id);
             $state = $competition->state;
             $change($state, $competition);
+            if (empty($state['knockout']) && empty($state['knockout_layout']) && count($state['groups'])) {
+                $state['knockout_layout'] = $this->knockoutDisplay($state);
+            }
+            if (empty($state['knockout']) && ! ($state['knockout_auto_paused'] ?? false) && $this->rankedTeams($state)['ready']) {
+                $this->fillKnockout($state);
+            }
             $competition->state = $state;
             $competition->save();
 
@@ -110,7 +116,7 @@ class TeamCompetitionService
     {
         return $this->change($modality, function (&$state) use ($modality, $matchId, $scores, $lineups, $markerResult) {
             $stage = collect($state['matches'])->contains('id', $matchId) ? 'matches' : 'knockout';
-            $index = collect($state[$stage])->search(fn ($match) => $match['id'] === $matchId);
+            $index = collect($state[$stage] ?? [])->search(fn ($match) => $match['id'] === $matchId);
             if ($index === false) {
                 $this->fail('El enfrentamiento ya no existe.');
             }
@@ -194,8 +200,8 @@ class TeamCompetitionService
     public function saveSchedule(TournamentModality $modality, string $matchId, array $schedule): TeamCompetition
     {
         return $this->change($modality, function (&$state) use ($matchId, $schedule) {
-            $stage = collect($state['matches'])->contains('id', $matchId) ? 'matches' : 'knockout';
-            $index = collect($state[$stage])->search(fn ($match) => $match['id'] === $matchId);
+            $stage = collect($state['matches'])->contains('id', $matchId) ? 'matches' : (collect($state['knockout'])->contains('id', $matchId) ? 'knockout' : 'knockout_layout');
+            $index = collect($state[$stage] ?? [])->search(fn ($match) => $match['id'] === $matchId);
             if ($index === false || ($state[$stage][$index]['bye'] ?? false)) {
                 $this->fail('Seleccioná un enfrentamiento vigente.');
             }
@@ -229,7 +235,7 @@ class TeamCompetitionService
                     $this->fail('El relevo debe programarse después del partido de parejas.');
                 }
             }
-            if ($stage === 'knockout') {
+            if ($stage !== 'matches') {
                 $previous = null;
                 foreach (TeamFivePinsRules::RUBBERS as $key) {
                     if (isset($clean[$key])) {
@@ -241,12 +247,12 @@ class TeamCompetitionService
                 }
             }
             $used = [];
-            foreach ([...$state['matches'], ...$state['knockout']] as $match) {
+            foreach ([...$state['matches'], ...$state['knockout'], ...($state['knockout_layout'] ?? [])] as $match) {
                 if ($match['id'] === $matchId) {
                     continue;
                 }
-                if ($stage === 'knockout' && isset($match['round']) && $match['round'] === $state[$stage][$index]['round']
-                    && collect($state['knockout'])->where('round', $match['round'])->count() <= 4) {
+                if ($stage !== 'matches' && isset($match['round']) && $match['round'] === $state[$stage][$index]['round']
+                    && collect($state[$stage])->where('round', $match['round'])->count() <= 4) {
                     foreach ($clean as $rubber => $item) {
                         if (isset($match['schedule'][$rubber]) && $item['starts_at'] !== $match['schedule'][$rubber]['starts_at']) {
                             $this->fail('Desde cuartos de final, cada partida equivalente de la misma ronda debe comenzar al mismo horario en todos los enfrentamientos.');
@@ -313,48 +319,87 @@ class TeamCompetitionService
     {
         return $this->change($modality, function (&$state) {
             if (count($state['knockout'])) {
-                $this->fail('La eliminación ya está preparada.');
+                return;
             }
-            $ranked = $this->rankedTeams($state);
-            if (! $ranked['ready']) {
-                $this->fail('Completá todas las zonas, sus desempates y, si corresponde, la resolución de empates del orden general.');
-            }
-            $qualified = array_values(array_filter($ranked['rows'], fn ($row) => $row['group_place'] <= 2));
-            $count = count($qualified);
-            if ($count < 2) {
-                $this->fail('Se necesitan al menos dos clasificados.');
-            }
-            $size = 2;
-            while ($size < $count) {
-                $size *= 2;
-            }
-            $seeds = app(TeamFivePinsRules::class)->seedOrder($size);
-            $rounds = [];
-            $matches = [];
-            for ($round = 0, $width = $size / 2; $width >= 1; $round++, $width /= 2) {
-                $rounds[$round] = [];
-                for ($i = 0; $i < $width; $i++) {
-                    $teams = $round === 0 ? [$qualified[$seeds[$i * 2] - 1]['id'] ?? null, $qualified[$seeds[$i * 2 + 1] - 1]['id'] ?? null] : [null, null];
-                    $rounds[$round][] = count($matches);
-                    $matches[] = ['id' => (string) Str::uuid(), 'round' => $round, 'teams' => $teams, 'result' => null, 'bye' => $round === 0 && count(array_filter($teams)) === 1];
-                }
-            }
-            foreach ($rounds as $round => $indices) {
-                foreach ($indices as $i => $index) {
-                    if (isset($rounds[$round + 1])) {
-                        $matches[$index]['next'] = $rounds[$round + 1][intdiv($i, 2)];
-                        $matches[$index]['side'] = $i % 2;
-                    }
-                    if ($matches[$index]['bye']) {
-                        $matches[$index]['result'] = ['complete' => true, 'winner' => $matches[$index]['teams'][0] ? 0 : 1, 'sets' => [0, 0], 'points' => [0, 0], 'scores' => []];
-                    }
-                }
-            }
-            foreach (array_keys($matches) as $index) {
-                $this->advance($matches, $index);
-            }
-            $state['knockout'] = $matches;
+            unset($state['knockout_auto_paused']);
+            $this->fillKnockout($state);
         });
+    }
+
+    private function fillKnockout(array &$state): void
+    {
+        $ranked = $this->rankedTeams($state);
+        if (! $ranked['ready']) {
+            $this->fail('Completá todas las zonas, sus desempates y, si corresponde, la resolución de empates del orden general.');
+        }
+        $qualified = array_values(array_filter($ranked['rows'], fn ($row) => $row['group_place'] <= 2));
+        $count = count($qualified);
+        if ($count < 2) {
+            $this->fail('Se necesitan al menos dos clasificados.');
+        }
+        $size = 2;
+        while ($size < $count) {
+            $size *= 2;
+        }
+        $seeds = app(TeamFivePinsRules::class)->seedOrder($size);
+        $rounds = [];
+        $matches = [];
+        for ($round = 0, $width = $size / 2; $width >= 1; $round++, $width /= 2) {
+            $rounds[$round] = [];
+            for ($i = 0; $i < $width; $i++) {
+                $teams = $round === 0 ? [$qualified[$seeds[$i * 2] - 1]['id'] ?? null, $qualified[$seeds[$i * 2 + 1] - 1]['id'] ?? null] : [null, null];
+                $rounds[$round][] = count($matches);
+                $planned = collect($state['knockout_layout'] ?? [])->where('round', $round)->values()->get($i);
+                $matches[] = ['id' => $planned['id'] ?? (string) Str::uuid(), 'round' => $round, 'teams' => $teams, 'result' => null, 'bye' => $round === 0 && count(array_filter($teams)) === 1]
+                    + (isset($planned['schedule']) ? ['schedule' => $planned['schedule']] : []);
+            }
+        }
+        foreach ($rounds as $round => $indices) {
+            foreach ($indices as $i => $index) {
+                if (isset($rounds[$round + 1])) {
+                    $matches[$index]['next'] = $rounds[$round + 1][intdiv($i, 2)];
+                    $matches[$index]['side'] = $i % 2;
+                }
+                if ($matches[$index]['bye']) {
+                    $matches[$index]['result'] = ['complete' => true, 'winner' => $matches[$index]['teams'][0] ? 0 : 1, 'sets' => [0, 0], 'points' => [0, 0], 'scores' => []];
+                }
+            }
+        }
+        foreach (array_keys($matches) as $index) {
+            $this->advance($matches, $index);
+        }
+        $state['knockout'] = $matches;
+        unset($state['knockout_layout']);
+    }
+
+    /** Llave visible antes de jugar, sin crear partidos que puedan llamarse ni falsos clasificados. */
+    public function knockoutDisplay(array $state): array
+    {
+        if (! empty($state['knockout'])) {
+            return $state['knockout'];
+        }
+        if (! empty($state['knockout_layout'])) {
+            return $state['knockout_layout'];
+        }
+        $qualified = count($state['groups']) * 2;
+        if ($qualified < 2) {
+            return [];
+        }
+        $size = 2;
+        while ($size < $qualified) {
+            $size *= 2;
+        }
+        $seeds = app(TeamFivePinsRules::class)->seedOrder($size);
+        $matches = [];
+        for ($round = 0, $width = $size / 2; $width >= 1; $round++, $width /= 2) {
+            for ($i = 0; $i < $width; $i++) {
+                $labels = $round === 0 ? array_map(fn ($seed) => $seed <= $qualified ? $seed.'.º general' : 'LIBRE', [$seeds[$i * 2], $seeds[$i * 2 + 1]])
+                    : ['Ganador del cruce '.($i * 2 + 1).' de la ronda anterior', 'Ganador del cruce '.($i * 2 + 2).' de la ronda anterior'];
+                $matches[] = ['id' => (string) Str::uuid(), 'round' => $round, 'teams' => [null, null], 'result' => null, 'preview' => true, 'seed_labels' => $labels];
+            }
+        }
+
+        return $matches;
     }
 
     public function finalRanking(array $state): array
@@ -393,7 +438,17 @@ class TeamCompetitionService
             if ($this->hasPlay($state['knockout'])) {
                 $this->fail('No se puede retirar la eliminación: hay resultados deportivos.');
             }
+            $oldMatches = $state['knockout'];
             $state['knockout'] = [];
+            unset($state['knockout_layout']);
+            $layout = $this->knockoutDisplay($state);
+            foreach ($layout as $i => &$planned) {
+                if (isset($oldMatches[$i]['schedule'])) {
+                    $planned['schedule'] = $oldMatches[$i]['schedule'];
+                }
+            }
+            $state['knockout_layout'] = $layout;
+            $state['knockout_auto_paused'] = true;
         });
     }
 
@@ -504,7 +559,7 @@ class TeamCompetitionService
     {
         $state = TeamCompetition::where('tournament_modality_id', $modality->id)->first()?->state ?? [];
 
-        return max(1, (int) ($state['table_count'] ?? collect([...($state['matches'] ?? []), ...($state['knockout'] ?? [])])->flatMap(fn ($match) => collect($match['schedule'] ?? [])->pluck('table'))->max()));
+        return max(1, (int) ($state['table_count'] ?? collect([...($state['matches'] ?? []), ...($state['knockout'] ?? []), ...($state['knockout_layout'] ?? [])])->flatMap(fn ($match) => collect($match['schedule'] ?? [])->pluck('table'))->max()));
     }
 
     public function availableTableOptions(TournamentModality $modality, string $matchId, string $rubber, ?array $markerTables = null): array

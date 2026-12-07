@@ -1,9 +1,22 @@
 @include('partials.team-competition-styles')
-<div class="tc-root">
+@php($tabScope = 'team-competition-'.($competition?->id ?? 'setup'))
+<div class="tc-root" data-team-competition-tabs="{{ $tabScope }}">
+<nav class="tc-tabs tc-phase-tabs" role="tablist" aria-label="Fases del torneo">
+    <button type="button" role="tab" id="{{ $tabScope }}-tab-zones" aria-controls="{{ $tabScope }}-zones" aria-selected="true" data-team-phase="zones" wire:ignore.self>Fase de zonas</button>
+    <button type="button" role="tab" id="{{ $tabScope }}-tab-knockout" aria-controls="{{ $tabScope }}-knockout" aria-selected="false" data-team-phase="knockout" wire:ignore.self>Eliminación · Grilla final</button>
+</nav>
+<div role="tabpanel" id="{{ $tabScope }}-zones" aria-labelledby="{{ $tabScope }}-tab-zones" data-team-phase-panel="zones" wire:ignore.self>
+@if(count($state['groups']))
+<nav class="tc-tabs tc-zone-tabs" role="tablist" aria-label="Zonas de la fase">
+    @foreach($state['groups'] as $group)
+        <button type="button" role="tab" id="{{ $tabScope }}-tab-{{ $group['id'] }}" aria-controls="{{ $tabScope }}-zone-{{ $group['id'] }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}" data-team-zone="{{ $group['id'] }}" wire:key="zone-tab-{{ $group['id'] }}" wire:ignore.self>{{ $group['name'] }}</button>
+    @endforeach
+</nav>
+@endif
 <p class="team-muted">Zonas: dos individuales y un dobles a 100, relevo a 160 (40 por jugador). Se juegan los cuatro partidos. Cada victoria de cruce otorga 3 puntos de encuentro; individuales y dobles, 1 punto de set; relevo, 2.</p>
 @forelse($state['groups'] as $group)
     @php($standing = $service->groupStandings($state, $group))
-    <section class="tc-zone">
+    <section class="tc-zone" id="{{ $tabScope }}-zone-{{ $group['id'] }}" role="tabpanel" aria-labelledby="{{ $tabScope }}-tab-{{ $group['id'] }}" data-team-zone-panel="{{ $group['id'] }}" wire:key="zone-panel-{{ $group['id'] }}" wire:ignore.self @if(!$loop->first) hidden @endif>
         <div class="tc-heading"><div><h2>{{ $group['name'] }}</h2><p class="tc-caption">{{ $slots[$group['slot_id']] ?? 'Sin horario' }} · {{ count($group['teams']) }} equipos · Todos contra todos</p></div><span class="tc-pill">{{ $group['confirmed'] ? 'Definitiva' : 'Preliminar' }}</span></div>
         <div class="tc-encounters">
             @foreach(collect($state['matches'])->where('group_id', $group['id'])->values() as $encounterIndex => $match)
@@ -43,10 +56,14 @@
     </tbody></table>
 </div></details></section>
 @endif
-@if(count($state['knockout']))
+</div>
+<div role="tabpanel" id="{{ $tabScope }}-knockout" aria-labelledby="{{ $tabScope }}-tab-knockout" data-team-phase-panel="knockout" wire:ignore.self hidden>
+@php($knockoutMatches = $service->knockoutDisplay($state))
+@if(count($knockoutMatches))
 <section class="tc-section"><h2>Eliminación directa</h2>
+    @if(!count($state['knockout']))<p class="team-muted">La grilla se completará con los clasificados al finalizar las zonas y resolver los desempates. @if($state['knockout_auto_paused'] ?? false)El armado está en revisión; se puede completar desde Eliminación y desempates.@endif</p>@endif
     <p class="team-muted">Individuales y dobles a 120; relevo a 200 (50 por jugador). Con 3–0 no se juega el relevo. En otro caso es obligatorio. Orden: Individual 1, Individual 2, Dobles y Relevo; desde cuartos, coordinar la misma etapa de todos los cruces en simultáneo.</p>
-    @php($rounds = collect($state['knockout'])->groupBy('round')->sortKeys())
+    @php($rounds = collect($knockoutMatches)->groupBy('round')->sortKeys())
     <div class="tc-scroll"><div class="tc-bracket" style="grid-template-columns:repeat({{ $rounds->count() }},21rem)">
         @foreach($rounds as $round => $roundMatches)
             <section class="tc-round"><h3>{{ match($roundMatches->count()) { 1 => 'Final', 2 => 'Semifinales', 4 => 'Cuartos de final', 8 => 'Octavos de final', default => 'Ronda '.($round + 1) } }}</h3><div class="tc-round-games">
@@ -57,6 +74,8 @@
         @endforeach
     </div></div>
 </section>
+@else
+    <div class="tc-empty">Configurá las zonas para dibujar la grilla final según la cantidad de clasificados.</div>
 @endif
 @php($finalRows = $service->finalRanking($state))
 @if(count($finalRows))
@@ -65,3 +84,7 @@
 </tbody></table><p class="team-muted">Los semifinalistas perdedores comparten el tercer puesto. No hay partido por el tercer puesto.</p></section>
 @endif
 </div>
+</div>
+@once
+    <script src="{{ asset('fab-team-competition.js') }}" defer></script>
+@endonce

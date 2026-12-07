@@ -33,7 +33,9 @@ Se pueden corregir resultados mientras no alteren enfrentamientos posteriores ya
 
 ## Marcador, overlay y zócalo
 
-La pantalla principal muestra enfrentamientos con cuatro partidas independientes y una llave visual de eliminación. El cuadro detallado de resultados y clasificación de cada zona se despliega debajo de sus enfrentamientos. Las herramientas generales se agrupan en Zonas, Eliminación y desempates, y Opciones.
+La pantalla tiene una pestaña por fase: Fase de zonas y Eliminación / Grilla final. Dentro de la fase de zonas, cada zona tiene su propia pestaña con sus enfrentamientos, cuatro partidas por cruce y el cuadro detallado de resultados y clasificación. Se conserva la pestaña seleccionada al actualizar los puntajes y al recargar la página. Las herramientas generales se agrupan en Zonas, Eliminación y desempates, y Opciones.
+
+La grilla final se crea y guarda desde que se configura la cantidad de zonas, con los lugares del orden general y los avances por libre que correspondan. Permite programar mesas y horarios antes de conocer los equipos. Se completa automáticamente al cerrar todas las zonas y resolver sus desempates y cualquier igualdad exacta del orden general, conservando esa programación. No se asignan equipos provisionalmente ni se permite llamar partidas de la grilla vacía. Si el director retira expresamente una eliminación sin disputar para corregir datos, la carga automática queda pausada hasta elegir Completar grilla final.
 
 Vincular el club desde Opciones con sus credenciales del marcador. Guardar la formación y usar **Llamar** en la partida correspondiente: se elige una mesa libre y, si el marcador está vinculado, se envía automáticamente a su tablet. Sin vinculación, se reserva la mesa localmente. La cantidad de mesas sin marcador se configura en Opciones → Mesas de juego. No existe un segundo botón de envío. Cada partida se envía a un solo set y con la distancia reglamentaria de su fase.
 

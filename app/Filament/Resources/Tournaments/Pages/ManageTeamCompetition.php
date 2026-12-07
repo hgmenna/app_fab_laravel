@@ -129,9 +129,11 @@ class ManageTeamCompetition extends Page
                     ->createOptionUsing(fn (array $data) => $this->modality()->slots()->create($data + ['tournament_id' => $this->record->id, 'is_active' => true])->id),
             ])->action(fn (array $data, Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->confirmGroups($this->modality(), $data['groups'], (int) $data['slot']), $action)),
             $this->penaltiesAction(), $this->seedingAction(),
-            Action::make('teamKnockout')->label('Preparar eliminación')->requiresConfirmation()
+            Action::make('teamKnockout')->label('Completar grilla final')->requiresConfirmation()
+                ->visible(fn (): bool => (bool) ($this->state()['knockout_auto_paused'] ?? false))
                 ->action(fn (Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->createKnockout($this->modality()), $action)),
             Action::make('resetTeamKnockout')->label('Retirar eliminación sin disputar')->color('danger')->requiresConfirmation()
+                ->visible(fn (): bool => ! empty($this->state()['knockout']))
                 ->action(fn (Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->resetKnockout($this->modality()), $action)),
             Action::make('publishTeamCompetition')->label('Publicar / ocultar competencia')->requiresConfirmation()
                 ->action(fn (Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->change($this->modality(), function (&$state, $competition) {
@@ -148,7 +150,8 @@ class ManageTeamCompetition extends Page
 
     private function match(string $id): array
     {
-        return collect([...$this->state()['matches'], ...$this->state()['knockout']])->firstWhere('id', $id) ?? abort(404);
+        $state = $this->state();
+        return collect([...$state['matches'], ...app(TeamCompetitionService::class)->knockoutDisplay($state)])->firstWhere('id', $id) ?? abort(404);
     }
 
     public function teamResultAction(): Action
@@ -405,6 +408,10 @@ class ManageTeamCompetition extends Page
         $competition = TeamCompetition::where('tournament_modality_id', $this->modalityId)->first();
         $state = $this->state();
         $service = app(TeamCompetitionService::class);
+        if (empty($state['knockout']) && ((! ($state['knockout_auto_paused'] ?? false) && $service->rankedTeams($state)['ready']) || (empty($state['knockout_layout']) && count($state['groups'])))) {
+            $competition = $service->change($this->modality(), function (&$state): void {});
+            $state = $competition->state;
+        }
         $playerIds = collect([...$state['matches'], ...$state['knockout']])->flatMap(fn ($match) => collect($match['lineups'] ?? [])->flatten())->unique();
 
         return ['state' => $state, 'labels' => $this->labels(), 'service' => $service, 'ranked' => $service->rankedTeams($state), 'liveScores' => TeamMarkerService::liveScores($state),
