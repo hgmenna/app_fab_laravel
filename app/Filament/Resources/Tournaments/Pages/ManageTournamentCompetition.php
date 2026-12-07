@@ -29,7 +29,6 @@ use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
-use Filament\Resources\Pages\Page;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -48,7 +47,7 @@ use RuntimeException;
 /**
  * Página operativa para organizar una competencia de cinco quillas y ejecutar sus acciones autorizadas.
  */
-class ManageTournamentCompetition extends Page
+class ManageTournamentCompetition extends CompetitionPage
 {
     use InteractsWithRecord;
 
