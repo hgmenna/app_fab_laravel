@@ -71,10 +71,14 @@ class TeamCompetitionPublicController extends Controller
         }
         $source = $competition->state;
         abort_unless($competition->is_public && (! $broadcast || ($source['publication']['enabled'] ?? false)), 404);
+        $service = app(TeamCompetitionService::class);
+        if ($service->needsKnockoutUpdate($source)) {
+            $competition = $service->change($modality, function (&$state): void {});
+            $source = $competition->state;
+        }
         $publisher = app(TeamCompetitionPublication::class);
         $settings = $publisher->defaults($source, true);
         [$state, $phases] = $publisher->visibleState($source, $settings, $broadcast);
-        $service = app(TeamCompetitionService::class);
         $ranked = $service->rankedTeams($state);
         if (count($state['groups']) !== count($source['groups'])) {
             $ranked['ready'] = false;

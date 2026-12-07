@@ -340,7 +340,7 @@ it('switches administrator zone and knockout tabs through Livewire and preserves
     $html = $component->html();
     preg_match('/<section[^>]*data-team-zone-panel="'.preg_quote($ids[1],'/').'"[^>]*>/', $html, $zonePanel);
     expect($zonePanel)->not->toBeEmpty()->and($zonePanel[0])->not->toContain(' hidden');
-    $component->call('selectTeamPhase', 'knockout')->assertOk()->assertSet('teamPhase','knockout')->assertSee('1.º general');
+    $component->call('selectTeamPhase', 'knockout')->assertOk()->assertSet('teamPhase','knockout')->assertSee('1.º Zona 1');
     preg_match('/<div[^>]*data-team-phase-panel="knockout"[^>]*>/', $component->html(), $finalPanel);
     expect($finalPanel)->not->toBeEmpty()->and($finalPanel[0])->not->toContain(' hidden');
     $component->call('refreshTeamMarkers')->assertOk()->assertSet('teamPhase','knockout')->assertSet('teamZone',$ids[1]);
@@ -350,7 +350,7 @@ it('shows the final bracket before playing and fills it automatically after the 
     [$modality, $teams, $slot] = teamCompetitionFixture(2); $service = app(\App\Services\TeamCompetitionService::class);
     $competition = $service->saveGroups($modality, [['name' => 'Zona A', 'teams' => $teams->pluck('id')->all()]]);
     $preview = $service->knockoutDisplay($competition->state);
-    expect($preview)->toHaveCount(1)->and($preview[0]['teams'])->toBe([null,null])->and($preview[0]['seed_labels'])->toBe(['1.º general','2.º general'])
+    expect($preview)->toHaveCount(1)->and($preview[0]['teams'])->toBe([null,null])->and($preview[0]['seed_labels'])->toBe(['1.º Zona A','2.º Zona A'])
         ->and($competition->state['knockout'])->toBe([]);
     $service->saveSchedule($modality, $preview[0]['id'], ['single_1' => ['table' => 1, 'starts_at' => '2027-04-19 10:00:00']]);
     expect(fn () => $service->callRubber($modality, $preview[0]['id'], 'single_1', 1, '2027-04-19 10:00:00'))->toThrow(ValidationException::class);
@@ -626,12 +626,79 @@ it('requires a separate valid formation in every encounter and locks players of 
     expect(fn () => $service->saveResult($modality, $match['id'], $state['matches'][0]['result']['scores'], $lineups))->toThrow(ValidationException::class);
 });
 
-it('qualifies two per group, seeds their knockout and produces the final team classification', function () {
+it('pairs first against second from the other zone regardless of the general ranking', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(4);
+    $service = app(\App\Services\TeamCompetitionService::class);
+    $competition = $service->saveGroups($modality, [
+        ['name' => 'Zona A', 'teams' => $teams->take(2)->pluck('id')->all()],
+        ['name' => 'Zona B', 'teams' => $teams->skip(2)->pluck('id')->all()],
+    ]);
+    $preview = $service->knockoutDisplay($competition->state);
+    expect(array_column(array_slice($preview, 0, 2), 'seed_labels'))->toBe([['1.º Zona A', '2.º Zona B'], ['1.º Zona B', '2.º Zona A']]);
+    $service->saveSchedule($modality, $preview[0]['id'], ['single_1' => ['starts_at' => '2027-04-19 10:00:00']]);
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    foreach ($competition->state['matches'] as $match) saveTeamMatch($modality, $match);
+    $current = $competition->fresh()->state;
+    expect($service->rankedTeams($current)['ready'])->toBeFalse()
+        ->and(array_column(array_slice($current['knockout'], 0, 2), 'teams'))->toBe([[$teams[0]->id, $teams[3]->id], [$teams[2]->id, $teams[1]->id]])
+        ->and($current['knockout'][0]['id'])->toBe($preview[0]['id'])
+        ->and($current['knockout'][0]['schedule']['single_1']['starts_at'])->toBe('2027-04-19 10:00:00');
+    $current['knockout'][0]['teams'] = [$teams[0]->id, $teams[1]->id];
+    $current['knockout'][1]['teams'] = [$teams[2]->id, $teams[3]->id];
+    unset($current['knockout_pairing']);
+    $competition->update(['state' => $current, 'is_public' => true]);
+    $this->get(route('team-competition.public', $competition->public_slug))->assertOk();
+    $corrected = $competition->fresh()->state;
+    expect($corrected['knockout'][0]['teams'])->toBe([$teams[0]->id, $teams[3]->id])
+        ->and($corrected['knockout'][0]['id'])->toBe($preview[0]['id'])
+        ->and($corrected['knockout'][0]['schedule']['single_1']['starts_at'])->toBe('2027-04-19 10:00:00');
+    unset($corrected['knockout_pairing']);
+    $corrected['knockout'][0]['calls']['single_1'] = ['status' => 'called'];
+    $competition->update(['state' => $corrected]);
+    expect($service->needsKnockoutUpdate($corrected))->toBeFalse();
+    $service->change($modality, function (&$state) {});
+    expect($competition->fresh()->state['knockout'])->toBe($corrected['knockout']);
+});
+
+it('crosses adjacent zone pairs and keeps teams from the same zone in opposite bracket halves', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(8);
+    $service = app(\App\Services\TeamCompetitionService::class);
+    $competition = $service->saveGroups($modality, $teams->chunk(2)->map(fn ($pair, $index) => ['name' => 'Zona '.chr(65 + $index), 'teams' => $pair->pluck('id')->all()])->values()->all());
+    $preview = $service->knockoutDisplay($competition->state);
+    expect(array_column(array_slice($preview, 0, 4), 'seed_labels'))->toBe([
+        ['1.º Zona A', '2.º Zona B'], ['1.º Zona C', '2.º Zona D'], ['1.º Zona B', '2.º Zona A'], ['1.º Zona D', '2.º Zona C'],
+    ]);
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    foreach ($competition->state['matches'] as $match) saveTeamMatch($modality, $match);
+    $first = array_slice($competition->fresh()->state['knockout'], 0, 4);
+    expect(array_column($first, 'teams'))->toBe([
+        [$teams[0]->id, $teams[3]->id], [$teams[4]->id, $teams[7]->id], [$teams[2]->id, $teams[1]->id], [$teams[6]->id, $teams[5]->id],
+    ]);
+});
+
+it('advances every qualifier through cross zone brackets with five groups and byes', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(10);
+    $service = app(\App\Services\TeamCompetitionService::class);
+    $competition = $service->saveGroups($modality, $teams->chunk(2)->map(fn ($pair, $i) => ['name' => 'Zona '.chr(65 + $i), 'teams' => $pair->pluck('id')->all()])->values()->all());
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    foreach ($competition->state['matches'] as $match) saveTeamMatch($modality, $match);
+    $firstRound = collect($competition->fresh()->state['knockout'])->where('round', 0);
+    expect($firstRound)->toHaveCount(8)->and($firstRound->where('bye', true))->toHaveCount(6)
+        ->and($firstRound->flatMap(fn ($match) => $match['teams'])->filter()->unique()->count())->toBe(10);
+    foreach (array_keys($competition->fresh()->state['knockout']) as $index) {
+        $match = $competition->fresh()->state['knockout'][$index];
+        if (! $match['bye']) saveTeamMatch($modality, $match, true);
+    }
+    $ranking = $service->finalRanking($competition->fresh()->state);
+    expect($ranking)->toHaveCount(10)->and($ranking[0]['final_place'])->toBe(1);
+});
+
+it('qualifies two per group, crosses zones and produces the final team classification', function () {
     [$modality, $teams, $slot] = teamCompetitionFixture(); $service = app(\App\Services\TeamCompetitionService::class);
     $competition = $service->saveGroups($modality, [['name' => 'A', 'teams' => $teams->take(3)->pluck('id')->all()], ['name' => 'B', 'teams' => $teams->skip(3)->pluck('id')->all()]]);
     $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
     foreach ($competition->state['matches'] as $match) saveTeamMatch($modality, $match);
-    // Two groups can have exactly equal numerical results. The director resolves only those equalities.
+    // The general order is independent from the crossings between zones.
     $service->change($modality, function (&$state) use ($teams) { $state['seed_order'] = $teams->pluck('id')->all(); });
     $competition = $service->createKnockout($modality);
     expect($competition->state['knockout'])->toHaveCount(3);

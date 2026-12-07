@@ -39,10 +39,14 @@ class TeamCompetitionService
             $competition = TeamCompetition::query()->lockForUpdate()->findOrFail($competition->id);
             $state = $competition->state;
             $change($state, $competition);
+            if (! empty($state['knockout']) && ($state['knockout_pairing'] ?? null) !== 'cross_zones_v1' && ! $this->hasPlay($state['knockout'])) {
+                $state['knockout_layout'] = $state['knockout'];
+                $state['knockout'] = [];
+            }
             if (empty($state['knockout']) && empty($state['knockout_layout']) && count($state['groups'])) {
                 $state['knockout_layout'] = $this->knockoutDisplay($state);
             }
-            if (empty($state['knockout']) && ! ($state['knockout_auto_paused'] ?? false) && $this->rankedTeams($state)['ready']) {
+            if (empty($state['knockout']) && ! ($state['knockout_auto_paused'] ?? false) && $this->knockoutReady($state)) {
                 $this->fillKnockout($state);
             }
             $competition->state = $state;
@@ -267,12 +271,16 @@ class TeamCompetitionService
                     }
                 }
                 foreach ($match['schedule'] ?? [] as $item) {
-                    if (! isset($item['table'])) { continue; }
+                    if (! isset($item['table'])) {
+                        continue;
+                    }
                     $used[$item['table'].'|'.$item['starts_at']] = true;
                 }
             }
             foreach ($clean as $item) {
-                if (! isset($item['table'])) { continue; }
+                if (! isset($item['table'])) {
+                    continue;
+                }
                 $key = $item['table'].'|'.$item['starts_at'];
                 if (isset($used[$key])) {
                     $this->fail('Ya existe otra partida programada en esa mesa a la misma fecha y hora.');
@@ -342,26 +350,21 @@ class TeamCompetitionService
 
     private function fillKnockout(array &$state): void
     {
-        $ranked = $this->rankedTeams($state);
-        if (! $ranked['ready']) {
-            $this->fail('Completá todas las zonas, sus desempates y, si corresponde, la resolución de empates del orden general.');
+        if (! $this->knockoutReady($state)) {
+            $this->fail('Completá las zonas y sus desempates.');
         }
-        $qualified = array_values(array_filter($ranked['rows'], fn ($row) => $row['group_place'] <= 2));
-        $count = count($qualified);
-        if ($count < 2) {
-            $this->fail('Se necesitan al menos dos clasificados.');
+        $qualified = [];
+        foreach ($state['groups'] as $group) {
+            $qualified[$group['id']] = $this->groupStandings($state, $group)['rows'];
         }
-        $size = 2;
-        while ($size < $count) {
-            $size *= 2;
-        }
-        $seeds = app(TeamFivePinsRules::class)->seedOrder($size);
+        $crossings = $this->zoneCrossings($state);
+        $size = count($crossings) * 2;
         $rounds = [];
         $matches = [];
         for ($round = 0, $width = $size / 2; $width >= 1; $round++, $width /= 2) {
             $rounds[$round] = [];
             for ($i = 0; $i < $width; $i++) {
-                $teams = $round === 0 ? [$qualified[$seeds[$i * 2] - 1]['id'] ?? null, $qualified[$seeds[$i * 2 + 1] - 1]['id'] ?? null] : [null, null];
+                $teams = $round === 0 ? array_map(fn ($slot) => $slot ? $qualified[$slot['group']][$slot['place'] - 1]['id'] : null, $crossings[$i]) : [null, null];
                 $rounds[$round][] = count($matches);
                 $planned = collect($state['knockout_layout'] ?? [])->where('round', $round)->values()->get($i);
                 $matches[] = ['id' => $planned['id'] ?? (string) Str::uuid(), 'round' => $round, 'teams' => $teams, 'result' => null, 'bye' => $round === 0 && count(array_filter($teams)) === 1]
@@ -383,7 +386,53 @@ class TeamCompetitionService
             $this->advance($matches, $index);
         }
         $state['knockout'] = $matches;
+        $state['knockout_pairing'] = 'cross_zones_v1';
         unset($state['knockout_layout']);
+    }
+
+    public function knockoutReady(array $state): bool
+    {
+        return count($state['groups']) > 0 && collect($state['groups'])->every(fn ($group) => $group['confirmed'] && $this->groupStandings($state, $group)['resolved']);
+    }
+
+    public function needsKnockoutUpdate(array $state): bool
+    {
+        return ! empty($state['knockout'])
+            ? ($state['knockout_pairing'] ?? null) !== 'cross_zones_v1' && ! $this->hasPlay($state['knockout'])
+            : ! ($state['knockout_auto_paused'] ?? false) && $this->knockoutReady($state);
+    }
+
+    private function zoneCrossings(array $state): array
+    {
+        $groups = array_values($state['groups']);
+        $count = count($groups);
+        if (! $count) {
+            return [];
+        }
+        $order = [...array_filter(range(0, $count - 1), fn ($i) => $i % 2 === 0), ...array_filter(range(0, $count - 1), fn ($i) => $i % 2 === 1)];
+        $slot = fn ($i, $place) => ['group' => $groups[$i]['id'], 'place' => $place, 'label' => $place.'.º '.$groups[$i]['name']];
+        $crossings = [];
+        foreach ($order as $i) {
+            $opponent = $count === 1 ? 0 : ($count % 2 === 0 ? ($i ^ 1) : ($i + 1) % $count);
+            $crossings[] = [$slot($i, 1), $slot($opponent, 2)];
+        }
+        $size = 1;
+        while ($size < $count) {
+            $size *= 2;
+        }
+        $extra = $size - $count;
+        $plan = [];
+        foreach ($crossings as $pair) {
+            if ($extra > 0) {
+                $plan[] = [$pair[0], null];
+                $plan[] = [$pair[1], null];
+                $extra--;
+            } else {
+                $plan[] = $pair;
+            }
+        }
+
+        return $plan;
     }
 
     /** Llave visible antes de jugar, sin crear partidos que puedan llamarse ni falsos clasificados. */
@@ -392,24 +441,19 @@ class TeamCompetitionService
         if (! empty($state['knockout'])) {
             return $state['knockout'];
         }
-        if (! empty($state['knockout_layout'])) {
-            return $state['knockout_layout'];
-        }
-        $qualified = count($state['groups']) * 2;
-        if ($qualified < 2) {
+        $crossings = $this->zoneCrossings($state);
+        if (! count($crossings)) {
             return [];
         }
-        $size = 2;
-        while ($size < $qualified) {
-            $size *= 2;
-        }
-        $seeds = app(TeamFivePinsRules::class)->seedOrder($size);
+        $size = count($crossings) * 2;
         $matches = [];
         for ($round = 0, $width = $size / 2; $width >= 1; $round++, $width /= 2) {
             for ($i = 0; $i < $width; $i++) {
-                $labels = $round === 0 ? array_map(fn ($seed) => $seed <= $qualified ? $seed.'.º general' : 'LIBRE', [$seeds[$i * 2], $seeds[$i * 2 + 1]])
+                $labels = $round === 0 ? array_map(fn ($slot) => $slot['label'] ?? 'LIBRE', $crossings[$i])
                     : ['Ganador del cruce '.($i * 2 + 1).' de la ronda anterior', 'Ganador del cruce '.($i * 2 + 2).' de la ronda anterior'];
-                $matches[] = ['id' => (string) Str::uuid(), 'round' => $round, 'teams' => [null, null], 'result' => null, 'preview' => true, 'seed_labels' => $labels];
+                $planned = collect($state['knockout_layout'] ?? [])->where('round', $round)->values()->get($i);
+                $matches[] = ['id' => $planned['id'] ?? (string) Str::uuid(), 'round' => $round, 'teams' => [null, null], 'result' => null, 'preview' => true, 'seed_labels' => $labels]
+                    + (isset($planned['schedule']) ? ['schedule' => $planned['schedule']] : []);
             }
         }
 

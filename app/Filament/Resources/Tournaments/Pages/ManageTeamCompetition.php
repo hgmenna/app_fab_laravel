@@ -152,24 +152,24 @@ class ManageTeamCompetition extends Page
                 }),
             Action::make('teamGroups')->label('Configurar zonas')->fillForm(fn () => ['groups' => $this->state()['groups'], 'count' => 4])
                 ->schema([
-                        TextInput::make('count')->label('Cantidad de zonas vacías')->numeric()->integer()->minValue(1)->maxValue(128),
-                        \Filament\Schemas\Components\Actions::make([
-                            Action::make('generateTeamGroups')->label('Generar zonas vacías')->requiresConfirmation()
-                                ->action(fn (Get $get, Set $set) => $set('groups', collect(range(1, max(1, min(128, (int) $get('count')))))
-                                    ->map(fn ($n) => ['name' => 'Zona '.$n, 'teams' => []])->all())),
-                        ]),
-                        Repeater::make('groups')->label('Zonas preliminares')->minItems(1)->schema([
-                            TextInput::make('name')->label('Nombre')->required()->maxLength(255),
-                            Select::make('teams')->label('Equipos')->multiple()->searchable()->options(fn () => $this->labels())->maxItems(4),
-                        ]),
-                    ])->modalWidth('5xl')
+                    TextInput::make('count')->label('Cantidad de zonas vacías')->numeric()->integer()->minValue(1)->maxValue(128),
+                    \Filament\Schemas\Components\Actions::make([
+                        Action::make('generateTeamGroups')->label('Generar zonas vacías')->requiresConfirmation()
+                            ->action(fn (Get $get, Set $set) => $set('groups', collect(range(1, max(1, min(128, (int) $get('count')))))
+                                ->map(fn ($n) => ['name' => 'Zona '.$n, 'teams' => []])->all())),
+                    ]),
+                    Repeater::make('groups')->label('Zonas preliminares')->minItems(1)->schema([
+                        TextInput::make('name')->label('Nombre')->required()->maxLength(255),
+                        Select::make('teams')->label('Equipos')->multiple()->searchable()->options(fn () => $this->labels())->maxItems(4),
+                    ]),
+                ])->modalWidth('5xl')
                 ->action(fn (array $data, Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->saveGroups($this->modality(), $data['groups']), $action)),
             Action::make('confirmTeamGroups')->label('Asignar horario y confirmar zonas')->schema([
-                    CheckboxList::make('groups')->label('Zonas preliminares')->required()->options(fn () => collect($this->state()['groups'])->where('confirmed', false)->mapWithKeys(fn ($g) => [$g['id'] => $g['name']])->all()),
-                    Select::make('slot')->label('Horario')->required()->options(fn () => $this->modality()->slots()->where('is_active', true)->whereNotNull('starts_at')->pluck('name', 'id'))
-                        ->createOptionForm([TextInput::make('name')->label('Nombre')->required()->maxLength(255), DateTimePicker::make('starts_at')->label('Fecha y hora')->required(), TextInput::make('max_players')->label('Cupo de equipos')->integer()->numeric()->minValue(1)->required()])
-                        ->createOptionUsing(fn (array $data) => $this->modality()->slots()->create($data + ['tournament_id' => $this->record->id, 'is_active' => true])->id),
-                ])->action(fn (array $data, Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->confirmGroups($this->modality(), $data['groups'], (int) $data['slot']), $action)),
+                CheckboxList::make('groups')->label('Zonas preliminares')->required()->options(fn () => collect($this->state()['groups'])->where('confirmed', false)->mapWithKeys(fn ($g) => [$g['id'] => $g['name']])->all()),
+                Select::make('slot')->label('Horario')->required()->options(fn () => $this->modality()->slots()->where('is_active', true)->whereNotNull('starts_at')->pluck('name', 'id'))
+                    ->createOptionForm([TextInput::make('name')->label('Nombre')->required()->maxLength(255), DateTimePicker::make('starts_at')->label('Fecha y hora')->required(), TextInput::make('max_players')->label('Cupo de equipos')->integer()->numeric()->minValue(1)->required()])
+                    ->createOptionUsing(fn (array $data) => $this->modality()->slots()->create($data + ['tournament_id' => $this->record->id, 'is_active' => true])->id),
+            ])->action(fn (array $data, Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->confirmGroups($this->modality(), $data['groups'], (int) $data['slot']), $action)),
             $this->penaltiesAction(), $this->seedingAction(),
             Action::make('teamKnockout')->label('Completar grilla final')->requiresConfirmation()
                 ->visible(fn (): bool => (bool) ($this->state()['knockout_auto_paused'] ?? false))
@@ -546,7 +546,7 @@ class ManageTeamCompetition extends Page
         $competition = TeamCompetition::where('tournament_modality_id', $this->modalityId)->first();
         $state = $this->state();
         $service = app(TeamCompetitionService::class);
-        if (empty($state['knockout']) && ((! ($state['knockout_auto_paused'] ?? false) && $service->rankedTeams($state)['ready']) || (empty($state['knockout_layout']) && count($state['groups'])))) {
+        if ($service->needsKnockoutUpdate($state) || (empty($state['knockout']) && empty($state['knockout_layout']) && count($state['groups']))) {
             $competition = $service->change($this->modality(), function (&$state): void {});
             $state = $competition->state;
         }
