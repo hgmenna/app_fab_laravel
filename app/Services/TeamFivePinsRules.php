@@ -67,7 +67,7 @@ class TeamFivePinsRules
     {
         $rows = [];
         foreach ($teamIds as $id) {
-            $rows[$id] = ['id' => (int) $id, 'played' => 0, 'match_points' => 0, 'set_points' => 0, 'for' => 0, 'against' => 0];
+            $rows[$id] = ['id' => (int) $id, 'played' => 0, 'won' => 0, 'match_points' => 0, 'set_points' => 0, 'for' => 0, 'against' => 0];
         }
         $head = [];
         foreach ($matches as $match) {
@@ -82,7 +82,8 @@ class TeamFivePinsRules
                 }
                 $row = &$rows[$ids[$side]];
                 $row['played']++;
-                $row['match_points'] += $result['winner'] === $side ? 3 : 0;
+                $row['won'] += $result['winner'] === $side ? 1 : 0;
+                $row['match_points'] += $result['sets'][$side];
                 $row['set_points'] += $result['sets'][$side];
                 $row['for'] += $result['points'][$side];
                 $row['against'] += $result['points'][1 - $side];
@@ -98,7 +99,7 @@ class TeamFivePinsRules
             ? ($head[min($a['id'], $b['id']).':'.max($a['id'], $b['id'])] === $a['id'] ? -1 : 1) : 0;
         $resolved = count(array_filter($matches, fn ($match) => $match['result']['complete'] ?? false)) === count($teamIds) * (count($teamIds) - 1) / 2;
         $ordered = [];
-        $buckets = collect($rows)->groupBy('match_points')->sortKeysDesc();
+        $buckets = collect($rows)->groupBy('won')->sortKeysDesc();
         foreach ($buckets as $bucket) {
             $tied = $bucket->values()->all();
             if (count($tied) === 2) {

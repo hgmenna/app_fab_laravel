@@ -15,7 +15,7 @@
     $rubberStatus = $notRequired ? 'No se disputa · 3–0' : ($rubberDone ? 'Finalizado' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'En juego' : (($rubberCalled || $pendingMarker) ? 'Llamado' : 'Pendiente')));
 @endphp
 <section class="tc-rubber {{ $rubberDone ? 'is-completed' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'is-live' : (($rubberCalled || $pendingMarker) ? 'is-called' : '')) }}" wire:key="team-rubber-{{ $match['id'] }}-{{ $rubber }}">
-    <div class="tc-rubber-head"><div><span class="tc-rubber-name">{{ $rubberLabel }}</span> <span class="tc-rubber-target">a {{ $target }} · {{ $rubber === 'relay' ? '2 puntos de set' : '1 punto de set' }}</span></div><span class="tc-caption">{{ $rubberStatus }}</span></div>
+    <div class="tc-rubber-head"><div><span class="tc-rubber-name">{{ $rubberLabel }}</span> <span class="tc-rubber-target">a {{ $target }}</span></div><span class="tc-caption">{{ $rubberStatus }}</span></div>
     @if(!$notRequired)
         <div class="tc-players">
             @foreach([0,1] as $side)
@@ -37,7 +37,6 @@
                     @endif
                     @if(($canPlay || $rubberDone) && !$pendingMarker){{ ($this->recordTeamRubberAction)(['match' => $match['id'], 'rubber' => $rubber]) }}@endif
                 </div>
-                @if(!$canPlay && !$rubberDone)<span class="tc-caption">{{ $playReason }}</span>@endif
             @endif
         </div>
     @endif

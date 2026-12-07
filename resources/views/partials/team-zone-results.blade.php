@@ -9,13 +9,6 @@
                 {{ $encounter['result']['scores'][$rubber][$teamSide] ?? '—' }}–{{ $encounter['result']['scores'][$rubber][$opponentSide] ?? '—' }}
             </div>
         @endforeach
-        <div><strong>Puntos de set: {{ $encounter['result']['sets'][$teamSide] ?? 0 }}–{{ $encounter['result']['sets'][$opponentSide] ?? 0 }}</strong></div>
-        <div><strong>Puntos encuentro:
-            @if($encounter['result']['complete'] ?? false)
-                {{ $encounter['result']['winner'] === $teamSide ? 3 : 0 }}
-            @else
-                Pendientes
-            @endif
-        </strong></div>
+        <div><strong>Puntos encuentro: {{ $encounter['result']['sets'][$teamSide] ?? 0 }}–{{ $encounter['result']['sets'][$opponentSide] ?? 0 }}</strong></div>
     </div>
 @endif

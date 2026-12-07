@@ -157,7 +157,7 @@ it('renders every rubber and encounter points in the zone grid from either team 
     $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
     $match = $competition->state['matches'][0];
     $pending = preg_replace('/\s+/', '', strip_tags(view('partials.team-zone-results', ['encounter' => $match, 'teamId' => $match['teams'][0]])->render()));
-    expect($pending)->toContain('Puntosencuentro:Pendientes')->toContain('IndividualA:—–—');
+    expect($pending)->toContain('Puntosencuentro:0–0')->toContain('IndividualA:—–—');
     saveTeamMatch($modality, $match);
     $match = $competition->fresh()->state['matches'][0];
     foreach ([0,1] as $side) {
@@ -166,8 +166,7 @@ it('renders every rubber and encounter points in the zone grid from either team 
             ->toContain($side === 0 ? 'IndividualB:100–80' : 'IndividualB:80–100')
             ->toContain($side === 0 ? 'Parejas:100–90' : 'Parejas:90–100')
             ->toContain($side === 0 ? 'Relevo:160–120' : 'Relevo:120–160')
-            ->toContain($side === 0 ? 'Puntosdeset:5–0' : 'Puntosdeset:0–5')
-            ->toContain($side === 0 ? 'Puntosencuentro:3' : 'Puntosencuentro:0');
+            ->toContain($side === 0 ? 'Puntosencuentro:5–0' : 'Puntosencuentro:0–5');
     }
     $competition->fresh()->update(['is_public' => true]);
     $this->get(route('team-competition.public', $competition->public_slug))->assertOk()->assertSee('vs. Equipo 1')->assertSee('vs. Equipo 2')->assertSee('Individual A:');
@@ -239,7 +238,7 @@ it('keeps individual call controls visible before the encounter formation is def
     app(\App\Services\TeamCompetitionService::class)->change($modality, function (&$state) { unset($state['matches'][0]['lineups']); });
     \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
     \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])->assertOk()
-        ->assertSee('Llamar')->assertSee('Definí los dos equipos y sus formaciones antes de llamar la partida.')
+        ->assertSee('Llamar')->assertDontSee('Definir la formación de ambos equipos.')
         ->assertSee('Sin horario')->assertSee('17/04 10:00');
 });
 

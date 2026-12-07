@@ -162,7 +162,7 @@ class ManageTeamCompetition extends Page
                             TextInput::make('name')->label('Nombre')->required()->maxLength(255),
                             Select::make('teams')->label('Equipos')->multiple()->searchable()->options(fn () => $this->labels())->maxItems(4),
                         ]),
-                    ])->modalWidth('5xl')->modalDescription('Se pueden guardar vacías. Al confirmar se generan todos contra todos. Reemplazar el armado borra las formaciones y horarios anteriores; sólo es posible sin resultados ni envíos al marcador pendientes.')
+                    ])->modalWidth('5xl')
                 ->action(fn (array $data, Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->saveGroups($this->modality(), $data['groups']), $action)),
             Action::make('confirmTeamGroups')->label('Asignar horario y confirmar zonas')->schema([
                     CheckboxList::make('groups')->label('Zonas preliminares')->required()->options(fn () => collect($this->state()['groups'])->where('confirmed', false)->mapWithKeys(fn ($g) => [$g['id'] => $g['name']])->all()),
@@ -264,7 +264,7 @@ class ManageTeamCompetition extends Page
                 }
 
                 return [Grid::make(2)->schema($fields)];
-            })->modalDescription('D1 y D2 disputan los individuales; D3+D4 el dobles. En relevo se indican cuatro jugadores en orden y se utiliza una única mesa disponible. Zonas: todos los partidos; eliminación: omitir relevo únicamente con 3–0.')
+            })
             ->action(function (array $data, array $arguments, Action $action): void {
                 $scores = $this->match($arguments['match'])['result']['scores'] ?? [];
                 $lineups = [];
@@ -306,7 +306,7 @@ class ManageTeamCompetition extends Page
                 }
 
                 return [Grid::make(2)->schema($fields)];
-            })->modalDescription('Programá únicamente el horario. La mesa se elige al llamar la partida.')
+            })
             ->action(function (array $data, array $arguments, Action $action): void {
                 $match = $this->match($arguments['match']);
                 $schedule = [];
@@ -335,7 +335,7 @@ class ManageTeamCompetition extends Page
                 }),
             Repeater::make('shots')->label('Cuatro tiros iniciales y luego tiros adicionales')->addable(false)->deletable(false)->reorderable(false)->schema([
                 Select::make('team')->label('Equipo')->options(fn () => $this->labels())->disabled()->dehydrated(),
-                TextInput::make('values')->label('Puntos de cada tiro separados por coma')->helperText('Ejemplo: 2,0,4,6,2. Los tiros extra resuelven empates por muerte súbita.'),
+                TextInput::make('values')->label('Puntos de cada tiro separados por coma'),
             ]),
         ])->action(function (array $data, Action $action): void {
             $this->perform(fn () => app(TeamCompetitionService::class)->change($this->modality(), function (&$state) use ($data) {
@@ -411,7 +411,6 @@ class ManageTeamCompetition extends Page
         };
 
         return Action::make('configureTeamPublic')->label('Configurar vista pública')->icon('heroicon-o-eye')->color('success')->modalWidth('3xl')
-            ->modalDescription('Elegí de forma independiente qué se publica en la web y qué contenido rota en la transmisión.')
             ->fillForm(function (): array {
                 $competition = TeamCompetition::where('tournament_modality_id', $this->modalityId)->first();
 
@@ -422,7 +421,7 @@ class ManageTeamCompetition extends Page
                 CheckboxList::make('web_zone_slot_keys')->label('Horarios de zonas visibles en la web')->options($slots)->visible(fn (Get $get) => (bool) $get('web_enabled')),
                 Toggle::make('show_final_standings')->label('Mostrar posiciones finales en la web')->visible(fn (Get $get) => (bool) $get('web_enabled')),
                 Placeholder::make('web_url')->label('Enlace para la web')->content(fn () => $link('team-competition.public'))->visible(fn (Get $get) => (bool) $get('web_enabled')),
-                Toggle::make('enabled')->label('Habilitar presentación para transmisión en vivo')->helperText('Fuente de navegador de OBS: 1920 × 1080.')->live(),
+                Toggle::make('enabled')->label('Habilitar presentación para transmisión en vivo')->live(),
                 Toggle::make('all_phases')->label('Rotar todas las fases publicadas')->live()->visible(fn (Get $get) => (bool) $get('enabled')),
                 CheckboxList::make('phase_ids')->label('Fases incluidas en la transmisión')->options($phaseOptions)->visible(fn (Get $get) => $get('enabled') && ! $get('all_phases')),
                 Select::make('final_sections')->label('Mostrar en etapa final (OBS)')->options(['both' => 'Enfrentamientos y grilla final', 'pairings' => 'Sólo enfrentamientos', 'grid' => 'Sólo grilla final'])->required()->visible(fn (Get $get) => (bool) $get('enabled')),
@@ -463,7 +462,7 @@ class ManageTeamCompetition extends Page
     public function callTeamRubberAction(): Action
     {
         return Action::make('callTeamRubber')->label('Llamar')->icon('heroicon-o-megaphone')->iconButton()->tooltip('Llamar partido')->size('xs')->color('info')
-            ->modalHeading('Llamar partida')->modalSubmitActionLabel('Llamar e iniciar')->modalDescription('Elegí la mesa para iniciar la partida. Si el marcador está vinculado, se enviará automáticamente.')
+            ->modalHeading('Llamar partida')->modalSubmitActionLabel('Llamar e iniciar')
             ->fillForm(function (array $arguments): array {
                 $match = $this->match($arguments['match']);
                 $schedule = TeamCompetitionService::rubberSchedule($match, $arguments['rubber']) ?? [];
@@ -482,7 +481,7 @@ class ManageTeamCompetition extends Page
 
                         return [];
                     }
-                })->native(false)->searchable()->helperText($link ? 'Mesas libres con tablet vinculada.' : 'Mesas libres de la competencia. La cantidad se configura en Opciones → Mesas de juego.');
+                })->native(false)->searchable();
 
                 return [Hidden::make('revision')->required(), $table->label('Mesa disponible')->required()];
             })->action(function (array $data, array $arguments, Action $action): void {

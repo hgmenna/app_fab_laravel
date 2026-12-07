@@ -20,6 +20,20 @@ it('counts relay twice and requires four games in groups even at three nil', fun
     expect($rules->result(['single_1' => [100,0], 'single_2' => [100,0], 'double' => [100,0]], false)['complete'])->toBeFalse();
 });
 
+it('awards five encounter points between both teams with no separate victory bonus', function () {
+    $rules = new TeamFivePinsRules;
+    $scores = teamRubbers();
+    $scores['relay'] = [120, 160];
+    $result = $rules->result($scores, false);
+    expect($result['sets'])->toBe([2, 3])->and($result['winner'])->toBe(1);
+    $rows = $rules->standings([1, 2], [['teams' => [1, 2], 'result' => $result]])['rows'];
+    expect($rows[0]['id'])->toBe(2)->and($rows[0]['match_points'])->toBe(3)->and($rows[0]['won'])->toBe(1)
+        ->and($rows[1]['match_points'])->toBe(2)->and(array_sum(array_column($rows, 'match_points')))->toBe(5);
+    $result = $rules->result(teamRubbers(), false);
+    $rows = $rules->standings([1, 2], [['teams' => [1, 2], 'result' => $result]])['rows'];
+    expect($rows[0]['match_points'])->toBe(4)->and($rows[1]['match_points'])->toBe(1);
+});
+
 it('ends knockout at three nil and forbids its relay', function () {
     $rules = new TeamFivePinsRules; $scores = ['single_1' => [120,0], 'single_2' => [120,0], 'double' => [120,0]];
     expect($rules->result($scores, true)['complete'])->toBeTrue();

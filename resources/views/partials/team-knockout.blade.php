@@ -1,8 +1,6 @@
 @php($knockoutMatches = $service->knockoutDisplay($state))
 @if(count($knockoutMatches))
 <section class="tc-section"><h2>Eliminación directa</h2>
-    @if(!count($state['knockout']))<p class="team-muted">La grilla se completará con los clasificados al finalizar las zonas y resolver los desempates.</p>@endif
-    <p class="team-muted">Individuales y parejas a 120 · Relevo a 200 · Con 3–0 no se disputa el relevo.</p>
     @php($rounds = collect($knockoutMatches)->groupBy('round')->sortKeys())
     <div class="tc-scroll"><div class="tc-bracket" style="grid-template-columns:repeat({{ $rounds->count() }},21rem)">
         @foreach($rounds as $round => $roundMatches)

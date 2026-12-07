@@ -24,11 +24,10 @@
     @endforeach
 </nav>
 @endif
-<p class="team-muted">Zonas: dos individuales y un dobles a 100, relevo a 160 (40 por jugador). Se juegan los cuatro partidos. Cada victoria de cruce otorga 3 puntos de encuentro; individuales y dobles, 1 punto de set; relevo, 2.</p>
 @forelse($state['groups'] as $group)
     @php($standing = $service->groupStandings($state, $group))
     <section class="tc-zone" id="{{ $tabScope }}-zone-{{ $group['id'] }}" role="tabpanel" aria-labelledby="{{ $tabScope }}-tab-{{ $group['id'] }}" data-team-zone-panel="{{ $group['id'] }}" wire:key="zone-panel-{{ $group['id'] }}" @if(!$editable) wire:ignore.self @endif @if($activeZone !== $group['id']) hidden @endif>
-        <div class="tc-heading"><div><h2>{{ $group['name'] }}</h2><p class="tc-caption">{{ $slots[$group['slot_id']] ?? 'Sin horario' }} · {{ count($group['teams']) }} equipos · Todos contra todos</p></div><span class="tc-pill">{{ $group['confirmed'] ? 'Definitiva' : 'Preliminar' }}</span></div>
+        <div class="tc-heading"><div><h2>{{ $group['name'] }}</h2><p class="tc-caption">{{ $slots[$group['slot_id']] ?? 'Sin horario' }} · {{ count($group['teams']) }} equipos</p></div><span class="tc-pill">{{ $group['confirmed'] ? 'Definitiva' : 'Preliminar' }}</span></div>
         <div class="tc-encounters">
             @foreach(collect($state['matches'])->where('group_id', $group['id'])->values() as $encounterIndex => $match)
                 @include('partials.team-match', ['match' => $match, 'editable' => $editable, 'encounterNumber' => $encounterIndex + 1])
@@ -36,7 +35,7 @@
         </div>
         @if(!$group['confirmed'])<div class="tc-empty">{{ collect($group['teams'])->map(fn ($id) => $labels[$id] ?? 'Equipo')->implode(' · ') ?: 'Zona vacía: agregá equipos desde Zonas.' }}</div>@endif
         <details wire:ignore.self wire:key="team-zone-table-{{ $group['id'] }}"><summary>Cuadro de resultados y clasificación de la zona</summary><div class="tc-scroll">
-        <table><thead><tr><th>Puesto</th><th>Equipo</th>@foreach($group['teams'] as $opponentId)<th>vs. {{ $labels[$opponentId] ?? 'Equipo' }}</th>@endforeach<th>PJ</th><th>Puntos encuentro</th><th>Puntos set</th><th>A favor</th><th>En contra</th><th>Promedio</th></tr></thead><tbody>
+        <table><thead><tr><th>Puesto</th><th>Equipo</th>@foreach($group['teams'] as $opponentId)<th>vs. {{ $labels[$opponentId] ?? 'Equipo' }}</th>@endforeach<th>PJ</th><th>PG</th><th>Puntos encuentro</th><th>A favor</th><th>En contra</th><th>Promedio</th></tr></thead><tbody>
         @foreach($standing['rows'] as $row)
             <tr><td>{{ $row['place'] ?? '—' }}</td><td>{{ $labels[$row['id']] ?? 'Equipo no disponible' }}</td>
                 @foreach($group['teams'] as $opponentId)
@@ -49,10 +48,10 @@
                         @endif
                     </td>
                 @endforeach
-                <td>{{ $row['played'] }}</td><td>{{ $row['match_points'] }}</td><td>{{ $row['set_points'] }}</td><td>{{ $row['for'] }}</td><td>{{ $row['against'] }}</td><td>{{ is_infinite($row['average']) ? '∞' : number_format($row['average'], 4, ',', '.') }}</td></tr>
+                <td>{{ $row['played'] }}</td><td>{{ $row['won'] }}</td><td>{{ $row['match_points'] }}</td><td>{{ $row['for'] }}</td><td>{{ $row['against'] }}</td><td>{{ is_infinite($row['average']) ? '∞' : number_format($row['average'], 4, ',', '.') }}</td></tr>
         @endforeach
         </tbody></table>
-        @if(!$standing['resolved'] && $group['confirmed'])<p class="team-muted">Clasificación provisoria: faltan resultados o resolver un desempate reglamentario.</p>@endif
+        @if(!$standing['resolved'] && $group['confirmed'])<p class="team-muted">Clasificación provisoria</p>@endif
         </div></details>
     </section>
 @empty
@@ -60,10 +59,9 @@
 @endforelse
 @if(count($ranked['rows']))
 <section class="tc-section"><details wire:ignore.self wire:key="team-general-ranking"><summary>Orden general después de zonas</summary><div class="tc-scroll">
-    <p class="team-muted">Primero los primeros de cada zona, luego los segundos y los demás puestos. Dentro de cada bloque: puntos de encuentro, puntos de set y promedio. Clasifican los dos primeros de cada zona.</p>
-    @if(!$ranked['ready'])<p>Orden provisorio: faltan resultados, tiros de desempate o resolver una igualdad exacta entre zonas.</p>@endif
-    <table><thead><tr><th>Orden</th><th>Equipo</th><th>Puesto zona</th><th>Puntos encuentro</th><th>Puntos set</th><th>Promedio</th></tr></thead><tbody>
-    @foreach($ranked['rows'] as $index => $row)<tr><td>{{ $ranked['ready'] ? $index + 1 : '—' }}</td><td>{{ $labels[$row['id']] ?? 'Equipo' }}</td><td>{{ $row['group_place'] }}</td><td>{{ $row['match_points'] }}</td><td>{{ $row['set_points'] }}</td><td>{{ is_infinite($row['average']) ? '∞' : number_format($row['average'], 4, ',', '.') }}</td></tr>@endforeach
+    @if(!$ranked['ready'])<p>Orden provisorio</p>@endif
+    <table><thead><tr><th>Orden</th><th>Equipo</th><th>Puesto zona</th><th>PG</th><th>Puntos encuentro</th><th>Promedio</th></tr></thead><tbody>
+    @foreach($ranked['rows'] as $index => $row)<tr><td>{{ $ranked['ready'] ? $index + 1 : '—' }}</td><td>{{ $labels[$row['id']] ?? 'Equipo' }}</td><td>{{ $row['group_place'] }}</td><td>{{ $row['won'] }}</td><td>{{ $row['match_points'] }}</td><td>{{ is_infinite($row['average']) ? '∞' : number_format($row['average'], 4, ',', '.') }}</td></tr>@endforeach
     </tbody></table>
 </div></details></section>
 @endif
@@ -79,7 +77,7 @@
 @if(count($finalRows))
 <section class="tc-section"><h2>Clasificación final</h2><table><thead><tr><th>Puesto</th><th>Equipo</th></tr></thead><tbody>
 @foreach($finalRows as $row)<tr><td>{{ $row['final_place'] }}</td><td>{{ $labels[$row['id']] ?? 'Equipo' }}</td></tr>@endforeach
-</tbody></table><p class="team-muted">Los semifinalistas perdedores comparten el tercer puesto. No hay partido por el tercer puesto.</p></section>
+</tbody></table></section>
 @endif
 </div>
 @endif

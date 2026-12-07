@@ -312,7 +312,7 @@ class TeamCompetitionService
         }
         $manual = array_flip(array_map('intval', $state['seed_order'] ?? []));
         usort($rows, function ($a, $b) use ($manual, &$ready) {
-            foreach (['group_place' => 1, 'match_points' => -1, 'set_points' => -1, 'average' => -1] as $key => $direction) {
+            foreach (['group_place' => 1, 'won' => -1, 'match_points' => -1, 'average' => -1] as $key => $direction) {
                 if ($a[$key] != $b[$key]) {
                     return ($a[$key] <=> $b[$key]) * $direction;
                 }
