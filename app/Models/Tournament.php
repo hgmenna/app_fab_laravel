@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Tournament extends Model
@@ -150,6 +151,17 @@ class Tournament extends Model
     public function fiveQuillasCompetition(): HasOne
     {
         return $this->hasOne(FiveQuillasCompetition::class);
+    }
+
+    public function teamCompetitions(): HasManyThrough
+    {
+        return $this->hasManyThrough(TeamCompetition::class, TournamentModality::class);
+    }
+
+    public function publishedCompetition(): FiveQuillasCompetition|TeamCompetition|null
+    {
+        return $this->fiveQuillasCompetition?->is_public
+            ? $this->fiveQuillasCompetition : $this->teamCompetitions->first(fn ($competition) => $competition->is_public);
     }
 
     public function externalVenueState(): BelongsTo

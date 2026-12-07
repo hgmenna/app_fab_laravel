@@ -264,6 +264,22 @@ it('publishes selected team phases and schedules on the web and OBS with separat
     $this->getJson(route('team-competition.live',$competition->public_slug))->assertNotFound();
 });
 
+it('finds the published team competition for the public calendar and displays its saved results', function () {
+    [$modality, $competition, $match] = teamMarkerFixture();
+    $service = app(\App\Services\TeamCompetitionService::class);
+    $service->recordRubber($modality, $match['id'], 'single_1', [100, 73]);
+    $competition->fresh()->update(['is_public' => true]);
+    $tournament = \App\Models\Tournament::findOrFail($modality->tournament_id);
+    $tournament->setRelation('fiveQuillasCompetition', null);
+    expect($tournament->publishedCompetition()?->id)->toBe($competition->id);
+    $url = route('team-competition.public', $tournament->publishedCompetition()->public_slug);
+    $this->get($url)->assertOk()->assertSee('100')->assertSee('73')->assertSee('Finalizado');
+    $competition->fresh()->update(['is_public' => false]);
+    $tournament->unsetRelation('teamCompetitions');
+    expect($tournament->publishedCompetition())->toBeNull();
+    $this->get($url)->assertNotFound();
+});
+
 it('automatically synchronizes live and completed marker scores for public viewers without an operator import', function () {
     [$modality,$competition,$match] = teamMarkerFixture(); $mode='live'; $id=null;
     \Illuminate\Support\Facades\Http::fake(function ($request) use (&$mode,&$id) {

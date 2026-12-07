@@ -62,6 +62,7 @@ class UpcomingTournamentsController extends Controller
                 'tournamentModalities.modality:id,name,players_per_registration',
                 'contacts:id,tournament_id,name,phone,sort_order',
                 'fiveQuillasCompetition:id,tournament_id,public_slug,status,is_public',
+                'teamCompetitions:id,tournament_modality_id,public_slug,is_public',
                 'registrations:id,tournament_id,tournament_modality_id',
                 'registrations.participants:id,tournament_registration_id,player_id',
             ])
@@ -163,12 +164,13 @@ class UpcomingTournamentsController extends Controller
                 $publicationLogoUrl = $publicationLogoPath
                     ? Storage::disk('public_path')->url($publicationLogoPath)
                     : '';
-                $competition = $tournament->fiveQuillasCompetition;
+                $competition = $tournament->publishedCompetition();
+                $teamCompetition = $competition instanceof \App\Models\TeamCompetition;
                 $competitionJsonUrl = $competition?->is_public
-                    ? route('five-quillas-competition.public', ['slug' => $competition->public_slug])
+                    ? route($teamCompetition ? 'team-competition.live' : 'five-quillas-competition.public', ['slug' => $competition->public_slug])
                     : '';
                 $competitionPageUrl = $competition?->is_public
-                    ? route('five-quillas-competition.page', ['slug' => $competition->public_slug])
+                    ? route($teamCompetition ? 'team-competition.public' : 'five-quillas-competition.page', ['slug' => $competition->public_slug])
                     : '';
 
                 $start = $tournament->start_date;
@@ -235,7 +237,7 @@ class UpcomingTournamentsController extends Controller
                         ->implode(' | '),
                     'desarrollo_disponible' => (bool) $competition?->is_public,
                     'desarrollo_slug' => $competition?->public_slug ?? '',
-                    'desarrollo_estado' => $competition?->status ?? '',
+                    'desarrollo_estado' => $teamCompetition ? 'published' : ($competition?->status ?? ''),
                     'desarrollo_texto' => 'Ver resultados',
                     'desarrollo_mensaje' => 'Información no disponible en este momento',
                     'desarrollo_json_url' => $competitionJsonUrl,
