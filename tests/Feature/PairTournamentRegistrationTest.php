@@ -298,6 +298,10 @@ it('uses the same public tournament shell for individual and team results', func
         expect($teamBlock)->not->toBeEmpty()->and($teamBlock)->toBe($singleBlock);
     }
     expect($response->getContent())->not->toContain('max-width:1400px;margin:24px auto');
+    expect($response->getContent())->toContain('window.fabTeamCompetitionTabs')->toContain("setInterval(refresh, 2000)")
+        ->not->toMatch('/<script[^>]+src="[^\"]*fab-team-/');
+    $this->getJson(route('team-competition.live', $competition->public_slug))->assertOk();
+    expect($this->getJson(route('team-competition.live', $competition->public_slug))->json('html'))->not->toContain('<script');
 });
 
 it('automatically synchronizes live and completed marker scores for public viewers without an operator import', function () {

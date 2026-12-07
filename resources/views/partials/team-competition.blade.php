@@ -89,8 +89,3 @@
 </div>
 @endif
 </div>
-@if(!$editable)
-    @once
-        <script src="{{ asset('fab-team-competition.js') }}?v={{ filemtime(public_path('fab-team-competition.js')) }}" defer></script>
-    @endonce
-@endif

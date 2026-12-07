@@ -2,7 +2,7 @@
     const root = document.getElementById('team-public-root');
     if (!root) return;
     const status = document.getElementById('team-public-status');
-    let busy = false, stopped = false, selectedSlide = null, rotatedAt = Date.now();
+    let busy = false, stopped = false, selectedSlide = null, rotatedAt = Date.now(), lastHtml = null;
     let rotationSeconds = Number(root.dataset.rotationSeconds || 8);
     function showSlides(advance = false) {
         const slides = [...root.querySelectorAll('[data-team-slide]')];
@@ -26,12 +26,15 @@
             if (!response.ok) throw new Error('Sin conexión');
             const data = await response.json();
             if (typeof data.html !== 'string') throw new Error('Datos inválidos');
-            const open = [...root.querySelectorAll('details[open]')].map(item => item.getAttribute('wire:key')).filter(Boolean);
-            root.innerHTML = data.html;
-            root.querySelectorAll('details').forEach(item => {if(open.includes(item.getAttribute('wire:key'))) item.open = true;});
+            if (data.html !== lastHtml) {
+                const open = [...root.querySelectorAll('details[open]')].map(item => item.getAttribute('wire:key')).filter(Boolean);
+                root.innerHTML = data.html;
+                lastHtml = data.html;
+                root.querySelectorAll('details').forEach(item => {if(open.includes(item.getAttribute('wire:key'))) item.open = true;});
+                document.dispatchEvent(new Event('team-public-updated'));
+            }
             rotationSeconds = Number(data.rotationSeconds || 8);
             showSlides();
-            document.dispatchEvent(new Event('team-public-updated'));
             if(status) status.textContent = data.markerUnavailable ? 'Actualización del marcador demorada. Reintentando automáticamente…' : '';
         } catch (_) { if(status) status.textContent = 'Reconectando…'; }
         finally {clearTimeout(timeout);busy=false;}

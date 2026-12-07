@@ -14,5 +14,6 @@
 @endsection
 
 @section('scripts')
-    <script src="{{ asset('fab-team-public.js') }}?v={{ filemtime(public_path('fab-team-public.js')) }}" defer></script>
+    <script>{!! file_get_contents(public_path('fab-team-competition.js')) !!}</script>
+    <script>{!! file_get_contents(public_path('fab-team-public.js')) !!}</script>
 @endsection

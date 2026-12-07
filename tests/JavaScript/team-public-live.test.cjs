@@ -22,6 +22,9 @@ test('actualiza automáticamente y conserva la pantalla de OBS entre consultas',
     await view.refresh();assert.equal(view.root.innerHTML,'actualizado');
     assert.deepEqual(view.slides.map(slide=>slide.hidden),[true,false,true]);
     assert.ok(view.dispatched.includes('team-public-updated'));
+    const updates=view.dispatched.length;
+    await view.refresh();
+    assert.equal(view.dispatched.length,updates,'no reconstruye las pestañas si los datos no cambiaron');
     view.setStatus(500);await view.refresh();assert.equal(view.root.innerHTML,'actualizado');assert.equal(view.status.textContent,'Reconectando…');
 });
 test('respeta la visibilidad y retira una publicación deshabilitada',async()=>{
