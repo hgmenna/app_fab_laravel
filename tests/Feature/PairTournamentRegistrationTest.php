@@ -340,10 +340,30 @@ it('switches administrator zone and knockout tabs through Livewire and preserves
     $html = $component->html();
     preg_match('/<section[^>]*data-team-zone-panel="'.preg_quote($ids[1],'/').'"[^>]*>/', $html, $zonePanel);
     expect($zonePanel)->not->toBeEmpty()->and($zonePanel[0])->not->toContain(' hidden');
-    $component->call('selectTeamPhase', 'knockout')->assertOk()->assertSet('teamPhase','knockout')->assertSee('1.º Zona 1');
+    $component->call('selectTeamPhase', 'knockout')->assertOk()->assertSet('teamPhase','knockout')->assertSee('A definir')->assertDontSee('Esperando clasificación');
     preg_match('/<div[^>]*data-team-phase-panel="knockout"[^>]*>/', $component->html(), $finalPanel);
     expect($finalPanel)->not->toBeEmpty()->and($finalPanel[0])->not->toContain(' hidden');
     $component->call('refreshTeamMarkers')->assertOk()->assertSet('teamPhase','knockout')->assertSet('teamZone',$ids[1]);
+});
+
+it('shows every knockout rubber from the start with only A definir for unknown teams and players', function () {
+    [$modality, $teams] = teamCompetitionFixture(4);
+    $service = app(\App\Services\TeamCompetitionService::class);
+    $competition = $service->saveGroups($modality, $teams->chunk(2)->map(fn ($pair, $i) => ['name' => 'Zona '.chr(65 + $i), 'teams' => $pair->pluck('id')->all()])->values()->all());
+    foreach ($service->knockoutDisplay($competition->state) as $match) {
+        $html = view('partials.team-match', ['match' => $match, 'editable' => false, 'service' => $service, 'labels' => [], 'playerNames' => [], 'liveScores' => []])->render();
+        expect(substr_count($html, '<section class="tc-rubber '))->toBe(4);
+        foreach (['Individual A', 'Individual B', 'Parejas', 'Relevo', 'A definir'] as $text) expect($html)->toContain($text);
+        expect($html)->not->toContain('Esperando clasificación')->not->toContain('Ganador del cruce')->not->toContain('Partidas y acciones')->not->toContain('<details');
+    }
+    \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+    $component = \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])->assertOk();
+    $preview = $service->knockoutDisplay($competition->fresh()->state);
+    $html = $component->html();
+    foreach (\App\Services\TeamFivePinsRules::RUBBERS as $rubber) {
+        expect($html)->toContain('team-rubber-'.$preview[0]['id'].'-'.$rubber);
+    }
+    $component->call('mountAction', 'teamSchedule', ['match' => $preview[0]['id'], 'rubber' => 'double'])->assertOk()->assertSet('mountedActions.0.data.double_starts_at', null);
 });
 
 it('shows the final bracket before playing and fills it automatically after the last group rubber', function () {
@@ -492,7 +512,7 @@ it('renders team encounters and a visual knockout while retaining the detailed g
     saveTeamMatch($modality, $competition->state['knockout'][0], true);
     $competition->fresh()->update(['is_public' => true]);
     $this->get(route('team-competition.public', $competition->public_slug))->assertOk()->assertSee('tc-encounters')->assertSee('tc-bracket')
-        ->assertSee('Semifinales')->assertSee('Final')->assertSee('No se disputa · 3–0')->assertSee('Cuadro de resultados y clasificación de la zona')
+        ->assertSee('Semifinales')->assertSee('Final')->assertSee('No se disputa')->assertSee('Cuadro de resultados y clasificación de la zona')
         ->assertSee('vs. Equipo 1')->assertSee('Puntos encuentro:')->assertDontSee('wire:click')->assertDontSee('Enviar al marcador');
 });
 

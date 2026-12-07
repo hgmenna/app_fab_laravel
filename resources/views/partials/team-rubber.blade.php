@@ -12,7 +12,7 @@
     $canPlay = false;
     $playReason = null;
     try { $service->assertCanPlay($match, $rubber, $knockout); $canPlay = true; } catch (\Illuminate\Validation\ValidationException $exception) { $playReason = collect($exception->errors())->flatten()->first(); }
-    $rubberStatus = $notRequired ? 'No se disputa · 3–0' : ($rubberDone ? 'Finalizado' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'En juego' : (($rubberCalled || $pendingMarker) ? 'Llamado' : 'Pendiente')));
+    $rubberStatus = $notRequired ? 'No se disputa' : ($rubberDone ? 'Finalizado' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'En juego' : (($rubberCalled || $pendingMarker) ? 'Llamado' : ($hasTeams ? 'Pendiente' : 'A definir'))));
 @endphp
 <section class="tc-rubber {{ $rubberDone ? 'is-completed' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'is-live' : (($rubberCalled || $pendingMarker) ? 'is-called' : '')) }}" wire:key="team-rubber-{{ $match['id'] }}-{{ $rubber }}">
     <div class="tc-rubber-head"><div><span class="tc-rubber-name">{{ $rubberLabel }}</span> <span class="tc-rubber-target">a {{ $target }}</span></div><span class="tc-caption">{{ $rubberStatus }}</span></div>
@@ -20,11 +20,11 @@
         <div class="tc-players">
             @foreach([0,1] as $side)
                 @if($side === 1)<b class="tc-points"><span class="tc-score">{{ $displayPoints[0] ?? '—' }}</span><span>–</span><span class="tc-score">{{ $displayPoints[1] ?? '—' }}</span></b>@endif
-                <span>{{ collect($positions)->map(fn ($position) => $playerNames[$match['lineups'][$side][$position] ?? 0] ?? 'A definir')->implode($rubber === 'relay' ? ' → ' : ' / ') }}</span>
+                <span>{{ isset($match['lineups'][$side]) ? collect($positions)->map(fn ($position) => $playerNames[$match['lineups'][$side][$position] ?? 0] ?? 'A definir')->implode($rubber === 'relay' ? ' → ' : ' / ') : 'A definir' }}</span>
             @endforeach
         </div>
         <div class="tc-rubber-foot"><span class="tc-caption">{{ isset($rubberSchedule['starts_at']) ? \Carbon\Carbon::parse($rubberSchedule['starts_at'])->format('d/m H:i') : 'Sin horario' }} @if(isset($rubberSchedule['table']))· Mesa {{ $rubberSchedule['table'] }}@endif</span>
-            @if($editable && $hasTeams)
+            @if($editable)
                 <div class="tc-actions">
                     {{ ($this->teamScheduleAction)(['match' => $match['id'], 'rubber' => $rubber]) }}
                     @if(!$rubberDone && !$rubberCalled && !$pendingMarker)

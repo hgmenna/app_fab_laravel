@@ -13,5 +13,5 @@
     </div></div>
 </section>
 @else
-    <div class="tc-empty">{{ $editable ? 'Configurá las zonas para dibujar la grilla final.' : 'La grilla final todavía no está disponible.' }}</div>
+    <div class="tc-empty">A definir</div>
 @endif
