@@ -54,8 +54,12 @@ class TournamentMarkerService
         }
         if ($existing && $existing->club_code !== $code && \Illuminate\Support\Facades\Schema::hasTable('team_competitions')) {
             $competitions = \App\Models\TeamCompetition::whereHas('tournamentModality', fn ($query) => $query->where('tournament_id', $tournamentId))->get();
-            foreach ($competitions as $competition) foreach ([...$competition->state['matches'], ...$competition->state['knockout']] as $match) {
-                if (collect($match['markers'] ?? [])->contains(fn ($assignment) => in_array($assignment['status'], ['pending', 'sent'], true))) throw new RuntimeException('Hay partidas por equipos pendientes del club vinculado. Importalas o cancelalas antes de cambiar de club.');
+            foreach ($competitions as $competition) {
+                foreach ([...$competition->state['matches'], ...$competition->state['knockout']] as $match) {
+                    if (collect($match['markers'] ?? [])->contains(fn ($assignment) => in_array($assignment['status'], ['pending', 'sent'], true))) {
+                        throw new RuntimeException('Hay partidas por equipos pendientes del club vinculado. Importalas o cancelalas antes de cambiar de club.');
+                    }
+                }
             }
         }
         $externalId = $existing?->club_code === $code ? $existing->external_id : (string) Str::uuid();
@@ -120,6 +124,7 @@ class TournamentMarkerService
     {
         $failure = DB::transaction(function () use ($link, $match): ?RuntimeException {
             $current = FiveQuillasMatch::query()->lockForUpdate()->findOrFail($match->id);
+
             return $this->sendLocked($link, $current);
         });
         if ($failure) {
@@ -209,14 +214,27 @@ class TournamentMarkerService
         }
     }
 
+    public function readMatches(MarkerTournamentLink $link, array $ids): array
+    {
+        $matches = [];
+        foreach (array_chunk(array_values(array_unique($ids)), 30) as $chunk) {
+            $query = implode('&', array_map(fn ($id) => 'id='.rawurlencode($id), $chunk));
+            $data = $this->api->request('GET', '/matches?'.$query, token: $link->token);
+            if (! is_array($data['matches'] ?? null)) {
+                throw new RuntimeException('El marcador no devolvió las partidas.');
+            }
+            array_push($matches, ...$data['matches']);
+        }
+
+        return $matches;
+    }
+
     public function live(MarkerTournamentLink $link, iterable $assignments, bool $importResults = true): array
     {
         $scores = [];
         foreach (collect($assignments)->whereIn('status', ['pending', 'sent'])->chunk(30) as $chunk) {
-            $query = $chunk->map(fn (MarkerMatchAssignment $assignment) => 'id='.rawurlencode($assignment->external_id))->implode('&');
-            $data = $this->api->request('GET', '/matches?'.$query, token: $link->token);
             $assignmentsById = $chunk->keyBy('external_id');
-            foreach ($data['matches'] ?? [] as $score) {
+            foreach ($this->readMatches($link, $chunk->pluck('external_id')->all()) as $score) {
                 $assignment = $assignmentsById->get($score['id']);
                 if (! $assignment) {
                     continue;
@@ -277,6 +295,7 @@ class TournamentMarkerService
                     $assignment->refresh();
                     if ($assignment->status !== 'sent' && $assignment->status !== 'pending') {
                         Cache::forget(self::publicScoreKey($assignment->five_quillas_match_id));
+
                         continue;
                     }
                 }
@@ -308,6 +327,7 @@ class TournamentMarkerService
             $target = (int) $locked->points_per_set;
             if (! $this->matchesAssignment($locked, $match) || ! empty(data_get($match->set_scores, 'sets')) || $target !== (int) $match->phase->points_per_set || (int) $locked->sets_to_win !== intdiv((int) $match->phase->sets_to_play, 2) + 1) {
                 $locked->update(['status' => 'conflict']);
+
                 return;
             }
             $scores = array_map(fn (array $points): array => [

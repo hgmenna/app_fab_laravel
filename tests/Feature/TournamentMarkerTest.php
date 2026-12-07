@@ -11,14 +11,14 @@ use App\Models\Player;
 use App\Models\Tournament;
 use App\Services\FiveQuillasCompetitionService;
 use App\Services\MarkerApi;
-use Illuminate\Support\Facades\Cache;
 use App\Services\TournamentMarkerService;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
     config(['database.default' => 'marker_test', 'database.connections.marker_test' => [
@@ -56,6 +56,29 @@ beforeEach(function () {
 });
 
 afterEach(fn () => DB::purge('marker_test'));
+
+it('reads fresh marker points through a proxy that caches repeated match URLs', function () {
+    config(['app.key' => 'base64:'.base64_encode(str_repeat('a', 32)), 'marker.url' => 'https://marker.example', 'marker.pilot_key' => '', 'marker.pilot_tournament_id' => null]);
+    $points = [82, 58];
+    $cached = [];
+    Http::fake(function (Request $request) use (&$points, &$cached) {
+        $cached[$request->url()] ??= ['matches' => [['id' => 'match-a', 'points' => $points]]];
+
+        return Http::response($cached[$request->url()]);
+    });
+    $marker = app(TournamentMarkerService::class);
+    $link = (new MarkerTournamentLink)->forceFill(['token' => 'test-token']);
+    expect($marker->readMatches($link, ['match-a', 'match-b'])[0]['points'])->toBe([82, 58]);
+    $points = [82, 59];
+    expect($marker->readMatches($link, ['match-a', 'match-b'])[0]['points'])->toBe([82, 59]);
+    Http::assertSentCount(2);
+    Http::assertSent(function (Request $request) {
+        return str_contains($request->url(), '/matches?id=match-a&id=match-b&_live=')
+            && $request->hasHeader('Authorization', 'Bearer test-token')
+            && $request->hasHeader('Cache-Control', 'no-cache, no-store')
+            && $request->hasHeader('Pragma', 'no-cache');
+    });
+});
 
 it('habilita y detiene el piloto desde Artisan sin cambiar la configuración de entorno', function () {
     config(['app.key' => 'base64:'.base64_encode(str_repeat('a', 32)), 'marker.url' => null]);
@@ -276,7 +299,9 @@ it('elimina fases con cruces vacíos y protege las fases con partidos programado
 });
 
 it('guarda desde la acción móvil el resultado y rechaza un partido de otra competencia', function () {
-    foreach (['2026_10_17_180000_add_enabled_to_five_quillas_phases.php', '2026_10_17_232000_add_entry_phase_to_five_quillas_entries.php', '2026_10_18_120000_add_final_position_to_five_quillas_entries.php'] as $migration) { (require database_path('migrations/'.$migration))->up(); }
+    foreach (['2026_10_17_180000_add_enabled_to_five_quillas_phases.php', '2026_10_17_232000_add_entry_phase_to_five_quillas_entries.php', '2026_10_18_120000_add_final_position_to_five_quillas_entries.php'] as $migration) {
+        (require database_path('migrations/'.$migration))->up();
+    }
     config(['app.key' => 'base64:'.base64_encode(str_repeat('a', 32))]);
     $tournament = Tournament::query()->findOrFail(DB::table('tournaments')->insertGetId(['tournament_type_id' => null]));
     $competition = FiveQuillasCompetition::create(['tournament_id' => $tournament->id, 'public_slug' => 'resultado-movil']);
@@ -284,12 +309,18 @@ it('guarda desde la acción móvil el resultado y rechaza un partido de otra com
     $entries = collect(['A', 'B'])->map(function ($name) use ($competition) {
         $category = Category::create(['name' => 'Categoría '.$name, 'code' => $name]);
         $player = Player::create(['first_name' => 'Jugador', 'last_name' => $name, 'category_id' => $category->id]);
+
         return FiveQuillasEntry::create(['competition_id' => $competition->id, 'player_id' => $player->id, 'status' => 'eligible']);
     });
     $match = FiveQuillasMatch::create(['phase_id' => $phase->id, 'round_number' => 1, 'bracket_order' => 1, 'label' => 'Final', 'player_one_entry_id' => $entries[0]->id, 'player_two_entry_id' => $entries[1]->id]);
-    $mobile = new class extends \App\Livewire\MobileTournamentOrganization {
+    $mobile = new class extends \App\Livewire\MobileTournamentOrganization
+    {
         public ?FiveQuillasCompetition $fixture = null;
-        public function competition(): ?FiveQuillasCompetition { return $this->fixture; }
+
+        public function competition(): ?FiveQuillasCompetition
+        {
+            return $this->fixture;
+        }
     };
     $mobile->record = $tournament;
     $mobile->fixture = $competition;
@@ -300,10 +331,10 @@ it('guarda desde la acción móvil el resultado y rechaza un partido de otra com
         'player_one_set_2' => 60, 'player_two_set_2' => 45,
     ], ['matchId' => $match->id], $action);
     expect($match->fresh()->status)->toBe('completed')
-        ->and((int)$match->fresh()->winner_entry_id)->toBe($entries[0]->id)
+        ->and((int) $match->fresh()->winner_entry_id)->toBe($entries[0]->id)
         ->and($match->fresh()->set_scores['sets'][1])->toBe(['player_one_points' => 60, 'player_two_points' => 45]);
     $mobile->fixture = new FiveQuillasCompetition;
     $mobile->fixture->id = $competition->id + 1;
-    expect(fn() => ($action->getActionFunction())([], ['matchId' => $match->id], $action))
+    expect(fn () => ($action->getActionFunction())([], ['matchId' => $match->id], $action))
         ->toThrow(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
 });

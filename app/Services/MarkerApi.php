@@ -105,6 +105,11 @@ class MarkerApi
                 $client = $client->withToken($token);
             }
             $url = rtrim($baseUrl, '/').'/api/v1/fab'.$path;
+            if ($method === 'GET' && parse_url($path, PHP_URL_PATH) === '/matches') {
+                // Each score read must reach the marker, including through hosting proxies.
+                $client = $client->withHeaders(['Cache-Control' => 'no-cache, no-store', 'Pragma' => 'no-cache']);
+                $url .= (str_contains($path, '?') ? '&' : '?').'_live='.Str::uuid();
+            }
             $response = $method === 'GET' ? $client->get($url) : $client->post($url, $payload);
         } catch (ConnectionException) {
             throw new RuntimeException('El servidor de marcadores no respondió.');

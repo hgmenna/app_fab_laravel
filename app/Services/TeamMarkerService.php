@@ -158,31 +158,24 @@ class TeamMarkerService
         }
         $link = $this->link($modality);
         $count = 0;
-        foreach (array_chunk(array_keys($pending), 30) as $ids) {
-            $query = implode('&', array_map(fn ($id) => 'id='.rawurlencode($id), $ids));
-            $response = $this->api->request('GET', '/matches?'.$query, token: $link->token);
-            if (! is_array($response['matches'] ?? null)) {
-                $this->fail('El marcador no devolvió las partidas.');
+        foreach (app(TournamentMarkerService::class)->readMatches($link, array_keys($pending)) as $result) {
+            [$matchId, $rubber, $assignment] = $pending[$result['id'] ?? ''] ?? [null, null, null];
+            if (! $assignment || $assignment['link'] !== $link->external_id || ($result['table'] ?? null) !== $assignment['payload']['table']) {
+                continue;
             }
-            foreach ($response['matches'] as $result) {
-                [$matchId, $rubber, $assignment] = $pending[$result['id'] ?? ''] ?? [null, null, null];
-                if (! $assignment || $assignment['link'] !== $link->external_id || ($result['table'] ?? null) !== $assignment['payload']['table']) {
-                    continue;
-                }
-                if (in_array($result['status'] ?? '', ['ready', 'in_progress'], true) && is_array($result['points'] ?? null)
-                    && count($result['points']) === 2 && collect($result['points'])->every(fn ($point) => is_int($point))) {
-                    \Illuminate\Support\Facades\Cache::put('team-marker-live:'.$assignment['id'], ['status' => $result['status'], 'points' => $result['points']], 30);
-                }
-                if (($result['status'] ?? '') !== 'completed') {
-                    continue;
-                }
-                $points = $result['sets'][0] ?? null;
-                if (! is_array($points) || count($result['sets']) !== 1) {
-                    $this->fail('La partida debe tener un único resultado confirmado.');
-                }
-                $this->competition->saveResult($modality, $matchId, [], [], ['rubber' => $rubber, 'id' => $assignment['id'], 'points' => $points]);
-                $count++;
+            if (in_array($result['status'] ?? '', ['ready', 'in_progress'], true) && is_array($result['points'] ?? null)
+                && count($result['points']) === 2 && collect($result['points'])->every(fn ($point) => is_int($point))) {
+                \Illuminate\Support\Facades\Cache::put('team-marker-live:'.$assignment['id'], ['status' => $result['status'], 'points' => $result['points']], now()->addSeconds(4));
             }
+            if (($result['status'] ?? '') !== 'completed') {
+                continue;
+            }
+            $points = $result['sets'][0] ?? null;
+            if (! is_array($points) || count($result['sets']) !== 1) {
+                $this->fail('La partida debe tener un único resultado confirmado.');
+            }
+            $this->competition->saveResult($modality, $matchId, [], [], ['rubber' => $rubber, 'id' => $assignment['id'], 'points' => $points]);
+            $count++;
         }
 
         return $count;
