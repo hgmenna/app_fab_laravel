@@ -10,7 +10,7 @@
     $status = $completed ? 'Finalizado' : ($live ? 'En juego' : (($called || $sent) ? 'Llamado' : ($started ? 'En curso' : 'Pendiente')));
     $statusClass = $completed ? 'done' : ($live ? 'live' : (($called || $sent) ? 'called' : ''));
 @endphp
-<article class="tc-match {{ $completed ? 'is-completed' : ($live ? 'is-live' : (($called || $sent) ? 'is-called' : '')) }}" wire:key="team-encounter-{{ $match['id'] }}">
+<article class="tc-match {{ $completed ? 'is-completed' : '' }}" wire:key="team-encounter-{{ $match['id'] }}">
     <div class="tc-match-top">
         <div class="tc-match-meta"><span>Enfrentamiento {{ $encounterNumber ?? '' }}</span><span class="tc-pill {{ $statusClass }}">{{ ($match['preview'] ?? false) ? 'Esperando clasificación' : (($match['bye'] ?? false) ? 'Avance por libre' : $status) }}</span></div>
         <div class="tc-versus"><strong>{{ $labels[$match['teams'][0]] ?? ($match['seed_labels'][0] ?? (($match['bye'] ?? false) ? 'LIBRE' : 'A definir')) }}</strong><span class="tc-aggregate">{{ ($match['preview'] ?? false) ? '—' : ($match['result']['sets'][0] ?? 0) }} – {{ ($match['preview'] ?? false) ? '—' : ($match['result']['sets'][1] ?? 0) }}</span><strong>{{ $labels[$match['teams'][1]] ?? ($match['seed_labels'][1] ?? (($match['bye'] ?? false) ? 'LIBRE' : 'A definir')) }}</strong></div>

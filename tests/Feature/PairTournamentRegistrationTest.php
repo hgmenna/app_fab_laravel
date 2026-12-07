@@ -397,6 +397,33 @@ it('one call automatically sends a linked rubber and shows live points without c
     expect($markers::liveScores($competition->fresh()->state))->not->toHaveKey($id);
 });
 
+it('highlights only the called or live rubber rather than the entire encounter', function () {
+    [$modality, $competition, $match] = teamMarkerFixture();
+    $service = app(\App\Services\TeamCompetitionService::class);
+    $match = $competition->fresh()->state['matches'][0];
+    $match['calls']['single_1'] = ['status' => 'called'];
+    $data = ['match' => $match, 'editable' => false, 'labels' => [], 'playerNames' => [], 'liveScores' => [], 'service' => $service];
+    $html = view('partials.team-match', $data)->render();
+    expect($html)->toMatch('/<section class="tc-rubber is-called"[^>]*single_1/')->not->toMatch('/<article class="[^"]*is-called/')
+        ->and(substr_count($html, 'class="tc-rubber is-called"'))->toBe(1);
+    $data['match']['markers']['single_1'] = ['id' => 'live-one', 'status' => 'sent'];
+    $data['liveScores'] = ['live-one' => ['status' => 'in_progress', 'points' => [20, 10]]];
+    $html = view('partials.team-match', $data)->render();
+    expect($html)->toMatch('/<section class="tc-rubber is-live"[^>]*single_1/')->not->toMatch('/<article class="[^"]*is-live/')
+        ->and(substr_count($html, 'class="tc-rubber is-live"'))->toBe(1);
+});
+
+it('calls the relay on a free table different from doubles after doubles finishes', function () {
+    [$modality, $competition, $match] = teamMarkerFixture();
+    $service = app(\App\Services\TeamCompetitionService::class);
+    expect(fn () => $service->callRubber($modality, $match['id'], 'relay', 3, '2027-04-17 12:00:00', null, [3]))->toThrow(ValidationException::class);
+    $service->recordRubber($modality, $match['id'], 'double', [100, 70]);
+    $service->callRubber($modality, $match['id'], 'relay', 3, '2027-04-17 12:00:00', null, [3]);
+    $current = $competition->fresh()->state['matches'][0];
+    expect($current['schedule']['double']['table'])->toBe(2)->and($current['schedule']['relay']['table'])->toBe(3)
+        ->and($current['calls']['relay']['status'])->toBe('called');
+});
+
 it('renders team encounters and a visual knockout while retaining the detailed group results', function () {
     [$modality, $teams, $slot] = teamCompetitionFixture(4); $service = app(\App\Services\TeamCompetitionService::class);
     $groups = $teams->chunk(2)->map(fn ($pair, $index) => ['name' => 'Zona '.($index+1), 'teams' => $pair->pluck('id')->all()])->values()->all();
@@ -557,7 +584,7 @@ it('qualifies two per group, seeds their knockout and produces the final team cl
     expect(fn () => $service->resetKnockout($modality))->toThrow(ValidationException::class);
 });
 
-it('stores individual tables and times and enforces relay table and booking conflicts', function () {
+it('stores individual tables and times allowing relay on a different table while preventing booking conflicts', function () {
     [$modality, $teams, $slot] = teamCompetitionFixture(3); $service = app(\App\Services\TeamCompetitionService::class);
     $competition = $service->saveGroups($modality, [['name' => 'A', 'teams' => $teams->pluck('id')->all()]]);
     $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
@@ -570,8 +597,8 @@ it('stores individual tables and times and enforces relay table and booking conf
     expect($competition->fresh()->state['matches'][0]['schedule']['single_2']['table'])->toBe(2);
     expect(fn () => $service->saveSchedule($modality, $matches[1]['id'], ['single_1' => $schedule['single_1']]))->toThrow(ValidationException::class);
     $schedule['relay']['table'] = 4;
-    expect(fn () => $service->saveSchedule($modality, $matches[0]['id'], $schedule))->toThrow(ValidationException::class);
-    expect($competition->fresh()->state['matches'][0]['schedule']['relay']['table'])->toBe(3);
+    $service->saveSchedule($modality, $matches[0]['id'], $schedule);
+    expect($competition->fresh()->state['matches'][0]['schedule']['relay']['table'])->toBe(4);
 });
 
 it('saves a formation before results without assuming the formation of the next encounter', function () {

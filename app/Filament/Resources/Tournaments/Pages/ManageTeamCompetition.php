@@ -264,7 +264,7 @@ class ManageTeamCompetition extends Page
                 }
 
                 return [Grid::make(2)->schema($fields)];
-            })->modalDescription('D1 y D2 disputan los individuales; D3+D4 el dobles. En relevo se indican cuatro jugadores en orden. Zonas: todos los partidos; eliminación: omitir relevo únicamente con 3–0. Relevo en la misma mesa del dobles.')
+            })->modalDescription('D1 y D2 disputan los individuales; D3+D4 el dobles. En relevo se indican cuatro jugadores en orden y se utiliza una única mesa disponible. Zonas: todos los partidos; eliminación: omitir relevo únicamente con 3–0.')
             ->action(function (array $data, array $arguments, Action $action): void {
                 $scores = $this->match($arguments['match'])['result']['scores'] ?? [];
                 $lineups = [];

@@ -42,7 +42,7 @@ class TeamFivePinsRules
                 $this->fail('En eliminación se juega Individual 1, Individual 2, Dobles y luego Relevo.');
             }
             if (! $knockout && $index === 3 && ! isset($completed['double'])) {
-                $this->fail('El relevo se juega después del dobles y en su misma mesa.');
+                $this->fail('El relevo se juega después del dobles.');
             }
             $pair = array_map('intval', $pair);
             $target = $index === 3 ? ($knockout ? 200 : 160) : ($knockout ? 120 : 100);

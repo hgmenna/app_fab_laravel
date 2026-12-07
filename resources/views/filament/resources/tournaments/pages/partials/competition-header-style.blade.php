@@ -22,8 +22,8 @@
     .fq-organization-page .tc-phase-tabs button{min-width:10rem; border:1px solid rgba(59,130,246,.35); border-radius:.7rem; padding:.7rem .9rem; text-align:left}
     .fq-organization-page .tc-zone-tabs button{border:1px solid rgba(127,127,127,.3);border-radius:999px;padding:.45rem .75rem;font-size:.78rem;font-weight:800;white-space:nowrap}
     .fq-organization-page .tc-tabs button[aria-selected=true]{color:#fff;background:#173d7c;border-color:#173d7c}
-    .fq-organization-page .tc-match.is-called{border-color:#e4a900;background:#fff5c7}
-    .fq-organization-page .tc-match.is-live{border-color:#07844d;background:#dff7ea}
+    .fq-organization-page .tc-rubber.is-called{border-left:4px solid #e4a900;background:#fff5c7}
+    .fq-organization-page .tc-rubber.is-live{border-left:4px solid #07844d;background:#dff7ea}
     .fq-organization-page .tc-pill.called{background:#e4a900;color:#17253a}.fq-organization-page .tc-pill.live{background:#07844d;color:#fff}
-    .dark .fq-organization-page .tc-match.is-called{background:#3b3215;color:#fff4c2}.dark .fq-organization-page .tc-match.is-live{background:#11392a;color:#e5fff2}
+    .dark .fq-organization-page .tc-rubber.is-called{background:#3b3215;color:#fff4c2}.dark .fq-organization-page .tc-rubber.is-live{background:#11392a;color:#e5fff2}
 </style>

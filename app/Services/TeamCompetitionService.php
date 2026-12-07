@@ -228,9 +228,6 @@ class TeamCompetitionService
                 $clean[$key] = ['table' => blank($table) ? null : (int) $table, 'starts_at' => $date->format('Y-m-d H:i:s')];
             }
             if (isset($clean['double'], $clean['relay'])) {
-                if (isset($clean['double']['table'], $clean['relay']['table']) && $clean['double']['table'] !== $clean['relay']['table']) {
-                    $this->fail('El relevo debe jugarse en la misma mesa que parejas.');
-                }
                 if ($clean['relay']['starts_at'] <= $clean['double']['starts_at']) {
                     $this->fail('El relevo debe programarse después del partido de parejas.');
                 }

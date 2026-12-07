@@ -16,7 +16,7 @@ Un equipo ocupa un lugar, no cuatro, en la zona y en el cupo del horario. Reempl
 
 Antes de jugar cada enfrentamiento se debe indicar nuevamente la formación de ambos equipos: Individual A, Individual B, los dos integrantes de Parejas y los cuatro relevistas en orden. Los cuatro primeros puestos deben corresponder a jugadores distintos. Los relevistas también deben ser cuatro distintos, elegidos entre titulares y suplentes. No se copia automáticamente la formación de otro enfrentamiento.
 
-Cada partida tiene su propia mesa, fecha y hora. El relevo se programa después de parejas y en su misma mesa. En eliminación se exige el orden A, B, parejas y relevo. Desde cuartos de final, las partidas equivalentes de cada ronda comparten hora de inicio. No se permiten dos partidas con el mismo inicio en una misma mesa; el organizador debe prever su duración al distribuir los horarios.
+Cada partida tiene su propia mesa, fecha y hora. El relevo se programa después de parejas y puede jugarse en cualquier mesa disponible: los cuatro jugadores participan en una única mesa, que no tiene que coincidir con la de parejas. En eliminación se exige el orden A, B, parejas y relevo. Desde cuartos de final, las partidas equivalentes de cada ronda comparten hora de inicio. No se permiten dos partidas con el mismo inicio en una misma mesa; el organizador debe prever su duración al distribuir los horarios.
 
 ## Puntuación, zonas y eliminación
 
