@@ -60,6 +60,7 @@
     }
     document.addEventListener('livewire:init', () => { hookLivewire(); initialize(); });
     document.addEventListener('livewire:navigated', initialize);
+    document.addEventListener('team-public-updated', initialize);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize);
     else initialize();
     hookLivewire();

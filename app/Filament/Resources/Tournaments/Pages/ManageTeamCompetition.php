@@ -8,6 +8,7 @@ use App\Models\TeamCompetition;
 use App\Models\TournamentModality;
 use App\Models\User;
 use App\Services\MarkerApi;
+use App\Services\TeamCompetitionPublication;
 use App\Services\TeamCompetitionService;
 use App\Services\TeamFivePinsRules;
 use App\Services\TeamMarkerService;
@@ -18,9 +19,11 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
@@ -49,6 +52,9 @@ class ManageTeamCompetition extends Page
 
     #[Url(as: 'zona')]
     public ?string $teamZone = null;
+
+    #[Locked]
+    public ?string $markerError = null;
 
     public function selectTeamPhase(string $phase): void
     {
@@ -121,8 +127,6 @@ class ManageTeamCompetition extends Page
     {
         $actions = [
             $this->connectTeamMarkersAction(),
-            Action::make('refreshTeamMarkers')->label('Importar resultados del marcador')
-                ->action(fn (Action $action) => $this->perform(fn () => app(TeamMarkerService::class)->refresh($this->modality()), $action)),
             Action::make('teamModality')->label('Elegir modalidad')->schema([
                 Select::make('id')->label('Modalidad de equipos')->required()->options(fn () => $this->record->tournamentModalities()
                     ->whereHas('modality', fn ($query) => $query->where('players_per_registration', 4))->with('modality')->get()->mapWithKeys(fn ($item) => [$item->id => $item->modality->name])),
@@ -157,22 +161,21 @@ class ManageTeamCompetition extends Page
             Action::make('resetTeamKnockout')->label('Retirar eliminación sin disputar')->color('danger')->requiresConfirmation()
                 ->visible(fn (): bool => ! empty($this->state()['knockout']))
                 ->action(fn (Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->resetKnockout($this->modality()), $action)),
-            Action::make('publishTeamCompetition')->label('Publicar / ocultar competencia')->requiresConfirmation()
-                ->action(fn (Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->change($this->modality(), function (&$state, $competition) {
-                    $competition->is_public = ! $competition->is_public;
-                }), $action)),
+            $this->configureTeamPublicAction(),
         ];
 
         return [
-            ActionGroup::make([$actions[3], $actions[4]])->label('Zonas')->button()->icon('heroicon-o-squares-2x2'),
-            ActionGroup::make([$actions[7], $actions[8], $actions[5], $actions[6]])->label('Eliminación y desempates')->button(),
-            ActionGroup::make([$this->teamTablesAction(), $actions[0], $actions[1], $actions[9], $actions[2]])->label('Opciones')->button()->color('gray'),
+            $actions[8],
+            ActionGroup::make([$actions[2], $actions[3]])->label('Zonas')->button()->icon('heroicon-o-squares-2x2'),
+            ActionGroup::make([$actions[6], $actions[7], $actions[4], $actions[5]])->label('Eliminación y desempates')->button(),
+            ActionGroup::make([$this->teamTablesAction(), $actions[0], $actions[1]])->label('Opciones')->button()->color('gray'),
         ];
     }
 
     private function match(string $id): array
     {
         $state = $this->state();
+
         return collect([...$state['matches'], ...app(TeamCompetitionService::class)->knockoutDisplay($state)])->firstWhere('id', $id) ?? abort(404);
     }
 
@@ -320,6 +323,43 @@ class ManageTeamCompetition extends Page
             ])->action(fn (array $data, Action $action) => $this->perform(fn () => app(TournamentMarkerService::class)->connect((int) $this->record->id, $data), $action));
     }
 
+    public function configureTeamPublicAction(): Action
+    {
+        $phaseOptions = ['zones' => 'Fase de zonas', 'knockout' => 'Eliminación / Grilla final'];
+        $slots = fn () => app(TeamCompetitionPublication::class)->slotOptions($this->state(), $this->modality()->slots()->pluck('name', 'id')->all());
+        $link = function (string $route): \Illuminate\Support\HtmlString {
+            $competition = TeamCompetition::where('tournament_modality_id', $this->modalityId)->first();
+            if (! $competition) {
+                return new \Illuminate\Support\HtmlString('Guardá la configuración para generar el enlace.');
+            }
+            $url = e(route($route, $competition->public_slug));
+
+            return new \Illuminate\Support\HtmlString('<div style="display:flex;gap:.5rem;flex-wrap:wrap"><code style="overflow-wrap:anywhere">'.$url.'</code><button type="button" data-copy-url="'.$url.'" onclick="navigator.clipboard.writeText(this.dataset.copyUrl)">Copiar</button><a href="'.$url.'" target="_blank" rel="noopener">Abrir</a></div>');
+        };
+
+        return Action::make('configureTeamPublic')->label('Configurar vista pública')->icon('heroicon-o-eye')->color('success')->modalWidth('3xl')
+            ->modalDescription('Elegí de forma independiente qué se publica en la web y qué contenido rota en la transmisión.')
+            ->fillForm(function (): array {
+                $competition = TeamCompetition::where('tournament_modality_id', $this->modalityId)->first();
+
+                return app(TeamCompetitionPublication::class)->defaults($this->state(), (bool) $competition?->is_public);
+            })->schema([
+                Toggle::make('web_enabled')->label('Publicar resultados en la web')->live(),
+                CheckboxList::make('web_phase_ids')->label('Fases visibles en la web')->options($phaseOptions)->visible(fn (Get $get) => (bool) $get('web_enabled')),
+                CheckboxList::make('web_zone_slot_keys')->label('Horarios de zonas visibles en la web')->options($slots)->visible(fn (Get $get) => (bool) $get('web_enabled')),
+                Toggle::make('show_final_standings')->label('Mostrar posiciones finales en la web')->visible(fn (Get $get) => (bool) $get('web_enabled')),
+                Placeholder::make('web_url')->label('Enlace para la web')->content(fn () => $link('team-competition.public'))->visible(fn (Get $get) => (bool) $get('web_enabled')),
+                Toggle::make('enabled')->label('Habilitar presentación para transmisión en vivo')->helperText('Fuente de navegador de OBS: 1920 × 1080.')->live(),
+                Toggle::make('all_phases')->label('Rotar todas las fases publicadas')->live()->visible(fn (Get $get) => (bool) $get('enabled')),
+                CheckboxList::make('phase_ids')->label('Fases incluidas en la transmisión')->options($phaseOptions)->visible(fn (Get $get) => $get('enabled') && ! $get('all_phases')),
+                Select::make('final_sections')->label('Mostrar en etapa final (OBS)')->options(['both' => 'Enfrentamientos y grilla final', 'pairings' => 'Sólo enfrentamientos', 'grid' => 'Sólo grilla final'])->required()->visible(fn (Get $get) => (bool) $get('enabled')),
+                Toggle::make('all_zone_slots')->label('Rotar todos los horarios de zonas publicados')->live()->visible(fn (Get $get) => (bool) $get('enabled')),
+                CheckboxList::make('zone_slot_keys')->label('Horarios incluidos en la transmisión')->options($slots)->visible(fn (Get $get) => $get('enabled') && ! $get('all_zone_slots')),
+                TextInput::make('rotation_seconds')->label('Duración de cada pantalla')->suffix('segundos')->numeric()->integer()->minValue(4)->maxValue(60)->required()->visible(fn (Get $get) => (bool) $get('enabled')),
+                Placeholder::make('broadcast_url')->label('URL para la fuente de navegador de OBS')->content(fn () => $link('team-competition.broadcast'))->visible(fn (Get $get) => (bool) $get('enabled')),
+            ])->action(fn (array $data, Action $action) => $this->perform(fn () => app(TeamCompetitionPublication::class)->save($this->modality(), $data), $action));
+    }
+
     public function retryTeamCallAction(): Action
     {
         return Action::make('retryTeamCall')->label('Reintentar llamado')->icon('heroicon-o-arrow-path')->size('xs')->color('info')
@@ -355,6 +395,7 @@ class ManageTeamCompetition extends Page
                 $match = $this->match($arguments['match']);
                 $schedule = $match['schedule'][$arguments['rubber']] ?? [];
                 $peerTime = isset($match['round']) ? collect($this->state()['knockout'])->where('round', $match['round'])->map(fn ($peer) => $peer['schedule'][$arguments['rubber']]['starts_at'] ?? null)->filter()->first() : null;
+
                 return ['table' => $schedule['table'] ?? null, 'starts_at' => $schedule['starts_at'] ?? $peerTime ?? now()->startOfMinute()->format('Y-m-d H:i:s'), 'revision' => TeamCompetitionService::revision($match)];
             })->schema(function (array $arguments): array {
                 if (blank($arguments['match'] ?? null) || blank($arguments['rubber'] ?? null)) {
@@ -414,7 +455,9 @@ class ManageTeamCompetition extends Page
         $this->authorizeCompetition();
         try {
             app(TeamMarkerService::class)->refresh($this->modality());
-        } catch (\RuntimeException|ValidationException $exception) { /* El botón de importación permite consultar el error sin repetir avisos en cada refresco. */
+            $this->markerError = null;
+        } catch (\RuntimeException|ValidationException $exception) {
+            $this->markerError = $exception instanceof ValidationException ? collect($exception->errors())->flatten()->first() : $exception->getMessage();
         }
     }
 
@@ -437,6 +480,7 @@ class ManageTeamCompetition extends Page
         $playerIds = collect([...$state['matches'], ...$state['knockout']])->flatMap(fn ($match) => collect($match['lineups'] ?? [])->flatten())->unique();
 
         $activeZone = collect($state['groups'])->contains('id', $this->teamZone) ? $this->teamZone : ($state['groups'][0]['id'] ?? null);
+
         return ['state' => $state, 'labels' => $this->labels(), 'service' => $service, 'ranked' => $service->rankedTeams($state), 'liveScores' => TeamMarkerService::liveScores($state),
             'activePhase' => in_array($this->teamPhase, ['zones', 'knockout'], true) ? $this->teamPhase : 'zones', 'activeZone' => $activeZone,
             'playerNames' => Player::whereKey($playerIds)->get()->mapWithKeys(fn ($player) => [$player->id => $player->full_name])->all(),

@@ -67,7 +67,7 @@ class TeamCompetitionService
                 }
                 $groups[] = ['id' => (string) Str::uuid(), 'name' => trim($row['name'] ?? '') ?: 'Zona '.($i + 1), 'teams' => $ids, 'slot_id' => null, 'confirmed' => false, 'penalties' => []];
             }
-            $state = ['groups' => $groups, 'matches' => [], 'knockout' => [], 'seed_order' => [], 'table_count' => $state['table_count'] ?? null];
+            $state = ['groups' => $groups, 'matches' => [], 'knockout' => [], 'seed_order' => [], 'table_count' => $state['table_count'] ?? null, 'publication' => $state['publication'] ?? null];
         });
     }
 

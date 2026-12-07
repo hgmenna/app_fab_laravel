@@ -1,5 +1,6 @@
 @php
     $knockout = isset($match['round']);
+    $compactKnockout = $knockout && !($broadcastMatch ?? false);
     $hasTeams = count(array_filter($match['teams'])) === 2;
     $completed = $match['result']['complete'] ?? false;
     $called = collect($match['calls'] ?? [])->contains(fn ($call, $key) => ($call['status'] ?? '') === 'called' && !isset($match['result']['scores'][$key][0]));
@@ -22,12 +23,12 @@
         @endforeach
     @endif
     @if(!($match['bye'] ?? false) && !($match['preview'] ?? false))
-        @if($knockout)<details class="tc-ko-details" wire:ignore.self wire:key="team-knockout-details-{{ $match['id'] }}"><summary>Partidas y acciones</summary>@endif
+        @if($compactKnockout)<details class="tc-ko-details" wire:ignore.self wire:key="team-knockout-details-{{ $match['id'] }}"><summary>Partidas y acciones</summary>@endif
         @if($editable && $hasTeams)<div class="tc-match-tools">{{ ($this->teamResultAction)(['match' => $match['id']]) }} {{ ($this->teamScheduleAction)(['match' => $match['id']]) }}</div>@endif
         @if(!isset($match['lineups']))<div class="tc-match-tools"><span class="tc-caption">{{ $hasTeams ? 'Definir la formación de ambos equipos.' : 'Esperando los equipos de la ronda anterior.' }}</span></div>@endif
         @foreach(['single_1' => ['Individual A', [0]], 'single_2' => ['Individual B', [1]], 'double' => ['Parejas', [2,3]], 'relay' => ['Relevo', [4,5,6,7]]] as $rubber => [$rubberLabel, $positions])
             @include('partials.team-rubber', ['rubber' => $rubber, 'rubberLabel' => $rubberLabel, 'positions' => $positions])
         @endforeach
-        @if($knockout)</details>@endif
+        @if($compactKnockout)</details>@endif
     @endif
 </article>

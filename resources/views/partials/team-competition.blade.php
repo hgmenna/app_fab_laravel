@@ -1,12 +1,18 @@
 @include('partials.team-competition-styles')
 @php($tabScope = 'team-competition-'.($competition?->id ?? 'setup'))
 @php($activePhase = $activePhase ?? 'zones')
+@php($visiblePhases = $visiblePhases ?? ['zones','knockout'])
 @php($activeZone = $activeZone ?? ($state['groups'][0]['id'] ?? null))
 <div class="tc-root" data-team-competition-tabs="{{ $tabScope }}" data-team-navigation="{{ $editable ? 'server' : 'public' }}">
 <nav class="tc-tabs tc-phase-tabs" role="tablist" aria-label="Fases del torneo">
+@if(in_array('zones', $visiblePhases, true))
     <button type="button" role="tab" id="{{ $tabScope }}-tab-zones" aria-controls="{{ $tabScope }}-zones" aria-selected="{{ $activePhase === 'zones' ? 'true' : 'false' }}" data-team-phase="zones" @if($editable) wire:click="selectTeamPhase('zones')" @else wire:ignore.self @endif>Fase de zonas</button>
+@endif
+@if(in_array('knockout', $visiblePhases, true))
     <button type="button" role="tab" id="{{ $tabScope }}-tab-knockout" aria-controls="{{ $tabScope }}-knockout" aria-selected="{{ $activePhase === 'knockout' ? 'true' : 'false' }}" data-team-phase="knockout" @if($editable) wire:click="selectTeamPhase('knockout')" @else wire:ignore.self @endif>Eliminación · Grilla final</button>
+@endif
 </nav>
+@if(in_array('zones', $visiblePhases, true))
 <div role="tabpanel" id="{{ $tabScope }}-zones" aria-labelledby="{{ $tabScope }}-tab-zones" data-team-phase-panel="zones" @if(!$editable) wire:ignore.self @endif @if($activePhase !== 'zones') hidden @endif>
 @if(count($state['groups']))
 <nav class="tc-tabs tc-zone-tabs" role="tablist" aria-label="Zonas de la fase">
@@ -47,7 +53,7 @@
         </div></details>
     </section>
 @empty
-    <div class="tc-empty">Todavía no hay zonas. Configurá las zonas y sus equipos aprobados.</div>
+    <div class="tc-empty">{{ $editable ? 'Todavía no hay zonas. Configurá las zonas y sus equipos aprobados.' : 'No hay zonas publicadas en esta fase.' }}</div>
 @endforelse
 @if(count($ranked['rows']))
 <section class="tc-section"><details wire:ignore.self wire:key="team-general-ranking"><summary>Orden general después de zonas</summary><div class="tc-scroll">
@@ -59,33 +65,18 @@
 </div></details></section>
 @endif
 </div>
-<div role="tabpanel" id="{{ $tabScope }}-knockout" aria-labelledby="{{ $tabScope }}-tab-knockout" data-team-phase-panel="knockout" @if(!$editable) wire:ignore.self @endif @if($activePhase !== 'knockout') hidden @endif>
-@php($knockoutMatches = $service->knockoutDisplay($state))
-@if(count($knockoutMatches))
-<section class="tc-section"><h2>Eliminación directa</h2>
-    @if(!count($state['knockout']))<p class="team-muted">La grilla se completará con los clasificados al finalizar las zonas y resolver los desempates. @if($state['knockout_auto_paused'] ?? false)El armado está en revisión; se puede completar desde Eliminación y desempates.@endif</p>@endif
-    <p class="team-muted">Individuales y dobles a 120; relevo a 200 (50 por jugador). Con 3–0 no se juega el relevo. En otro caso es obligatorio. Orden: Individual 1, Individual 2, Dobles y Relevo; desde cuartos, coordinar la misma etapa de todos los cruces en simultáneo.</p>
-    @php($rounds = collect($knockoutMatches)->groupBy('round')->sortKeys())
-    <div class="tc-scroll"><div class="tc-bracket" style="grid-template-columns:repeat({{ $rounds->count() }},21rem)">
-        @foreach($rounds as $round => $roundMatches)
-            <section class="tc-round"><h3>{{ match($roundMatches->count()) { 1 => 'Final', 2 => 'Semifinales', 4 => 'Cuartos de final', 8 => 'Octavos de final', default => 'Ronda '.($round + 1) } }}</h3><div class="tc-round-games">
-                @foreach($roundMatches->values() as $roundIndex => $match)
-                    <div class="tc-ko-shell">@include('partials.team-match', ['match' => $match, 'editable' => $editable, 'encounterNumber' => $roundIndex + 1])</div>
-                @endforeach
-            </div></section>
-        @endforeach
-    </div></div>
-</section>
-@else
-    <div class="tc-empty">Configurá las zonas para dibujar la grilla final según la cantidad de clasificados.</div>
 @endif
-@php($finalRows = $service->finalRanking($state))
+@if(in_array('knockout', $visiblePhases, true))
+<div role="tabpanel" id="{{ $tabScope }}-knockout" aria-labelledby="{{ $tabScope }}-tab-knockout" data-team-phase-panel="knockout" @if(!$editable) wire:ignore.self @endif @if($activePhase !== 'knockout') hidden @endif>
+@include('partials.team-knockout')
+@php($finalRows = ($showFinalStandings ?? true) ? $service->finalRanking($sourceState ?? $state) : [])
 @if(count($finalRows))
 <section class="tc-section"><h2>Clasificación final</h2><table><thead><tr><th>Puesto</th><th>Equipo</th></tr></thead><tbody>
 @foreach($finalRows as $row)<tr><td>{{ $row['final_place'] }}</td><td>{{ $labels[$row['id']] ?? 'Equipo' }}</td></tr>@endforeach
 </tbody></table><p class="team-muted">Los semifinalistas perdedores comparten el tercer puesto. No hay partido por el tercer puesto.</p></section>
 @endif
 </div>
+@endif
 </div>
 @if(!$editable)
     @once

@@ -136,6 +136,11 @@ class TeamMarkerService
 
     public function refresh(TournamentModality $modality): int
     {
+        return (int) \Illuminate\Support\Facades\Cache::lock('team-marker-sync:'.$modality->id, 60)->get(fn () => $this->refreshUnlocked($modality));
+    }
+
+    private function refreshUnlocked(TournamentModality $modality): int
+    {
         $state = TeamCompetition::where('tournament_modality_id', $modality->id)->first()?->state;
         if (! $state) {
             return 0;

@@ -209,12 +209,58 @@ it('renders the administrator team match actions rather than only the public sco
     [$modality, $competition, $match] = teamMarkerFixture();
     \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['tables' => [['number' => 1, 'linked' => true, 'available' => true]]])]);
     \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
-    $component = \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])->assertOk()->assertSee('Llamar')->assertSee('Cargar resultado')->assertSee('Formación');
+    $component = \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])->assertOk()->assertSee('Llamar')->assertSee('Cargar resultado')->assertSee('Formación')
+        ->assertSee('Configurar vista pública')->assertDontSee('Importar resultados del marcador');
     $component->call('mountAction', 'teamResult', ['match' => $match['id']])->assertOk()->assertSet('mountedActions.0.data.line_0_0', 1);
     $component->call('unmountAction')->call('mountAction', 'recordTeamRubber', ['match' => $match['id'], 'rubber' => 'single_1'])->assertOk()->assertSet('mountedActions.0.data.one', null);
     $component->call('unmountAction')->call('mountAction', 'callTeamRubber', ['match' => $match['id'], 'rubber' => 'single_1'])->assertOk()->assertSet('mountedActions.0.data.table', 1);
     $planned = app(\App\Services\TeamCompetitionService::class)->knockoutDisplay($competition->fresh()->state)[0];
     $component->call('unmountAction')->call('mountAction', 'teamSchedule', ['match' => $planned['id']])->assertOk()->assertSet('mountedActions.0.data.single_1_table', null);
+    $component->call('unmountAction')->call('mountAction', 'configureTeamPublic')->assertOk()->assertSet('mountedActions.0.data.web_enabled', false);
+    $instance = $component->instance();
+    $fields = collect($instance->getSchema($instance->getMountedActionSchemaName())->getComponents(withHidden:true))->map(fn ($field) => $field->getName())->all();
+    expect($fields)->toContain('web_enabled','enabled','web_phase_ids','web_zone_slot_keys','rotation_seconds');
+});
+
+it('publishes selected team phases and schedules on the web and OBS with separate controls', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(4); $service = app(\App\Services\TeamCompetitionService::class);
+    $second = TournamentSlot::create(['tournament_modality_id'=>$modality->id,'name'=>'Segundo horario','starts_at'=>'2027-04-18 10:00:00','max_players'=>4,'is_active'=>true]);
+    $competition = $service->saveGroups($modality, [['name'=>'Zona 1','teams'=>$teams->take(2)->pluck('id')->all()],['name'=>'Zona 2','teams'=>$teams->skip(2)->pluck('id')->all()]]);
+    $service->confirmGroups($modality, [$competition->state['groups'][0]['id']], $slot->id);
+    $service->confirmGroups($modality, [$competition->state['groups'][1]['id']], $second->id);
+    $publisher = app(\App\Services\TeamCompetitionPublication::class);
+    $settings = ['web_enabled'=>true,'web_phase_ids'=>['zones'],'web_zone_slot_keys'=>['slot_'.$slot->id], 'show_final_standings'=>false,
+        'enabled'=>true,'all_phases'=>true,'all_zone_slots'=>true,'final_sections'=>'grid','rotation_seconds'=>6];
+    $publisher->save($modality,$settings);
+    $this->get(route('team-competition.public',$competition->public_slug))->assertOk()->assertSee('Zona 1')->assertSee('Equipo 1')->assertDontSee('Zona 2')->assertDontSee('Equipo 3')->assertDontSee('data-team-phase="knockout"',false);
+    $this->get(route('team-competition.broadcast',$competition->public_slug))->assertOk()->assertSee('team-public-root')->assertSee('Equipo 1')->assertDontSee('Equipo 3');
+    $this->getJson(route('team-competition.broadcast-live',$competition->public_slug))->assertOk()->assertJsonPath('rotationSeconds',6);
+    expect(fn () => $publisher->save($modality,[...$settings,'all_phases'=>false,'phase_ids'=>['knockout']]))->toThrow(ValidationException::class);
+    expect(fn () => $publisher->save($modality,[...$settings,'all_zone_slots'=>false,'zone_slot_keys'=>['slot_'.$second->id]]))->toThrow(ValidationException::class);
+    expect(fn () => $publisher->save($modality,[...$settings,'web_enabled'=>false]))->toThrow(ValidationException::class);
+    $publisher->save($modality,[...$settings,'web_enabled'=>false,'enabled'=>false]);
+    $this->get(route('team-competition.public',$competition->public_slug))->assertNotFound();
+    $this->get(route('team-competition.broadcast',$competition->public_slug))->assertNotFound();
+    $this->getJson(route('team-competition.live',$competition->public_slug))->assertNotFound();
+});
+
+it('automatically synchronizes live and completed marker scores for public viewers without an operator import', function () {
+    [$modality,$competition,$match] = teamMarkerFixture(); $mode='live'; $id=null;
+    \Illuminate\Support\Facades\Http::fake(function ($request) use (&$mode,&$id) {
+        if(str_contains($request->url(),'/tables')) return \Illuminate\Support\Facades\Http::response(['tables'=>[['number'=>1,'linked'=>true,'available'=>true]]]);
+        if($request->method()==='POST'){$id=$request['id'];return \Illuminate\Support\Facades\Http::response([]);}
+        return \Illuminate\Support\Facades\Http::response(['matches'=>[['id'=>$id,'table'=>1,'status'=>$mode==='live'?'in_progress':'completed','points'=>[46,25],'sets'=>$mode==='live'?[]:[[100,70]]]]]);
+    });
+    $service = app(\App\Services\TeamCompetitionService::class);
+    app(\App\Services\TeamMarkerService::class)->call($modality,$match['id'],'single_1',1,'2027-04-17 10:00:00',$service::revision($competition->fresh()->state['matches'][0]));
+    $competition->fresh()->update(['is_public'=>true]);
+    $response=$this->getJson(route('team-competition.live',$competition->public_slug))->assertOk();
+    expect($response->json('html'))->toContain('46')->toContain('En juego')->not->toContain('test-token');
+    expect($competition->fresh()->state['matches'][0]['result']['scores']['single_1'])->toBe([null,null]);
+    $mode='completed';
+    $response=$this->getJson(route('team-competition.live',$competition->public_slug))->assertOk();
+    expect($competition->fresh()->state['matches'][0]['result']['scores']['single_1'])->toBe([100,70]);
+    expect($response->json('html'))->toContain('Finalizado')->not->toContain('Importar resultados');
 });
 
 it('switches administrator zone and knockout tabs through Livewire and preserves the choice during polling', function () {
