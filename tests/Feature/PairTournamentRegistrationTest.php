@@ -270,6 +270,7 @@ it('finds the published team competition for the public calendar and displays it
     $service->recordRubber($modality, $match['id'], 'single_1', [100, 73]);
     $competition->fresh()->update(['is_public' => true]);
     $tournament = \App\Models\Tournament::findOrFail($modality->tournament_id);
+    $tournament->load(['teamCompetitions:team_competitions.id,team_competitions.tournament_modality_id,team_competitions.public_slug,team_competitions.is_public']);
     $tournament->setRelation('fiveQuillasCompetition', null);
     expect($tournament->publishedCompetition()?->id)->toBe($competition->id);
     $url = route('team-competition.public', $tournament->publishedCompetition()->public_slug);

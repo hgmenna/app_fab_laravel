@@ -62,7 +62,7 @@ class UpcomingTournamentsController extends Controller
                 'tournamentModalities.modality:id,name,players_per_registration',
                 'contacts:id,tournament_id,name,phone,sort_order',
                 'fiveQuillasCompetition:id,tournament_id,public_slug,status,is_public',
-                'teamCompetitions:id,tournament_modality_id,public_slug,is_public',
+                'teamCompetitions:team_competitions.id,team_competitions.tournament_modality_id,team_competitions.public_slug,team_competitions.is_public',
                 'registrations:id,tournament_id,tournament_modality_id',
                 'registrations.participants:id,tournament_registration_id,player_id',
             ])
