@@ -31,7 +31,8 @@ it('awards five encounter points between both teams with no separate victory bon
         ->and($rows[1]['match_points'])->toBe(2)->and(array_sum(array_column($rows, 'match_points')))->toBe(5);
     $result = $rules->result(teamRubbers(), false);
     $rows = $rules->standings([1, 2], [['teams' => [1, 2], 'result' => $result]])['rows'];
-    expect($rows[0]['match_points'])->toBe(4)->and($rows[1]['match_points'])->toBe(1);
+    expect($rows[0]['match_points'])->toBe(4)->and($rows[0]['match_points_against'])->toBe(1)
+        ->and($rows[1]['match_points'])->toBe(1)->and($rows[1]['match_points_against'])->toBe(4);
 });
 
 it('ends knockout at three nil and forbids its relay', function () {
