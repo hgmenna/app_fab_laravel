@@ -217,6 +217,29 @@ it('renders the administrator team match actions rather than only the public sco
     $component->call('unmountAction')->call('mountAction', 'teamSchedule', ['match' => $planned['id']])->assertOk()->assertSet('mountedActions.0.data.single_1_table', null);
 });
 
+it('switches administrator zone and knockout tabs through Livewire and preserves the choice during polling', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(4); $service = app(\App\Services\TeamCompetitionService::class);
+    $rows = $teams->chunk(2)->map(fn ($pair,$i) => ['name' => 'Zona '.($i+1), 'teams' => $pair->pluck('id')->all()])->values()->all();
+    $competition = $service->saveGroups($modality, $rows);
+    $ids = array_column($competition->state['groups'],'id');
+    $service->confirmGroups($modality, $ids, $slot->id);
+    \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+    $user = Mockery::mock(\App\Models\User::class)->makePartial();
+    $user->forceFill(['id' => 12]);
+    $user->shouldReceive('canAccessTournament')->with('ManageTournamentCompetition', Mockery::type(\App\Models\Tournament::class))->andReturn(true);
+    $this->actingAs($user);
+    $component = \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])->assertOk();
+    $component->assertSee("selectTeamZone('".$ids[1]."')", false)->assertDontSee('fab-team-competition.js');
+    $component->call('selectTeamZone', $ids[1])->assertOk()->assertSet('teamZone', $ids[1])->assertSet('teamPhase','zones');
+    $html = $component->html();
+    preg_match('/<section[^>]*data-team-zone-panel="'.preg_quote($ids[1],'/').'"[^>]*>/', $html, $zonePanel);
+    expect($zonePanel)->not->toBeEmpty()->and($zonePanel[0])->not->toContain(' hidden');
+    $component->call('selectTeamPhase', 'knockout')->assertOk()->assertSet('teamPhase','knockout')->assertSee('1.º general');
+    preg_match('/<div[^>]*data-team-phase-panel="knockout"[^>]*>/', $component->html(), $finalPanel);
+    expect($finalPanel)->not->toBeEmpty()->and($finalPanel[0])->not->toContain(' hidden');
+    $component->call('refreshTeamMarkers')->assertOk()->assertSet('teamPhase','knockout')->assertSet('teamZone',$ids[1]);
+});
+
 it('shows the final bracket before playing and fills it automatically after the last group rubber', function () {
     [$modality, $teams, $slot] = teamCompetitionFixture(2); $service = app(\App\Services\TeamCompetitionService::class);
     $competition = $service->saveGroups($modality, [['name' => 'Zona A', 'teams' => $teams->pluck('id')->all()]]);

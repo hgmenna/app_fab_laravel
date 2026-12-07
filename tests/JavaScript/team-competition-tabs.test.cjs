@@ -19,7 +19,7 @@ function browser(saved = new Map()) {
     const document = {readyState:'complete', querySelectorAll(){return [root];}, addEventListener(event,callback){handlers[event]=callback;}};
     const window = {Livewire:{hook(event,callback){hooks[event]=callback;}}};
     vm.runInNewContext(source,{window,document,sessionStorage:{getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)}});
-    return {phases,zones,panels,zonePanels,saved,click:button=>handlers.click({target:button}),refresh:()=>hooks.morphed(),key:(button,key)=>handlers.keydown({target:button,key,preventDefault(){}})};
+    return {root,phases,zones,panels,zonePanels,saved,click:button=>handlers.click({target:button}),refresh:()=>hooks.morphed(),key:(button,key)=>handlers.keydown({target:button,key,preventDefault(){}})};
 }
 
 test('separa fases y muestra sólo la zona elegida, conservando la selección al refrescar y recargar',()=>{
@@ -47,4 +47,12 @@ test('permite cambiar de zona con teclado y recupera una selección válida si s
     assert.equal(view.zones[2].attributes['aria-selected'],'true');
     view.zones.pop();view.zonePanels.pop();view.refresh();
     assert.deepEqual(view.zonePanels.map(panel=>panel.hidden),[false,true]);
+});
+
+test('la navegación pública no modifica las pestañas administradas por Livewire',()=>{
+    const view=browser();
+    view.root.dataset.teamNavigation='server';
+    view.panels[0].hidden=true;view.panels[1].hidden=false;
+    view.click(view.phases[0]);view.refresh();
+    assert.deepEqual(view.panels.map(panel=>panel.hidden),[true,false]);
 });

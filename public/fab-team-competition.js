@@ -31,14 +31,14 @@
     }
     function activate(button) {
         const root = button.closest('[data-team-competition-tabs]');
-        if (!root) return;
+        if (!root || root.dataset.teamNavigation === 'server') return;
         const selected = state(root);
         if (button.hasAttribute('data-team-phase')) selected.phase = button.dataset.teamPhase;
         else selected.zone = button.dataset.teamZone;
         render(root);
         try { sessionStorage.setItem(storageKey(root), JSON.stringify(selected)); } catch (_) {}
     }
-    const initialize = () => document.querySelectorAll('[data-team-competition-tabs]').forEach(render);
+    const initialize = () => document.querySelectorAll('[data-team-competition-tabs]').forEach(root => { if (root.dataset.teamNavigation !== 'server') render(root); });
     document.addEventListener('click', event => {
         const button = event.target.closest?.('[data-team-phase], [data-team-zone]');
         if (button) activate(button);
@@ -47,6 +47,7 @@
         if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
         const button = event.target.closest?.('[data-team-phase], [data-team-zone]');
         if (!button) return;
+        if (button.closest('[data-team-competition-tabs]')?.dataset.teamNavigation === 'server') return;
         const buttons = [...button.closest('[role="tablist"]').querySelectorAll('[role="tab"]')];
         const index = buttons.indexOf(button);
         const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;

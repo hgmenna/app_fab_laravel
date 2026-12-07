@@ -29,6 +29,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 
 class ManageTeamCompetition extends Page
 {
@@ -42,6 +43,27 @@ class ManageTeamCompetition extends Page
 
     #[Locked]
     public ?int $modalityId = null;
+
+    #[Url(as: 'fase', except: 'zones')]
+    public string $teamPhase = 'zones';
+
+    #[Url(as: 'zona')]
+    public ?string $teamZone = null;
+
+    public function selectTeamPhase(string $phase): void
+    {
+        $this->authorizeCompetition();
+        abort_unless(in_array($phase, ['zones', 'knockout'], true), 422);
+        $this->teamPhase = $phase;
+    }
+
+    public function selectTeamZone(string $zone): void
+    {
+        $this->authorizeCompetition();
+        abort_unless(collect($this->state()['groups'])->contains('id', $zone), 422);
+        $this->teamZone = $zone;
+        $this->teamPhase = 'zones';
+    }
 
     public function mount(int|string $record): void
     {
@@ -414,7 +436,9 @@ class ManageTeamCompetition extends Page
         }
         $playerIds = collect([...$state['matches'], ...$state['knockout']])->flatMap(fn ($match) => collect($match['lineups'] ?? [])->flatten())->unique();
 
+        $activeZone = collect($state['groups'])->contains('id', $this->teamZone) ? $this->teamZone : ($state['groups'][0]['id'] ?? null);
         return ['state' => $state, 'labels' => $this->labels(), 'service' => $service, 'ranked' => $service->rankedTeams($state), 'liveScores' => TeamMarkerService::liveScores($state),
+            'activePhase' => in_array($this->teamPhase, ['zones', 'knockout'], true) ? $this->teamPhase : 'zones', 'activeZone' => $activeZone,
             'playerNames' => Player::whereKey($playerIds)->get()->mapWithKeys(fn ($player) => [$player->id => $player->full_name])->all(),
             'competition' => $competition, 'modalityName' => $this->modality()->modality->name,
             'slots' => $this->modality()->slots()->pluck('name', 'id')->all()];

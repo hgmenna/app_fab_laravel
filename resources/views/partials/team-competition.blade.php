@@ -1,22 +1,24 @@
 @include('partials.team-competition-styles')
 @php($tabScope = 'team-competition-'.($competition?->id ?? 'setup'))
-<div class="tc-root" data-team-competition-tabs="{{ $tabScope }}">
+@php($activePhase = $activePhase ?? 'zones')
+@php($activeZone = $activeZone ?? ($state['groups'][0]['id'] ?? null))
+<div class="tc-root" data-team-competition-tabs="{{ $tabScope }}" data-team-navigation="{{ $editable ? 'server' : 'public' }}">
 <nav class="tc-tabs tc-phase-tabs" role="tablist" aria-label="Fases del torneo">
-    <button type="button" role="tab" id="{{ $tabScope }}-tab-zones" aria-controls="{{ $tabScope }}-zones" aria-selected="true" data-team-phase="zones" wire:ignore.self>Fase de zonas</button>
-    <button type="button" role="tab" id="{{ $tabScope }}-tab-knockout" aria-controls="{{ $tabScope }}-knockout" aria-selected="false" data-team-phase="knockout" wire:ignore.self>Eliminación · Grilla final</button>
+    <button type="button" role="tab" id="{{ $tabScope }}-tab-zones" aria-controls="{{ $tabScope }}-zones" aria-selected="{{ $activePhase === 'zones' ? 'true' : 'false' }}" data-team-phase="zones" @if($editable) wire:click="selectTeamPhase('zones')" @else wire:ignore.self @endif>Fase de zonas</button>
+    <button type="button" role="tab" id="{{ $tabScope }}-tab-knockout" aria-controls="{{ $tabScope }}-knockout" aria-selected="{{ $activePhase === 'knockout' ? 'true' : 'false' }}" data-team-phase="knockout" @if($editable) wire:click="selectTeamPhase('knockout')" @else wire:ignore.self @endif>Eliminación · Grilla final</button>
 </nav>
-<div role="tabpanel" id="{{ $tabScope }}-zones" aria-labelledby="{{ $tabScope }}-tab-zones" data-team-phase-panel="zones" wire:ignore.self>
+<div role="tabpanel" id="{{ $tabScope }}-zones" aria-labelledby="{{ $tabScope }}-tab-zones" data-team-phase-panel="zones" @if(!$editable) wire:ignore.self @endif @if($activePhase !== 'zones') hidden @endif>
 @if(count($state['groups']))
 <nav class="tc-tabs tc-zone-tabs" role="tablist" aria-label="Zonas de la fase">
     @foreach($state['groups'] as $group)
-        <button type="button" role="tab" id="{{ $tabScope }}-tab-{{ $group['id'] }}" aria-controls="{{ $tabScope }}-zone-{{ $group['id'] }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}" data-team-zone="{{ $group['id'] }}" wire:key="zone-tab-{{ $group['id'] }}" wire:ignore.self>{{ $group['name'] }}</button>
+        <button type="button" role="tab" id="{{ $tabScope }}-tab-{{ $group['id'] }}" aria-controls="{{ $tabScope }}-zone-{{ $group['id'] }}" aria-selected="{{ $activeZone === $group['id'] ? 'true' : 'false' }}" data-team-zone="{{ $group['id'] }}" wire:key="zone-tab-{{ $group['id'] }}" @if($editable) wire:click="selectTeamZone('{{ $group['id'] }}')" @else wire:ignore.self @endif>{{ $group['name'] }}</button>
     @endforeach
 </nav>
 @endif
 <p class="team-muted">Zonas: dos individuales y un dobles a 100, relevo a 160 (40 por jugador). Se juegan los cuatro partidos. Cada victoria de cruce otorga 3 puntos de encuentro; individuales y dobles, 1 punto de set; relevo, 2.</p>
 @forelse($state['groups'] as $group)
     @php($standing = $service->groupStandings($state, $group))
-    <section class="tc-zone" id="{{ $tabScope }}-zone-{{ $group['id'] }}" role="tabpanel" aria-labelledby="{{ $tabScope }}-tab-{{ $group['id'] }}" data-team-zone-panel="{{ $group['id'] }}" wire:key="zone-panel-{{ $group['id'] }}" wire:ignore.self @if(!$loop->first) hidden @endif>
+    <section class="tc-zone" id="{{ $tabScope }}-zone-{{ $group['id'] }}" role="tabpanel" aria-labelledby="{{ $tabScope }}-tab-{{ $group['id'] }}" data-team-zone-panel="{{ $group['id'] }}" wire:key="zone-panel-{{ $group['id'] }}" @if(!$editable) wire:ignore.self @endif @if($activeZone !== $group['id']) hidden @endif>
         <div class="tc-heading"><div><h2>{{ $group['name'] }}</h2><p class="tc-caption">{{ $slots[$group['slot_id']] ?? 'Sin horario' }} · {{ count($group['teams']) }} equipos · Todos contra todos</p></div><span class="tc-pill">{{ $group['confirmed'] ? 'Definitiva' : 'Preliminar' }}</span></div>
         <div class="tc-encounters">
             @foreach(collect($state['matches'])->where('group_id', $group['id'])->values() as $encounterIndex => $match)
@@ -57,7 +59,7 @@
 </div></details></section>
 @endif
 </div>
-<div role="tabpanel" id="{{ $tabScope }}-knockout" aria-labelledby="{{ $tabScope }}-tab-knockout" data-team-phase-panel="knockout" wire:ignore.self hidden>
+<div role="tabpanel" id="{{ $tabScope }}-knockout" aria-labelledby="{{ $tabScope }}-tab-knockout" data-team-phase-panel="knockout" @if(!$editable) wire:ignore.self @endif @if($activePhase !== 'knockout') hidden @endif>
 @php($knockoutMatches = $service->knockoutDisplay($state))
 @if(count($knockoutMatches))
 <section class="tc-section"><h2>Eliminación directa</h2>
@@ -85,6 +87,8 @@
 @endif
 </div>
 </div>
-@once
-    <script src="{{ asset('fab-team-competition.js') }}" defer></script>
-@endonce
+@if(!$editable)
+    @once
+        <script src="{{ asset('fab-team-competition.js') }}?v={{ filemtime(public_path('fab-team-competition.js')) }}" defer></script>
+    @endonce
+@endif
