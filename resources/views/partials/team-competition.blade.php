@@ -3,6 +3,7 @@
 @php($activePhase = $activePhase ?? 'zones')
 @php($visiblePhases = $visiblePhases ?? ['zones','knockout'])
 @php($activeZone = $activeZone ?? ($state['groups'][0]['id'] ?? null))
+@php($publicPositions = !$editable && ($showFinalStandings ?? true) && in_array('knockout', $visiblePhases, true))
 <div class="tc-root" data-team-competition-tabs="{{ $tabScope }}" data-team-navigation="{{ $editable ? 'server' : 'public' }}">
 <nav class="tc-tabs tc-phase-tabs" role="tablist" aria-label="Fases del torneo">
 @if(in_array('zones', $visiblePhases, true))
@@ -10,6 +11,9 @@
 @endif
 @if(in_array('knockout', $visiblePhases, true))
     <button type="button" role="tab" id="{{ $tabScope }}-tab-knockout" aria-controls="{{ $tabScope }}-knockout" aria-selected="{{ $activePhase === 'knockout' ? 'true' : 'false' }}" data-team-phase="knockout" @if($editable) wire:click="selectTeamPhase('knockout')" @else wire:ignore.self @endif>Eliminación · Grilla final</button>
+@endif
+@if($publicPositions)
+    <button type="button" role="tab" id="{{ $tabScope }}-tab-positions" aria-controls="{{ $tabScope }}-positions" aria-selected="false" data-team-phase="positions">Posiciones finales</button>
 @endif
 </nav>
 @if(in_array('zones', $visiblePhases, true))
@@ -34,7 +38,8 @@
             @endforeach
         </div>
         @if(!$group['confirmed'])<div class="tc-empty">{{ collect($group['teams'])->map(fn ($id) => $labels[$id] ?? 'Equipo')->implode(' · ') ?: 'Zona vacía: agregá equipos desde Zonas.' }}</div>@endif
-        <details wire:ignore.self wire:key="team-zone-table-{{ $group['id'] }}"><summary>Cuadro de resultados y clasificación de la zona</summary><div class="tc-scroll">
+        @if($editable)<details wire:ignore.self wire:key="team-zone-table-{{ $group['id'] }}"><summary>Cuadro de resultados y clasificación de la zona</summary>@else<div class="tc-results"><h3>Cuadro de resultados y clasificación de la zona</h3>@endif
+        <div class="tc-scroll">
         <table><thead><tr><th>Puesto</th><th>Equipo</th>@foreach($group['teams'] as $opponentId)<th>vs. {{ $labels[$opponentId] ?? 'Equipo' }}</th>@endforeach<th>PJ</th><th>PG</th><th>Puntos encuentro</th><th>A favor</th><th>En contra</th><th>Promedio</th></tr></thead><tbody>
         @foreach($standing['rows'] as $row)
             <tr><td>{{ $row['place'] ?? '—' }}</td><td>{{ $labels[$row['id']] ?? 'Equipo no disponible' }}</td>
@@ -52,7 +57,7 @@
         @endforeach
         </tbody></table>
         @if(!$standing['resolved'] && $group['confirmed'])<p class="team-muted">Clasificación provisoria</p>@endif
-        </div></details>
+        </div>@if($editable)</details>@else</div>@endif
     </section>
 @empty
     <div class="tc-empty">{{ $editable ? 'Todavía no hay zonas. Configurá las zonas y sus equipos aprobados.' : 'No hay zonas publicadas en esta fase.' }}</div>
@@ -73,12 +78,14 @@
     <div class="fq-phase-heading"><h2>Eliminación · Grilla final</h2><div class="fq-phase-actions">@foreach($this->getTeamPhaseActions('knockout') as $phaseAction){{ $phaseAction }}@endforeach</div></div>
 @endif
 @include('partials.team-knockout')
-@php($finalRows = ($showFinalStandings ?? true) ? $service->finalRanking($sourceState ?? $state) : [])
-@if(count($finalRows))
-<section class="tc-section"><h2>Clasificación final</h2><table><thead><tr><th>Puesto</th><th>Equipo</th></tr></thead><tbody>
-@foreach($finalRows as $row)<tr><td>{{ $row['final_place'] }}</td><td>{{ $labels[$row['id']] ?? 'Equipo' }}</td></tr>@endforeach
-</tbody></table></section>
+@if($editable)
+    @include('partials.team-final-standings')
 @endif
+</div>
+@endif
+@if($publicPositions)
+<div role="tabpanel" id="{{ $tabScope }}-positions" aria-labelledby="{{ $tabScope }}-tab-positions" data-team-phase-panel="positions" hidden>
+    @include('partials.team-final-standings')
 </div>
 @endif
 </div>

@@ -42,6 +42,9 @@ class TeamCompetitionPublicController extends Controller
     private function page(string $slug, bool $broadcast)
     {
         $data = $this->viewData($this->competition($slug, $broadcast), $broadcast);
+        if (! $broadcast) {
+            $data['tournamentInfo'] = app(\App\Services\CompetitionPublicPresentation::class)->tournamentInfo($data['competition']->tournamentModality->tournament);
+        }
 
         return response()->view($broadcast ? 'public.team-competition-broadcast' : 'public.team-competition', $data)->header('Cache-Control', 'no-store');
     }

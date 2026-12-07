@@ -281,6 +281,25 @@ it('finds the published team competition for the public calendar and displays it
     $this->get($url)->assertNotFound();
 });
 
+it('uses the same public tournament shell for individual and team results', function () {
+    [$modality, $competition] = teamMarkerFixture();
+    $competition->fresh()->update(['is_public' => true]);
+    $response = $this->get(route('team-competition.public', $competition->public_slug))->assertOk()
+        ->assertSee('class="hero"', false)->assertSee('class="tournament-info"', false)->assertSee('public-team')
+        ->assertSee('data-team-phase="positions"', false)->assertSee('data-team-phase-panel="positions"', false);
+    $info = app(\App\Services\CompetitionPublicPresentation::class)->tournamentInfo($modality->tournament);
+    $individual = view('public.five-quillas-competition', [
+        'competition' => (object) ['tournament' => $modality->tournament], 'tournamentInfo' => $info,
+        'jsonUrl' => '/results', 'pdfBaseUrl' => '/pdf', 'viewVersion' => 'test',
+    ])->render();
+    foreach (['/<header class="hero">.*?<\/header>/s', '/<section class="tournament-info">.*?<\/section>/s', '/<footer>.*?<\/footer>/s'] as $pattern) {
+        preg_match($pattern, $individual, $singleBlock);
+        preg_match($pattern, $response->getContent(), $teamBlock);
+        expect($teamBlock)->not->toBeEmpty()->and($teamBlock)->toBe($singleBlock);
+    }
+    expect($response->getContent())->not->toContain('max-width:1400px;margin:24px auto');
+});
+
 it('automatically synchronizes live and completed marker scores for public viewers without an operator import', function () {
     [$modality,$competition,$match] = teamMarkerFixture(); $mode='live'; $id=null;
     \Illuminate\Support\Facades\Http::fake(function ($request) use (&$mode,&$id) {
