@@ -165,6 +165,9 @@ class ManageTeamCompetition extends Page
 
                 return $data;
             })->schema(function (array $arguments): array {
+                if (blank($arguments['match'] ?? null)) {
+                    return [];
+                }
                 $match = $this->match($arguments['match']);
                 $fields = [];
                 $labels = $this->labels();
@@ -329,6 +332,9 @@ class ManageTeamCompetition extends Page
                 $peerTime = isset($match['round']) ? collect($this->state()['knockout'])->where('round', $match['round'])->map(fn ($peer) => $peer['schedule'][$arguments['rubber']]['starts_at'] ?? null)->filter()->first() : null;
                 return ['table' => $schedule['table'] ?? null, 'starts_at' => $schedule['starts_at'] ?? $peerTime ?? now()->startOfMinute()->format('Y-m-d H:i:s'), 'revision' => TeamCompetitionService::revision($match)];
             })->schema(function (array $arguments): array {
+                if (blank($arguments['match'] ?? null) || blank($arguments['rubber'] ?? null)) {
+                    return [];
+                }
                 $link = \App\Models\MarkerTournamentLink::where('tournament_id', $this->record->id)->first();
                 $table = Select::make('table')->options(function () use ($link, $arguments): array {
                     try {
@@ -367,6 +373,9 @@ class ManageTeamCompetition extends Page
 
                 return ['one' => $points[0], 'two' => $points[1], 'revision' => TeamCompetitionService::revision($match)];
             })->schema(function (array $arguments): array {
+                if (blank($arguments['match'] ?? null) || blank($arguments['rubber'] ?? null)) {
+                    return [];
+                }
                 $match = $this->match($arguments['match']);
                 $labels = $this->labels();
 

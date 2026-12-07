@@ -189,6 +189,32 @@ function teamMarkerFixture(): array
     return [$modality, $competition, $match, $lines];
 }
 
+class TeamCompetitionPageRenderHarness extends \App\Filament\Resources\Tournaments\Pages\ManageTeamCompetition
+{
+    public static function canAccess(array $parameters = []): bool { return true; }
+    public function mountCanAuthorizeResourceAccess(): void {}
+    public function mount(int|string $record): void
+    {
+        $this->record = \App\Models\Tournament::findOrFail($record);
+        $this->modalityId = 3;
+    }
+
+    public function render(): \Illuminate\Contracts\View\View
+    {
+        return view()->file(__DIR__.'/fixtures/team-competition-page.blade.php', $this->getViewData());
+    }
+}
+
+it('renders the administrator team match actions rather than only the public scoreboard', function () {
+    [$modality, $competition, $match] = teamMarkerFixture();
+    \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['tables' => [['number' => 1, 'linked' => true, 'available' => true]]])]);
+    \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+    $component = \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])->assertOk()->assertSee('Llamar')->assertSee('Cargar resultado')->assertSee('Formación');
+    $component->call('mountAction', 'teamResult', ['match' => $match['id']])->assertOk()->assertSet('mountedActions.0.data.line_0_0', 1);
+    $component->call('unmountAction')->call('mountAction', 'recordTeamRubber', ['match' => $match['id'], 'rubber' => 'single_1'])->assertOk()->assertSet('mountedActions.0.data.one', null);
+    $component->call('unmountAction')->call('mountAction', 'callTeamRubber', ['match' => $match['id'], 'rubber' => 'single_1'])->assertOk()->assertSet('mountedActions.0.data.table', 1);
+});
+
 it('calls an unlinked team rubber locally and reserves its table until a result or cancellation', function () {
     [$modality, $competition, $match, $lines] = teamMarkerFixture();
     Schema::withoutForeignKeyConstraints(fn () => \App\Models\MarkerTournamentLink::query()->delete());
