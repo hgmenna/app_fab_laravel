@@ -260,6 +260,36 @@ it('hides teams selected in another zone and restores them when removed or the z
     expect($options($keys[1]))->toHaveKey($teams[0]->id)->toHaveKey($teams[1]->id);
 });
 
+it('filters the formation and relay independently so each player appears once in each block', function () {
+    [$modality, $competition, $match, $lineups] = teamMarkerFixture();
+    \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+    $page = \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])->call('mountAction', 'teamResult', ['match' => $match['id']])->assertOk();
+    $data = [];
+    foreach ([0, 1] as $side) foreach (range(0, 7) as $position) $data['line_'.$side.'_'.$position] = null;
+    $page->set('mountedActions.0.data', $data)->assertOk();
+    $options = function ($name) use ($page): array {
+        $instance = $page->instance();
+        return collect($instance->getSchema($instance->getMountedActionSchemaName())->getFlatFields(withHidden: true))
+            ->first(fn ($field) => $field->getName() === $name)->getOptions();
+    };
+    $player = $lineups[0][0];
+    $partner = $lineups[0][1];
+    $page->set('mountedActions.0.data.line_0_0', $player)->assertOk();
+    foreach (range(1, 3) as $position) expect($options('line_0_'.$position))->not->toHaveKey($player);
+    expect($options('line_0_0'))->toHaveKey($player);
+    foreach (range(4, 7) as $position) expect($options('line_0_'.$position))->toHaveKey($player);
+    $page->set('mountedActions.0.data.line_0_2', $partner)->assertOk();
+    expect($options('line_0_3'))->not->toHaveKey($partner);
+    $page->set('mountedActions.0.data.line_0_4', $player)->assertOk();
+    foreach (range(5, 7) as $position) expect($options('line_0_'.$position))->not->toHaveKey($player);
+    expect($options('line_0_4'))->toHaveKey($player);
+    $page->set('mountedActions.0.data.line_0_0', null)->assertOk();
+    expect($options('line_0_1'))->toHaveKey($player);
+    $page->set('mountedActions.0.data.line_0_4', null)->assertOk();
+    expect($options('line_0_5'))->toHaveKey($player);
+    expect($options('line_1_0'))->toHaveKey($lineups[1][0]);
+});
+
 it('keeps individual call controls visible before the encounter formation is defined', function () {
     [$modality, $competition, $match] = teamMarkerFixture();
     app(\App\Services\TeamCompetitionService::class)->change($modality, function (&$state) { unset($state['matches'][0]['lineups']); });

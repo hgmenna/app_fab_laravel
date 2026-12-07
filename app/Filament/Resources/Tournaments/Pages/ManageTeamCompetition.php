@@ -266,7 +266,14 @@ class ManageTeamCompetition extends Page
                     $team = $teams->get($match['teams'][$side]);
                     $options = Player::whereKey([...($team?->participantIds() ?? []), ...($team?->reserve_player_ids ?? [])])->get()->mapWithKeys(fn ($player) => [$player->id => $player->full_name]);
                     foreach (['Individual A', 'Individual B', 'Parejas · jugador 1', 'Parejas · jugador 2', 'Relevo 1', 'Relevo 2', 'Relevo 3', 'Relevo 4'] as $position => $role) {
-                        $fields[] = Select::make('line_'.$side.'_'.$position)->label(($labels[$team?->id] ?? 'Equipo').' · '.$role)->options($options)->required()->searchable();
+                        $fields[] = Select::make('line_'.$side.'_'.$position)->label(($labels[$team?->id] ?? 'Equipo').' · '.$role)
+                            ->options(function (Get $get) use ($options, $side, $position): array {
+                                $positions = $position < 4 ? range(0, 3) : range(4, 7);
+                                $used = collect($positions)->reject(fn ($peer) => $peer === $position)
+                                    ->map(fn ($peer) => $get('line_'.$side.'_'.$peer))->filter()->map(fn ($id) => (int) $id)->all();
+
+                                return $options->except($used)->all();
+                            })->live()->required()->searchable();
                     }
                 }
 
