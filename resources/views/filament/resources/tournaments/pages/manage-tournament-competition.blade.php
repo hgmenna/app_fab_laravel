@@ -1,4 +1,5 @@
 <x-filament-panels::page class="fq-organization-page">
+    @include('filament.resources.tournaments.pages.partials.competition-header-style')
     @if($markerLink = $this->markerLink)
         <div>
             <x-filament::badge color="success" icon="heroicon-o-link" size="lg">
@@ -15,22 +16,6 @@
         />
     @endif
     <style>
-        .fq-organization-page > .fi-page-header-main-ctn > .fi-header {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .fq-organization-page > .fi-page-header-main-ctn > .fi-header .fi-header-heading {
-            overflow-x: auto;
-            white-space: nowrap;
-            font-size: clamp(1rem, 3.5vw, 1.875rem);
-        }
-
-        .fq-organization-page > .fi-page-header-main-ctn > .fi-header .fi-header-actions-ctn {
-            flex-wrap: wrap;
-            margin-top: 0;
-        }
-
         .fq-pairing-row{display:grid;grid-template-columns:minmax(6rem,auto) minmax(0,2fr) minmax(0,1fr);align-items:center;gap:.75rem}
         @media(max-width:560px){.fq-pairing-row{grid-template-columns:minmax(0,1fr)}}
         .fq-table-active{display:flex;width:max-content}
@@ -64,14 +49,7 @@
             <p>Usá <strong>Iniciar organización</strong> para crear las fases y tomar los inscriptos aprobados de cada horario.</p>
         </div>
     @else
-        <section class="fq-tournament-info" id="fq-tournament-info">
-            @if($tournamentInfo['logo'])<img class="fq-tournament-logo" src="{{ $tournamentInfo['logo'] }}" alt="Logo del torneo">@endif
-            <div class="fq-info-item"><small>Torneo</small><strong>{{ $tournamentInfo['name'] }}</strong></div>
-            <div class="fq-info-item"><small>Sede</small><strong>{{ $tournamentInfo['venue'] }}</strong></div>
-            <div class="fq-info-item"><small>Fecha</small><strong>{{ $tournamentInfo['date'] }}</strong></div>
-            <div class="fq-info-item"><small>Tipo</small><strong>{{ $tournamentInfo['type'] }} · {{ $tournamentInfo['official'] }}</strong></div>
-            <div class="fq-info-item"><small>Modalidad</small><strong>{{ $tournamentInfo['modality'] }}</strong></div>
-        </section>
+        @include('filament.resources.tournaments.pages.partials.competition-info')
         @if($champion)
             <section class="fq-champion">
                 @if($champion['photo'])<img class="fq-champion-photo" src="{{ $champion['photo'] }}" alt="{{ $champion['name'] }}">@endif

@@ -1,8 +1,6 @@
-<x-filament-panels::page>
-    <p><strong>{{ $modalityName }}</strong> · Un equipo ocupa un lugar en la zona o llave.</p>
-    @if($competition?->is_public)
-        <a href="{{ route('team-competition.public', $competition->public_slug) }}" target="_blank" rel="noopener">Ver competencia pública</a>
-    @endif
+<x-filament-panels::page class="fq-organization-page">
+    @include('filament.resources.tournaments.pages.partials.competition-header-style')
+    @include('filament.resources.tournaments.pages.partials.competition-info')
     <div wire:poll.2s.keep-alive="refreshTeamMarkers">
         @if($markerError)<p role="status">Marcador: {{ $markerError }} · Reintentando automáticamente.</p>@endif
         @include('partials.team-competition', ['editable' => true])

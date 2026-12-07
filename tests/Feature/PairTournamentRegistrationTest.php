@@ -203,6 +203,11 @@ class TeamCompetitionPageRenderHarness extends \App\Filament\Resources\Tournamen
     {
         return view()->file(__DIR__.'/fixtures/team-competition-page.blade.php', $this->getViewData());
     }
+
+    public function headerActionNamesForTest(): array
+    {
+        return array_map(fn ($action) => $action->getName(), $this->getHeaderActions());
+    }
 }
 
 it('renders the administrator team match actions rather than only the public scoreboard', function () {
@@ -211,6 +216,10 @@ it('renders the administrator team match actions rather than only the public sco
     \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
     $component = \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])->assertOk()->assertSee('Llamar')->assertSee('Cargar resultado')->assertSee('Formación')
         ->assertSee('Configurar vista pública')->assertDontSee('Importar resultados del marcador');
+    expect($component->instance()->headerActionNamesForTest())->toBe(['connectTeamMarkers', 'configureTeamPublic', 'teamModality']);
+    expect(\App\Filament\Resources\Tournaments\Pages\ManageTeamCompetition::getNavigationLabel())->toBe('Competencia');
+    $component->call('mountAction', 'teamGroups')->assertOk()->assertSet('mountedActions.0.data.count', 4);
+    $component->call('unmountAction');
     $component->call('mountAction', 'teamResult', ['match' => $match['id']])->assertOk()->assertSet('mountedActions.0.data.line_0_0', 1);
     $component->call('unmountAction')->call('mountAction', 'recordTeamRubber', ['match' => $match['id'], 'rubber' => 'single_1'])->assertOk()->assertSet('mountedActions.0.data.one', null);
     $component->call('unmountAction')->call('mountAction', 'callTeamRubber', ['match' => $match['id'], 'rubber' => 'single_1'])->assertOk()->assertSet('mountedActions.0.data.table', 1);

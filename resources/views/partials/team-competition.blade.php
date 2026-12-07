@@ -14,6 +14,9 @@
 </nav>
 @if(in_array('zones', $visiblePhases, true))
 <div role="tabpanel" id="{{ $tabScope }}-zones" aria-labelledby="{{ $tabScope }}-tab-zones" data-team-phase-panel="zones" @if(!$editable) wire:ignore.self @endif @if($activePhase !== 'zones') hidden @endif>
+@if($editable)
+    <div class="fq-phase-heading"><h2>Fase de zonas</h2><div class="fq-phase-actions">@foreach($this->getTeamPhaseActions('zones') as $phaseAction){{ $phaseAction }}@endforeach</div></div>
+@endif
 @if(count($state['groups']))
 <nav class="tc-tabs tc-zone-tabs" role="tablist" aria-label="Zonas de la fase">
     @foreach($state['groups'] as $group)
@@ -68,6 +71,9 @@
 @endif
 @if(in_array('knockout', $visiblePhases, true))
 <div role="tabpanel" id="{{ $tabScope }}-knockout" aria-labelledby="{{ $tabScope }}-tab-knockout" data-team-phase-panel="knockout" @if(!$editable) wire:ignore.self @endif @if($activePhase !== 'knockout') hidden @endif>
+@if($editable)
+    <div class="fq-phase-heading"><h2>Eliminación · Grilla final</h2><div class="fq-phase-actions">@foreach($this->getTeamPhaseActions('knockout') as $phaseAction){{ $phaseAction }}@endforeach</div></div>
+@endif
 @include('partials.team-knockout')
 @php($finalRows = ($showFinalStandings ?? true) ? $service->finalRanking($sourceState ?? $state) : [])
 @if(count($finalRows))

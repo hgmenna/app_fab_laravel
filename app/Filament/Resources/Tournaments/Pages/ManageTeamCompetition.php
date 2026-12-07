@@ -14,7 +14,6 @@ use App\Services\TeamFivePinsRules;
 use App\Services\TeamMarkerService;
 use App\Services\TournamentMarkerService;
 use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DateTimePicker;
@@ -42,7 +41,7 @@ class ManageTeamCompetition extends Page
 
     protected string $view = 'filament.resources.tournaments.pages.manage-team-competition';
 
-    protected static ?string $navigationLabel = 'Competencia por equipos';
+    protected static ?string $navigationLabel = 'Competencia';
 
     #[Locked]
     public ?int $modalityId = null;
@@ -78,13 +77,19 @@ class ManageTeamCompetition extends Page
         abort_unless(Filament::getCurrentPanel()?->getId() === 'admin'
             && $this->record->discipline?->code === 'five_quillas' && $user instanceof User
             && $user->canAccessTournament('ManageTournamentCompetition', $this->record), 403);
-        $this->modalityId = $this->record->tournamentModalities()->whereHas('modality', fn ($query) => $query->where('players_per_registration', 4))->value('id');
+        $this->modalityId = $this->record->tournamentModalities()->whereHas('modality', fn ($query) => $query->where('players_per_registration', 4))
+            ->when(request()->filled('modalidad'), fn ($query) => $query->whereKey((int) request('modalidad')))->value('id');
         abort_unless($this->modalityId, 404);
     }
 
     public function getTitle(): string
     {
-        return 'Equipos · '.$this->record->name;
+        return 'Organización · '.$this->record->name;
+    }
+
+    public function getHeading(): \Illuminate\View\View
+    {
+        return view('filament.resources.tournaments.pages.partials.competition-heading', ['title' => $this->getTitle()]);
     }
 
     private function modality(): TournamentModality
@@ -123,37 +128,48 @@ class ManageTeamCompetition extends Page
         Notification::make()->success()->title('Cambios guardados')->send();
     }
 
-    protected function getHeaderActions(): array
+    private function competitionActions(): array
     {
         $actions = [
             $this->connectTeamMarkersAction(),
-            Action::make('teamModality')->label('Elegir modalidad')->schema([
-                Select::make('id')->label('Modalidad de equipos')->required()->options(fn () => $this->record->tournamentModalities()
-                    ->whereHas('modality', fn ($query) => $query->where('players_per_registration', 4))->with('modality')->get()->mapWithKeys(fn ($item) => [$item->id => $item->modality->name])),
-            ])->action(function (array $data): void {
-                $this->modalityId = (int) $data['id'];
-                $this->modality();
-            }),
+            Action::make('teamModality')->label('Configurar formato')->icon('heroicon-o-adjustments-horizontal')->color('info')
+                ->fillForm(fn () => ['id' => $this->modalityId, 'count' => app(TeamCompetitionService::class)->configuredTableCount($this->modality())])->schema([
+                    Select::make('id')->label('Modalidad de equipos')->required()->options(fn () => $this->record->tournamentModalities()
+                        ->with('modality')->get()->mapWithKeys(fn ($item) => [$item->id => $item->modality->name])),
+                    TextInput::make('count')->label('Cantidad de mesas')->numeric()->integer()->minValue(1)->maxValue(1000)->required(),
+                ])->action(function (array $data): void {
+                    $this->authorizeCompetition();
+                    $selected = $this->record->tournamentModalities()->with('modality')->findOrFail((int) $data['id']);
+                    if ((int) $selected->modality->players_per_registration !== 4) {
+                        $this->redirect(TournamentResource::getUrl('competition', ['record' => $this->record]));
+
+                        return;
+                    }
+                    $this->modalityId = (int) $data['id'];
+                    app(TeamCompetitionService::class)->change($this->modality(), function (&$state) use ($data): void {
+                        $state['table_count'] = (int) $data['count'];
+                    });
+                }),
             Action::make('teamGroups')->label('Configurar zonas')->fillForm(fn () => ['groups' => $this->state()['groups'], 'count' => 4])
                 ->schema([
-                    TextInput::make('count')->label('Cantidad de zonas vacías')->numeric()->integer()->minValue(1)->maxValue(128),
-                    \Filament\Schemas\Components\Actions::make([
-                        Action::make('generateTeamGroups')->label('Generar zonas vacías')->requiresConfirmation()
-                            ->action(fn (Get $get, Set $set) => $set('groups', collect(range(1, max(1, min(128, (int) $get('count')))))
-                                ->map(fn ($n) => ['name' => 'Zona '.$n, 'teams' => []])->all())),
-                    ]),
-                    Repeater::make('groups')->label('Zonas preliminares')->minItems(1)->schema([
-                        TextInput::make('name')->label('Nombre')->required()->maxLength(255),
-                        Select::make('teams')->label('Equipos')->multiple()->searchable()->options(fn () => $this->labels())->maxItems(4),
-                    ]),
-                ])->modalWidth('5xl')->modalDescription('Se pueden guardar vacías. Al confirmar se generan todos contra todos. Reemplazar el armado borra las formaciones y horarios anteriores; sólo es posible sin resultados ni envíos al marcador pendientes.')
+                        TextInput::make('count')->label('Cantidad de zonas vacías')->numeric()->integer()->minValue(1)->maxValue(128),
+                        \Filament\Schemas\Components\Actions::make([
+                            Action::make('generateTeamGroups')->label('Generar zonas vacías')->requiresConfirmation()
+                                ->action(fn (Get $get, Set $set) => $set('groups', collect(range(1, max(1, min(128, (int) $get('count')))))
+                                    ->map(fn ($n) => ['name' => 'Zona '.$n, 'teams' => []])->all())),
+                        ]),
+                        Repeater::make('groups')->label('Zonas preliminares')->minItems(1)->schema([
+                            TextInput::make('name')->label('Nombre')->required()->maxLength(255),
+                            Select::make('teams')->label('Equipos')->multiple()->searchable()->options(fn () => $this->labels())->maxItems(4),
+                        ]),
+                    ])->modalWidth('5xl')->modalDescription('Se pueden guardar vacías. Al confirmar se generan todos contra todos. Reemplazar el armado borra las formaciones y horarios anteriores; sólo es posible sin resultados ni envíos al marcador pendientes.')
                 ->action(fn (array $data, Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->saveGroups($this->modality(), $data['groups']), $action)),
             Action::make('confirmTeamGroups')->label('Asignar horario y confirmar zonas')->schema([
-                CheckboxList::make('groups')->label('Zonas preliminares')->required()->options(fn () => collect($this->state()['groups'])->where('confirmed', false)->mapWithKeys(fn ($g) => [$g['id'] => $g['name']])->all()),
-                Select::make('slot')->label('Horario')->required()->options(fn () => $this->modality()->slots()->where('is_active', true)->whereNotNull('starts_at')->pluck('name', 'id'))
-                    ->createOptionForm([TextInput::make('name')->label('Nombre')->required()->maxLength(255), DateTimePicker::make('starts_at')->label('Fecha y hora')->required(), TextInput::make('max_players')->label('Cupo de equipos')->integer()->numeric()->minValue(1)->required()])
-                    ->createOptionUsing(fn (array $data) => $this->modality()->slots()->create($data + ['tournament_id' => $this->record->id, 'is_active' => true])->id),
-            ])->action(fn (array $data, Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->confirmGroups($this->modality(), $data['groups'], (int) $data['slot']), $action)),
+                    CheckboxList::make('groups')->label('Zonas preliminares')->required()->options(fn () => collect($this->state()['groups'])->where('confirmed', false)->mapWithKeys(fn ($g) => [$g['id'] => $g['name']])->all()),
+                    Select::make('slot')->label('Horario')->required()->options(fn () => $this->modality()->slots()->where('is_active', true)->whereNotNull('starts_at')->pluck('name', 'id'))
+                        ->createOptionForm([TextInput::make('name')->label('Nombre')->required()->maxLength(255), DateTimePicker::make('starts_at')->label('Fecha y hora')->required(), TextInput::make('max_players')->label('Cupo de equipos')->integer()->numeric()->minValue(1)->required()])
+                        ->createOptionUsing(fn (array $data) => $this->modality()->slots()->create($data + ['tournament_id' => $this->record->id, 'is_active' => true])->id),
+                ])->action(fn (array $data, Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->confirmGroups($this->modality(), $data['groups'], (int) $data['slot']), $action)),
             $this->penaltiesAction(), $this->seedingAction(),
             Action::make('teamKnockout')->label('Completar grilla final')->requiresConfirmation()
                 ->visible(fn (): bool => (bool) ($this->state()['knockout_auto_paused'] ?? false))
@@ -164,12 +180,51 @@ class ManageTeamCompetition extends Page
             $this->configureTeamPublicAction(),
         ];
 
-        return [
-            $actions[8],
-            ActionGroup::make([$actions[2], $actions[3]])->label('Zonas')->button()->icon('heroicon-o-squares-2x2'),
-            ActionGroup::make([$actions[6], $actions[7], $actions[4], $actions[5]])->label('Eliminación y desempates')->button(),
-            ActionGroup::make([$this->teamTablesAction(), $actions[0], $actions[1]])->label('Opciones')->button()->color('gray'),
-        ];
+        return $actions;
+    }
+
+    protected function getHeaderActions(): array
+    {
+        $actions = $this->competitionActions();
+
+        return [$actions[0], $actions[8], $actions[1]];
+    }
+
+    public function getTeamPhaseActions(string $phase): array
+    {
+        $actions = $this->competitionActions();
+
+        return $phase === 'zones' ? [$actions[2], $actions[3], $actions[4], $actions[5]] : [$actions[6], $actions[7]];
+    }
+
+    public function teamGroupsAction(): Action
+    {
+        return $this->competitionActions()[2];
+    }
+
+    public function confirmTeamGroupsAction(): Action
+    {
+        return $this->competitionActions()[3];
+    }
+
+    public function teamPenaltiesAction(): Action
+    {
+        return $this->competitionActions()[4];
+    }
+
+    public function teamSeedingAction(): Action
+    {
+        return $this->competitionActions()[5];
+    }
+
+    public function teamKnockoutAction(): Action
+    {
+        return $this->competitionActions()[6];
+    }
+
+    public function resetTeamKnockoutAction(): Action
+    {
+        return $this->competitionActions()[7];
     }
 
     private function match(string $id): array
@@ -228,6 +283,7 @@ class ManageTeamCompetition extends Page
 
         return Action::make('teamSchedule')->label(function (array $arguments): string {
             $date = isset($arguments['match'], $arguments['rubber']) ? ($this->match($arguments['match'])['schedule'][$arguments['rubber']]['starts_at'] ?? null) : null;
+
             return $date ? \Carbon\Carbon::parse($date)->format('d/m H:i') : 'Sin horario';
         })->modalHeading('Programar horario de la partida')
             ->icon('heroicon-o-clock')->iconButton()->tooltip('Informar o modificar el horario de esta partida')->size('xs')->color('gray')->modalWidth('lg')

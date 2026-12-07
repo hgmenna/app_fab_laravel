@@ -42,8 +42,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
-use RuntimeException;
 use Livewire\Attributes\On;
+use RuntimeException;
 
 /**
  * Página operativa para organizar una competencia de cinco quillas y ejecutar sus acciones autorizadas.
@@ -120,6 +120,7 @@ class ManageTournamentCompetition extends Page
         if ($this->record->tournamentModalities()->whereHas('modality', fn ($query) => $query->where('players_per_registration', 4))->exists()
             && ! $this->record->tournamentModalities()->whereHas('modality', fn ($query) => $query->where('players_per_registration', '!=', 4))->exists()) {
             $this->redirect(TournamentResource::getUrl('teamCompetition', ['record' => $this->record]));
+
             return;
         }
 
@@ -429,6 +430,7 @@ class ManageTournamentCompetition extends Page
                 ->color('info')
                 ->visible(fn (): bool => $this->competition() !== null)
                 ->fillForm(fn (): array => [
+                    'competition_modality' => 'individual',
                     'phases' => $this->competition()->phases->map(fn ($phase): array => [
                         'id' => $phase->id,
                         'name' => $phase->name,
@@ -471,6 +473,11 @@ class ManageTournamentCompetition extends Page
                     ])->values()->all(),
                 ])
                 ->schema([
+                    Select::make('competition_modality')->label('Modalidad de competencia')->default('individual')
+                        ->options(fn (): array => ['individual' => 'Individual / Parejas'] + $this->record->tournamentModalities()
+                            ->whereHas('modality', fn ($query) => $query->where('players_per_registration', 4))->with('modality')->get()
+                            ->mapWithKeys(fn ($item) => ['team_'.$item->id => $item->modality->name])->all())
+                        ->visible(fn (): bool => $this->record->tournamentModalities()->whereHas('modality', fn ($query) => $query->where('players_per_registration', 4))->exists()),
                     Repeater::make('phases')
                         ->label('Fases de la competencia')
                         ->schema([
@@ -610,6 +617,13 @@ class ManageTournamentCompetition extends Page
                 ->modalDescription('El orden de las filas determina el orden de disputa. Las zonas usan los horarios ya creados en el torneo; no comparten jugadores ni horarios entre sí. Solo se pueden eliminar fases sin zonas ni partidos cargados.')
                 ->modalWidth('7xl')
                 ->action(function (Action $action, array $data): void {
+                    if (str_starts_with($data['competition_modality'] ?? '', 'team_')) {
+                        $modalityId = (int) substr($data['competition_modality'], 5);
+                        $this->record->tournamentModalities()->whereHas('modality', fn ($query) => $query->where('players_per_registration', 4))->findOrFail($modalityId);
+                        $this->redirect(TournamentResource::getUrl('teamCompetition', ['record' => $this->record, 'modalidad' => $modalityId]));
+
+                        return;
+                    }
                     try {
                         $enabled = app(FiveQuillasCompetitionService::class)->configureFormat(
                             $this->competition(),
@@ -1081,6 +1095,7 @@ class ManageTournamentCompetition extends Page
             ->icon('heroicon-o-ticket')->size('xs')->color('warning')
             ->fillForm(function (array $arguments): array {
                 $phase = $this->competition()->phases()->findOrFail((int) $arguments['phaseId']);
+
                 return ['draw_number' => data_get($phase->settings, 'draw_seed_assignments.'.(int) $arguments['entryId'])];
             })
             ->schema([TextInput::make('draw_number')->label('Posición obtenida en el sorteo')
@@ -1099,6 +1114,7 @@ class ManageTournamentCompetition extends Page
                     Notification::make()->danger()->title('No se pudo guardar el sorteo')
                         ->body(collect($exception->errors())->flatten()->first())->persistent()->send();
                     $action->halt();
+
                     return;
                 }
                 Notification::make()->success()->title('Sorteo guardado y grilla actualizada')->send();
@@ -2095,6 +2111,7 @@ class ManageTournamentCompetition extends Page
                     app(TournamentMarkerService::class)->send($link, $match);
                 } catch (RuntimeException $exception) {
                     Notification::make()->danger()->title('No se pudo enviar el partido')->body($exception->getMessage())->send();
+
                     return;
                 }
                 unset($this->sentMarkerMatchIds);

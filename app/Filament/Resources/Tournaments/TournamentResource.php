@@ -111,10 +111,8 @@ class TournamentResource extends Resource
             && $user instanceof User
             && $user->canAccessTournament('ManageTournamentCompetition', $record)
         ) {
-            $pages[] = Pages\ManageTournamentCompetition::class;
-            if ($record->tournamentModalities()->whereHas('modality', fn ($query) => $query->where('players_per_registration', 4))->exists()) {
-                $pages[] = Pages\ManageTeamCompetition::class;
-            }
+            $pages[] = $page instanceof Pages\ManageTeamCompetition
+                ? Pages\ManageTeamCompetition::class : Pages\ManageTournamentCompetition::class;
         }
 
         return $page->generateNavigationItems($pages);
