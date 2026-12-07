@@ -9,7 +9,8 @@
     $notRequired = $knockout && $rubber === 'relay' && $completed && in_array(3, $match['result']['sets'], true);
     $target = $rubber === 'relay' ? ($knockout ? 200 : 160) : ($knockout ? 120 : 100);
     $canPlay = false;
-    try { $service->assertCanPlay($match, $rubber, $knockout); $canPlay = true; } catch (\Illuminate\Validation\ValidationException) {}
+    $playReason = null;
+    try { $service->assertCanPlay($match, $rubber, $knockout); $canPlay = true; } catch (\Illuminate\Validation\ValidationException $exception) { $playReason = collect($exception->errors())->flatten()->first(); }
     $rubberStatus = $notRequired ? 'No se disputa · 3–0' : ($rubberDone ? 'Finalizado' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'En juego' : (($rubberCalled || $pendingMarker) ? 'Llamado' : 'Pendiente')));
 @endphp
 <section class="tc-rubber" wire:key="team-rubber-{{ $match['id'] }}-{{ $rubber }}">
@@ -22,15 +23,20 @@
             @endforeach
         </div>
         <div class="tc-rubber-foot"><span class="tc-caption">@if(isset($match['schedule'][$rubber]))Mesa {{ $match['schedule'][$rubber]['table'] }} · {{ \Carbon\Carbon::parse($match['schedule'][$rubber]['starts_at'])->format('d/m H:i') }}@else Sin mesa ni horario @endif</span>
-            @if($editable && $hasTeams && isset($match['lineups']))
+            @if($editable && $hasTeams)
                 <div class="tc-actions">
-                    @if($canPlay && !$rubberCalled && !$pendingMarker){{ ($this->callTeamRubberAction)(['match' => $match['id'], 'rubber' => $rubber]) }}@endif
+                    {{ ($this->teamScheduleAction)(['match' => $match['id'], 'rubber' => $rubber]) }}
+                    @if(!$rubberDone && !$rubberCalled && !$pendingMarker)
+                        @if($canPlay){{ ($this->callTeamRubberAction)(['match' => $match['id'], 'rubber' => $rubber]) }}
+                        @else<button type="button" disabled aria-disabled="true" title="{{ $playReason }}" class="tc-caption">Llamar</button>@endif
+                    @endif
                     @if(!$rubberDone && ($rubberCalled || $pendingMarker))
                         @if($pendingMarker && ($assignment['status'] ?? '') === 'pending'){{ ($this->retryTeamCallAction)(['match' => $match['id'], 'rubber' => $rubber]) }}@endif
                         {{ ($this->cancelTeamMarkerAction)(['match' => $match['id'], 'rubber' => $rubber]) }}
                     @endif
                     @if(($canPlay || $rubberDone) && !$pendingMarker){{ ($this->recordTeamRubberAction)(['match' => $match['id'], 'rubber' => $rubber]) }}@endif
                 </div>
+                @if(!$canPlay && !$rubberDone)<span class="tc-caption">{{ $playReason }}</span>@endif
             @endif
         </div>
     @endif

@@ -216,10 +216,22 @@ it('renders the administrator team match actions rather than only the public sco
     $component->call('unmountAction')->call('mountAction', 'callTeamRubber', ['match' => $match['id'], 'rubber' => 'single_1'])->assertOk()->assertSet('mountedActions.0.data.table', 1);
     $planned = app(\App\Services\TeamCompetitionService::class)->knockoutDisplay($competition->fresh()->state)[0];
     $component->call('unmountAction')->call('mountAction', 'teamSchedule', ['match' => $planned['id']])->assertOk()->assertSet('mountedActions.0.data.single_1_table', null);
+    $component->call('unmountAction')->call('mountAction', 'teamSchedule', ['match' => $match['id'], 'rubber' => 'single_2'])->assertOk();
+    $scheduleFields = $component->instance()->getSchema($component->instance()->getMountedActionSchemaName())->getFlatFields();
+    expect(collect($scheduleFields)->map(fn ($field) => $field->getName())->values()->all())->toBe(['single_2_table', 'single_2_starts_at']);
     $component->call('unmountAction')->call('mountAction', 'configureTeamPublic')->assertOk()->assertSet('mountedActions.0.data.web_enabled', false);
     $instance = $component->instance();
     $fields = collect($instance->getSchema($instance->getMountedActionSchemaName())->getComponents(withHidden:true))->map(fn ($field) => $field->getName())->all();
     expect($fields)->toContain('web_enabled','enabled','web_phase_ids','web_zone_slot_keys','rotation_seconds');
+});
+
+it('keeps individual call controls visible before the encounter formation is defined', function () {
+    [$modality, $competition, $match] = teamMarkerFixture();
+    app(\App\Services\TeamCompetitionService::class)->change($modality, function (&$state) { unset($state['matches'][0]['lineups']); });
+    \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+    \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])->assertOk()
+        ->assertSee('Llamar')->assertSee('Definí los dos equipos y sus formaciones antes de llamar la partida.')
+        ->assertSee('Programar Individual A')->assertSee('Programar Individual B')->assertSee('Programar Parejas')->assertSee('Programar Relevo');
 });
 
 it('publishes selected team phases and schedules on the web and OBS with separate controls', function () {

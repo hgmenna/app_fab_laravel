@@ -224,7 +224,10 @@ class ManageTeamCompetition extends Page
 
     public function teamScheduleAction(): Action
     {
-        return Action::make('teamSchedule')->label('Programar')->icon('heroicon-o-clock')->size('sm')->color('gray')->modalWidth('4xl')
+        $rubbers = ['single_1' => 'Individual A', 'single_2' => 'Individual B', 'double' => 'Parejas', 'relay' => 'Relevo'];
+
+        return Action::make('teamSchedule')->label(fn (array $arguments) => 'Programar'.(isset($arguments['rubber']) ? ' '.$rubbers[$arguments['rubber']] : ''))
+            ->icon('heroicon-o-clock')->size('xs')->color('gray')->modalWidth('lg')
             ->fillForm(function (array $arguments): array {
                 $match = $this->match($arguments['match']);
                 $data = [];
@@ -234,9 +237,12 @@ class ManageTeamCompetition extends Page
                 }
 
                 return $data;
-            })->schema(function (): array {
+            })->schema(function (array $arguments) use ($rubbers): array {
                 $fields = [];
-                foreach (['single_1' => 'Individual A', 'single_2' => 'Individual B', 'double' => 'Parejas', 'relay' => 'Relevo'] as $key => $label) {
+                foreach ($rubbers as $key => $label) {
+                    if (isset($arguments['rubber']) && $arguments['rubber'] !== $key) {
+                        continue;
+                    }
                     $fields[] = TextInput::make($key.'_table')->label($label.' · Mesa')->numeric()->integer()->minValue(1)->maxValue(9999);
                     $fields[] = DateTimePicker::make($key.'_starts_at')->label($label.' · Fecha y hora')->native(false);
                 }
@@ -244,8 +250,11 @@ class ManageTeamCompetition extends Page
                 return [Grid::make(2)->schema($fields)];
             })->modalDescription('Cada partida tiene mesa y horario propios. El relevo usa la mesa de parejas y comienza después. En eliminación se respeta el orden A, B, parejas y relevo. El relevo queda condicionado al resultado de los tres primeros partidos.')
             ->action(function (array $data, array $arguments, Action $action): void {
-                $schedule = [];
+                $schedule = $this->match($arguments['match'])['schedule'] ?? [];
                 foreach (TeamFivePinsRules::RUBBERS as $key) {
+                    if (isset($arguments['rubber']) && $arguments['rubber'] !== $key) {
+                        continue;
+                    }
                     $schedule[$key] = ['table' => $data[$key.'_table'] ?? null, 'starts_at' => $data[$key.'_starts_at'] ?? null];
                 }
                 $this->perform(fn () => app(TeamCompetitionService::class)->saveSchedule($this->modality(), $arguments['match'], $schedule), $action);

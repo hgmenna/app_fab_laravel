@@ -1,6 +1,6 @@
 @php
     $knockout = isset($match['round']);
-    $compactKnockout = $knockout && !($broadcastMatch ?? false);
+    $compactKnockout = $knockout && !$editable && !($broadcastMatch ?? false);
     $hasTeams = count(array_filter($match['teams'])) === 2;
     $completed = $match['result']['complete'] ?? false;
     $called = collect($match['calls'] ?? [])->contains(fn ($call, $key) => ($call['status'] ?? '') === 'called' && !isset($match['result']['scores'][$key][0]));
@@ -17,14 +17,14 @@
         @if($completed && !($match['bye'] ?? false))<p class="tc-caption">Puntos de encuentro: {{ $match['result']['winner'] === 0 ? 3 : 0 }} – {{ $match['result']['winner'] === 1 ? 3 : 0 }}</p>@endif
     </div>
     @if($match['preview'] ?? false)
-        @if($editable)<div class="tc-match-tools">{{ ($this->teamScheduleAction)(['match' => $match['id']]) }}</div>@endif
+        @if($editable)<div class="tc-match-tools">@foreach(\App\Services\TeamFivePinsRules::RUBBERS as $plannedRubber){{ ($this->teamScheduleAction)(['match' => $match['id'], 'rubber' => $plannedRubber]) }}@endforeach</div>@endif
         @foreach($match['schedule'] ?? [] as $plannedRubber => $planning)
             <div class="tc-caption" style="padding:.3rem .8rem">{{ ['single_1'=>'Individual A','single_2'=>'Individual B','double'=>'Parejas','relay'=>'Relevo'][$plannedRubber] }} · Mesa {{ $planning['table'] }} · {{ \Carbon\Carbon::parse($planning['starts_at'])->format('d/m H:i') }}</div>
         @endforeach
     @endif
     @if(!($match['bye'] ?? false) && !($match['preview'] ?? false))
         @if($compactKnockout)<details class="tc-ko-details" wire:ignore.self wire:key="team-knockout-details-{{ $match['id'] }}"><summary>Partidas y acciones</summary>@endif
-        @if($editable && $hasTeams)<div class="tc-match-tools">{{ ($this->teamResultAction)(['match' => $match['id']]) }} {{ ($this->teamScheduleAction)(['match' => $match['id']]) }}</div>@endif
+        @if($editable && $hasTeams)<div class="tc-match-tools">{{ ($this->teamResultAction)(['match' => $match['id']]) }}</div>@endif
         @if(!isset($match['lineups']))<div class="tc-match-tools"><span class="tc-caption">{{ $hasTeams ? 'Definir la formación de ambos equipos.' : 'Esperando los equipos de la ronda anterior.' }}</span></div>@endif
         @foreach(['single_1' => ['Individual A', [0]], 'single_2' => ['Individual B', [1]], 'double' => ['Parejas', [2,3]], 'relay' => ['Relevo', [4,5,6,7]]] as $rubber => [$rubberLabel, $positions])
             @include('partials.team-rubber', ['rubber' => $rubber, 'rubberLabel' => $rubberLabel, 'positions' => $positions])
