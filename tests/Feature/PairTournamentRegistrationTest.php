@@ -233,6 +233,33 @@ it('renders the administrator team match actions rather than only the public sco
     expect($fields)->toContain('web_enabled','enabled','web_phase_ids','web_zone_slot_keys','rotation_seconds');
 });
 
+it('hides teams selected in another zone and restores them when removed or the zone is deleted', function () {
+    [$modality, $teams] = teamCompetitionFixture(4);
+    app(\App\Services\TeamCompetitionService::class)->saveGroups($modality, [['name' => 'Zona A', 'teams' => []], ['name' => 'Zona B', 'teams' => []]]);
+    \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+    $page = \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])->call('mountAction', 'teamGroups')->assertOk();
+    $keys = array_keys($page->get('mountedActions')[0]['data']['groups']);
+    $options = function ($zone) use ($page): array {
+        $instance = $page->instance();
+        $field = collect($instance->getSchema($instance->getMountedActionSchemaName())->getFlatFields(withHidden: true))
+            ->first(fn ($field) => str_ends_with($field->getStatePath(), '.'.$zone.'.teams'));
+        return $field->getOptions();
+    };
+    expect($options($keys[1]))->toHaveKey($teams[0]->id);
+    $page->set('mountedActions.0.data.groups.'.$keys[0].'.teams', [$teams[0]->id])->assertOk();
+    expect($options($keys[1]))->not->toHaveKey($teams[0]->id)->toHaveKey($teams[1]->id);
+    expect($options($keys[0]))->toHaveKey($teams[0]->id);
+    $page->set('mountedActions.0.data.groups.'.$keys[1].'.teams', [$teams[1]->id])->assertOk();
+    expect($options($keys[0]))->not->toHaveKey($teams[1]->id);
+    $page->set('mountedActions.0.data.groups.'.$keys[0].'.teams', [])->assertOk();
+    expect($options($keys[1]))->toHaveKey($teams[0]->id);
+    $page->set('mountedActions.0.data.groups.'.$keys[0].'.teams', [$teams[0]->id])->assertOk();
+    $rows = $page->get('mountedActions')[0]['data']['groups'];
+    unset($rows[$keys[0]]);
+    $page->set('mountedActions.0.data.groups', $rows)->assertOk();
+    expect($options($keys[1]))->toHaveKey($teams[0]->id)->toHaveKey($teams[1]->id);
+});
+
 it('keeps individual call controls visible before the encounter formation is defined', function () {
     [$modality, $competition, $match] = teamMarkerFixture();
     app(\App\Services\TeamCompetitionService::class)->change($modality, function (&$state) { unset($state['matches'][0]['lineups']); });

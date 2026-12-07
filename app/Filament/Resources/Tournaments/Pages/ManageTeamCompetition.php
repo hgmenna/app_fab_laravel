@@ -160,7 +160,14 @@ class ManageTeamCompetition extends Page
                     ]),
                     Repeater::make('groups')->label('Zonas preliminares')->minItems(1)->schema([
                         TextInput::make('name')->label('Nombre')->required()->maxLength(255),
-                        Select::make('teams')->label('Equipos')->multiple()->searchable()->options(fn () => $this->labels())->maxItems(4),
+                        Select::make('teams')->label('Equipos')->multiple()->searchable()->live()->distinct()
+                            ->options(function (Select $component): array {
+                                $selected = array_map('intval', $component->getState() ?? []);
+                                $used = collect($component->getParentRepeater()?->getRawState() ?? [])
+                                    ->pluck('teams')->flatten()->map(fn ($id) => (int) $id)->diff($selected)->all();
+
+                                return array_diff_key($this->labels(), array_flip($used));
+                            })->maxItems(4),
                     ]),
                 ])->modalWidth('5xl')
                 ->action(fn (array $data, Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->saveGroups($this->modality(), $data['groups']), $action)),
