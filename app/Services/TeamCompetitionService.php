@@ -61,7 +61,7 @@ class TeamCompetitionService
                 }
                 $groups[] = ['id' => (string) Str::uuid(), 'name' => trim($row['name'] ?? '') ?: 'Zona '.($i + 1), 'teams' => $ids, 'slot_id' => null, 'confirmed' => false, 'penalties' => []];
             }
-            $state = ['groups' => $groups, 'matches' => [], 'knockout' => [], 'seed_order' => []];
+            $state = ['groups' => $groups, 'matches' => [], 'knockout' => [], 'seed_order' => [], 'table_count' => $state['table_count'] ?? null];
         });
     }
 
@@ -118,6 +118,9 @@ class TeamCompetitionService
                 $this->fail('La eliminación ya fue preparada. Retirala antes de corregir resultados de zonas.');
             }
             $match = $state[$stage][$index];
+            if (collect($match['calls'] ?? [])->contains(fn ($call) => ($call['status'] ?? '') === 'called') && $markerResult === null && $lineups != ($match['lineups'] ?? [])) {
+                $this->fail('Cancelá los llamados pendientes antes de cambiar la formación.');
+            }
             if ($markerResult !== null) {
                 $rubber = $markerResult['rubber'];
                 $assignment = $match['markers'][$rubber] ?? [];
@@ -266,6 +269,12 @@ class TeamCompetitionService
                     $this->fail('Cancelá el envío al marcador antes de cambiar su mesa u horario.');
                 }
             }
+            foreach ($state[$stage][$index]['calls'] ?? [] as $rubber => $call) {
+                if (($call['status'] ?? '') === 'called' && ! isset($state[$stage][$index]['result']['scores'][$rubber][0])
+                    && ($clean[$rubber] ?? null) != ($state[$stage][$index]['schedule'][$rubber] ?? null)) {
+                    $this->fail('Cancelá el llamado antes de cambiar la mesa u horario de esa partida.');
+                }
+            }
             $state[$stage][$index]['schedule'] = $clean;
         });
     }
@@ -403,10 +412,161 @@ class TeamCompetitionService
         $matches[$next]['teams'][$side] = $winner;
     }
 
+    public static function revision(array $match): string
+    {
+        return hash('sha256', json_encode($match, JSON_THROW_ON_ERROR));
+    }
+
+    public function assertCanPlay(array $match, string $rubber, bool $knockout): void
+    {
+        if (! in_array($rubber, TeamFivePinsRules::RUBBERS, true) || ($match['bye'] ?? false)
+            || count(array_filter($match['teams'])) !== 2 || ! isset($match['lineups'])) {
+            $this->fail('Definí los dos equipos y sus formaciones antes de llamar la partida.');
+        }
+        if (isset($match['result']['scores'][$rubber][0])) {
+            $this->fail('La partida ya tiene resultado.');
+        }
+        $target = $rubber === 'relay' ? ($knockout ? 200 : 160) : ($knockout ? 120 : 100);
+        $scores = $match['result']['scores'] ?? [];
+        $scores[$rubber] = [$target, 0];
+        app(TeamFivePinsRules::class)->result($scores, $knockout);
+    }
+
+    public function callRubber(TournamentModality $modality, string $matchId, string $rubber, int $table, string $startsAt, ?string $revision = null, ?array $markerTables = null): TeamCompetition
+    {
+        return $this->change($modality, function (&$state) use ($modality, $matchId, $rubber, $table, $startsAt, $revision, $markerTables) {
+            [$stage, $index] = $this->locateMatch($state, $matchId);
+            $match = $state[$stage][$index];
+            $this->checkRevision($match, $revision);
+            $this->assertCanPlay($match, $rubber, $stage === 'knockout');
+            if ($table < 1 || $table > 1000) {
+                $this->fail('Indicá una mesa entre 1 y 1000.');
+            }
+            if ($markerTables !== null && ! in_array($table, $markerTables, true)) {
+                $this->fail('La mesa ya no está disponible.');
+            }
+            if ($markerTables === null && isset($state['table_count']) && $table > $state['table_count']) {
+                $this->fail('La mesa supera la cantidad configurada para esta competencia.');
+            }
+            if (in_array($match['markers'][$rubber]['status'] ?? '', ['pending', 'sent'], true)) {
+                $this->fail('La partida ya está enviada al marcador.');
+            }
+            if (($match['calls'][$rubber]['status'] ?? '') === 'called') {
+                $this->fail('La partida ya fue llamada. Cancelá el llamado para cambiarla.');
+            }
+            $this->assertTableFree($modality, $matchId, $rubber, $table);
+            $schedule = $match['schedule'] ?? [];
+            $schedule[$rubber] = ['table' => $table, 'starts_at' => $startsAt];
+            // El mismo bloqueo del torneo protege la programación y la reserva de mesa.
+            $state = $this->saveSchedule($modality, $matchId, $schedule)->state;
+            $state[$stage][$index]['calls'][$rubber] = ['status' => 'called', 'table' => $table, 'called_at' => now()->toIso8601String()];
+        });
+    }
+
+    public function cancelRubberCall(TournamentModality $modality, string $matchId, string $rubber): TeamCompetition
+    {
+        return $this->change($modality, function (&$state) use ($matchId, $rubber) {
+            [$stage, $index] = $this->locateMatch($state, $matchId);
+            $match = $state[$stage][$index];
+            if (! in_array($rubber, TeamFivePinsRules::RUBBERS, true) || isset($match['result']['scores'][$rubber][0])) {
+                $this->fail('La partida ya tiene resultado o no es válida.');
+            }
+            if (in_array($match['markers'][$rubber]['status'] ?? '', ['pending', 'sent'], true)) {
+                $this->fail('Cancelá primero el envío al marcador.');
+            }
+            $state[$stage][$index]['calls'][$rubber]['status'] = 'cancelled';
+        });
+    }
+
+    public function recordRubber(TournamentModality $modality, string $matchId, string $rubber, array $points, ?string $revision = null): TeamCompetition
+    {
+        return $this->change($modality, function (&$state) use ($modality, $matchId, $rubber, $points, $revision) {
+            [$stage, $index] = $this->locateMatch($state, $matchId);
+            $match = $state[$stage][$index];
+            $this->checkRevision($match, $revision);
+            if (! in_array($rubber, TeamFivePinsRules::RUBBERS, true) || ! isset($match['lineups'])) {
+                $this->fail('Guardá primero la formación del enfrentamiento.');
+            }
+            $scores = $match['result']['scores'] ?? [];
+            $scores[$rubber] = $points;
+            $state = $this->saveResult($modality, $matchId, $scores, $match['lineups'])->state;
+        });
+    }
+
+    public function assertTableFree(TournamentModality $modality, string $matchId, string $rubber, int $table): void
+    {
+        if (in_array($table, $this->occupiedTables($modality, $matchId, $rubber), true)) {
+            $this->fail('Esa mesa está ocupada por otra partida del torneo.');
+        }
+    }
+
+    public function configuredTableCount(TournamentModality $modality): int
+    {
+        $state = TeamCompetition::where('tournament_modality_id', $modality->id)->first()?->state ?? [];
+
+        return max(1, (int) ($state['table_count'] ?? collect([...($state['matches'] ?? []), ...($state['knockout'] ?? [])])->flatMap(fn ($match) => collect($match['schedule'] ?? [])->pluck('table'))->max()));
+    }
+
+    public function availableTableOptions(TournamentModality $modality, string $matchId, string $rubber, ?array $markerTables = null): array
+    {
+        $occupied = $this->occupiedTables($modality, $matchId, $rubber);
+
+        return collect($markerTables ?? range(1, $this->configuredTableCount($modality)))->reject(fn ($number) => in_array((int) $number, $occupied, true))->mapWithKeys(fn ($number) => [(int) $number => 'Mesa '.$number])->all();
+    }
+
+    private function occupiedTables(TournamentModality $modality, string $matchId, string $rubber): array
+    {
+        $occupied = [];
+        $competitions = TeamCompetition::whereHas('tournamentModality', fn ($query) => $query->where('tournament_id', $modality->tournament_id))->get();
+        foreach ($competitions as $competition) {
+            foreach ([...$competition->state['matches'], ...$competition->state['knockout']] as $match) {
+                foreach (TeamFivePinsRules::RUBBERS as $key) {
+                    if ($match['id'] === $matchId && $key === $rubber) {
+                        continue;
+                    }
+                    if (isset($match['result']['scores'][$key][0])) {
+                        continue;
+                    }
+                    $called = ($match['calls'][$key]['status'] ?? '') === 'called';
+                    $sent = in_array($match['markers'][$key]['status'] ?? '', ['pending', 'sent'], true);
+                    if ($called || $sent) {
+                        $occupied[] = (int) ($match['schedule'][$key]['table'] ?? 0);
+                    }
+                }
+            }
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('five_quillas_matches')) {
+            $occupied = [...$occupied, ...\App\Models\FiveQuillasMatch::whereHas('phase.competition', fn ($query) => $query->where('tournament_id', $modality->tournament_id))
+                ->whereIn('status', ['called', 'in_progress'])->pluck('table_number')->map(fn ($number) => (int) $number)->all()];
+        }
+
+        return array_values(array_unique($occupied));
+    }
+
+    private function locateMatch(array $state, string $matchId): array
+    {
+        foreach (['matches', 'knockout'] as $stage) {
+            foreach ($state[$stage] as $index => $match) {
+                if ($match['id'] === $matchId) {
+                    return [$stage, $index];
+                }
+            }
+        }
+        $this->fail('El enfrentamiento ya no existe.');
+    }
+
+    private function checkRevision(array $match, ?string $revision): void
+    {
+        if ($revision !== null && ! hash_equals(self::revision($match), $revision)) {
+            $this->fail('Otro operador modificó el enfrentamiento. Cerrá la ventana y volvé a abrirla.');
+        }
+    }
+
     private function hasPlay(array $matches): bool
     {
         return collect($matches)->contains(fn ($match) => count(array_filter($match['result']['scores'] ?? [], fn ($pair) => isset($pair[0]))) > 0
-            || collect($match['markers'] ?? [])->contains(fn ($assignment) => in_array($assignment['status'], ['pending', 'sent'], true)));
+            || collect($match['markers'] ?? [])->contains(fn ($assignment) => in_array($assignment['status'], ['pending', 'sent'], true))
+            || collect($match['calls'] ?? [])->contains(fn ($call) => ($call['status'] ?? '') === 'called'));
     }
 
     private function fail(string $message): never

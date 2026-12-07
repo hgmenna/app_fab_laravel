@@ -22,6 +22,7 @@ class TeamCompetitionPublicController extends Controller
 
         return response()->view('public.team-competition', [
             'competition' => $competition, 'state' => $state, 'service' => $service, 'ranked' => $ranked,
+            'liveScores' => \App\Services\TeamMarkerService::liveScores($state),
             'playerNames' => \App\Models\Player::whereKey($playerIds)->get()->mapWithKeys(fn ($player) => [$player->id => $player->full_name])->all(),
             'labels' => $modality->registrations()->with('participants.player')->get()->mapWithKeys(fn ($team) => [$team->id => $team->competition_name])->all(),
             'slots' => $modality->slots()->pluck('name', 'id')->all(), 'editable' => false,

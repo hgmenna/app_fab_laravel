@@ -14,6 +14,45 @@ class TeamMarkerService
 {
     public function __construct(private MarkerApi $api, private TeamCompetitionService $competition) {}
 
+    public function call(TournamentModality $modality, string $matchId, string $rubber, int $table, string $startsAt, string $revision): void
+    {
+        $link = MarkerTournamentLink::where('tournament_id', $modality->tournament_id)->first();
+        $tables = null;
+        if ($link) {
+            $link = $this->link($modality);
+            $tables = app(TournamentMarkerService::class)->tableNumbers($link)['available'];
+            if (! in_array($table, $tables, true)) {
+                $this->fail('La mesa ya no está disponible.');
+            }
+        }
+        $this->competition->callRubber($modality, $matchId, $rubber, $table, $startsAt, $revision, $tables);
+        if ($link) {
+            try {
+                $this->send($modality, $matchId, $rubber);
+            } catch (\RuntimeException $exception) {
+                throw new \RuntimeException('La mesa quedó asignada y el envío está pendiente. Reintentá el llamado. '.$exception->getMessage(), previous: $exception);
+            }
+        }
+    }
+
+    public static function liveScores(array $state): array
+    {
+        $scores = [];
+        foreach ([...$state['matches'], ...$state['knockout']] as $match) {
+            foreach ($match['markers'] ?? [] as $assignment) {
+                if (! in_array($assignment['status'], ['pending', 'sent'], true)) {
+                    continue;
+                }
+                $score = \Illuminate\Support\Facades\Cache::get('team-marker-live:'.$assignment['id']);
+                if (is_array($score)) {
+                    $scores[$assignment['id']] = $score;
+                }
+            }
+        }
+
+        return $scores;
+    }
+
     private function link(TournamentModality $modality): MarkerTournamentLink
     {
         $link = MarkerTournamentLink::where('tournament_id', $modality->tournament_id)->first();
@@ -51,6 +90,7 @@ class TeamMarkerService
                 $this->fail('Guardá primero ambas formaciones y la mesa y horario de la partida (mesa entre 1 y 1000).');
             }
             $ko = $stage === 'knockout';
+            $this->competition->assertTableFree($modality, $matchId, $rubber, $table);
             $target = $rubber === 'relay' ? ($ko ? 200 : 160) : ($ko ? 120 : 100);
             $scores = $match['result']['scores'] ?? [];
             $scores[$rubber] = [$target, 0];
@@ -121,8 +161,14 @@ class TeamMarkerService
             }
             foreach ($response['matches'] as $result) {
                 [$matchId, $rubber, $assignment] = $pending[$result['id'] ?? ''] ?? [null, null, null];
-                if (! $assignment || $assignment['link'] !== $link->external_id || ($result['table'] ?? null) !== $assignment['payload']['table']
-                    || ($result['status'] ?? '') !== 'completed') {
+                if (! $assignment || $assignment['link'] !== $link->external_id || ($result['table'] ?? null) !== $assignment['payload']['table']) {
+                    continue;
+                }
+                if (in_array($result['status'] ?? '', ['ready', 'in_progress'], true) && is_array($result['points'] ?? null)
+                    && count($result['points']) === 2 && collect($result['points'])->every(fn ($point) => is_int($point))) {
+                    \Illuminate\Support\Facades\Cache::put('team-marker-live:'.$assignment['id'], ['status' => $result['status'], 'points' => $result['points']], 30);
+                }
+                if (($result['status'] ?? '') !== 'completed') {
                     continue;
                 }
                 $points = $result['sets'][0] ?? null;

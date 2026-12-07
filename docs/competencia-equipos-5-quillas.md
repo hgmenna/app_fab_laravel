@@ -33,11 +33,13 @@ Se pueden corregir resultados mientras no alteren enfrentamientos posteriores ya
 
 ## Marcador, overlay y zócalo
 
-Vincular el club desde la competencia por equipos con sus credenciales del marcador. Guardar la formación y programación; luego **Enviar al marcador / reintentar**, eligiendo la partida. Cada partida se envía a un solo set y con la distancia reglamentaria de su fase.
+La pantalla principal muestra enfrentamientos con cuatro partidas independientes y una llave visual de eliminación. El cuadro detallado de resultados y clasificación de cada zona se despliega debajo de sus enfrentamientos. Las herramientas generales se agrupan en Zonas, Eliminación y desempates, y Opciones.
+
+Vincular el club desde Opciones con sus credenciales del marcador. Guardar la formación y usar **Llamar** en la partida correspondiente: se elige una mesa libre y, si el marcador está vinculado, se envía automáticamente a su tablet. Sin vinculación, se reserva la mesa localmente. La cantidad de mesas sin marcador se configura en Opciones → Mesas de juego. No existe un segundo botón de envío. Cada partida se envía a un solo set y con la distancia reglamentaria de su fase.
 
 El envío incluye por cada lado el nombre del equipo y el jugador del individual, ambos jugadores de parejas o los cuatro relevistas ordenados. Marcador y overlay muestran «Equipo · integrante»; en parejas muestran ambos integrantes. En relevo muestran el integrante del tramo correspondiente al puntaje de su equipo: 40 puntos por integrante en zonas y 50 en eliminación. El zócalo recibe los mismos nombres. Los cambios de bola y la restauración de partidas conservan la identidad de cada equipo.
 
-El identificador de envío se guarda antes de contactar al marcador. Si la red falla, reintentar conserva ese identificador y evita duplicados. Mientras el envío esté pendiente o activo no se puede modificar su formación, mesa ni horario, ni cargar manualmente ese resultado. Para modificarlo, primero cancelar el envío; si la tablet ya confirmó el resultado, importarlo. Los resultados confirmados se importan al refrescar la página (cada diez segundos) o desde **Importar resultados del marcador**. No se cuentan como resultado los parciales sin confirmar.
+El identificador de envío se guarda antes de contactar al marcador. Si la red falla, **Reintentar llamado** conserva ese identificador y evita duplicados. Mientras el envío esté pendiente o activo no se puede modificar su formación, mesa ni horario, ni cargar manualmente ese resultado. **Cancelar llamado** cancela también su envío y libera la mesa; si la tablet ya confirmó el resultado, debe importarse. Sin marcador, el resultado se carga desde la propia partida. Las mesas ocupadas por otro partido no están disponibles. Los resultados confirmados se importan al refrescar la página (cada diez segundos) o desde Opciones → Importar resultados del marcador. Los parciales se muestran en vivo sin contarlos como resultados finales.
 
 ## Actualización
 

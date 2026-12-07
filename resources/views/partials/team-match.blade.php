@@ -1,28 +1,27 @@
-<div class="team-match">
-    <p><strong>{{ $labels[$match['teams'][0]] ?? 'A definir' }} — {{ $labels[$match['teams'][1]] ?? 'A definir' }}</strong></p>
-    @if($match['bye'] ?? false)<p>Avance por lugar libre.</p>
-    @else
-        @if(!isset($match['lineups']))<p><strong>Formaciones pendientes: definir ambos equipos antes de disputar el enfrentamiento.</strong></p>
-        @else
-            @foreach([0,1] as $side)
-                <p class="team-muted"><strong>{{ $labels[$match['teams'][$side]] ?? 'Equipo' }}</strong> ·
-                Individual A: {{ $playerNames[$match['lineups'][$side][0]] ?? '—' }} ·
-                Individual B: {{ $playerNames[$match['lineups'][$side][1]] ?? '—' }} ·
-                Parejas: {{ $playerNames[$match['lineups'][$side][2]] ?? '—' }} / {{ $playerNames[$match['lineups'][$side][3]] ?? '—' }} ·
-                Relevo: {{ collect(array_slice($match['lineups'][$side], 4))->map(fn ($id) => $playerNames[$id] ?? '—')->implode(' → ') }}</p>
-            @endforeach
-        @endif
-        <p class="team-result">Puntos de set: {{ $match['result']['sets'][0] ?? 0 }} — {{ $match['result']['sets'][1] ?? 0 }} · {{ ($match['result']['complete'] ?? false) ? 'Finalizado' : 'Pendiente / en curso' }}</p>
-        @foreach(['single_1' => 'Individual A', 'single_2' => 'Individual B', 'double' => 'Parejas', 'relay' => 'Relevo'] as $key => $label)
-            <span style="display:inline-block;margin-right:16px">{{ $label }}: {{ $match['result']['scores'][$key][0] ?? '—' }} / {{ $match['result']['scores'][$key][1] ?? '—' }}
-                @if(isset($match['schedule'][$key])) · Mesa {{ $match['schedule'][$key]['table'] }} · {{ \Carbon\Carbon::parse($match['schedule'][$key]['starts_at'])->format('d/m/Y H:i') }} @endif
-            </span>
-            @if(isset($match['markers'][$key]))<small>Marcador: {{ ['pending' => 'envío pendiente', 'sent' => 'enviado', 'imported' => 'resultado importado', 'cancelled' => 'cancelado'][$match['markers'][$key]['status']] ?? 'pendiente' }}</small>@endif
+@php
+    $knockout = isset($match['round']);
+    $hasTeams = count(array_filter($match['teams'])) === 2;
+    $completed = $match['result']['complete'] ?? false;
+    $called = collect($match['calls'] ?? [])->contains(fn ($call, $key) => ($call['status'] ?? '') === 'called' && !isset($match['result']['scores'][$key][0]));
+    $sent = collect($match['markers'] ?? [])->contains(fn ($item) => in_array($item['status'], ['pending', 'sent'], true));
+    $live = collect($match['markers'] ?? [])->contains(fn ($item) => ($liveScores[$item['id']]['status'] ?? '') === 'in_progress');
+    $started = collect($match['result']['scores'] ?? [])->contains(fn ($pair) => isset($pair[0]));
+    $status = $completed ? 'Finalizado' : ($live ? 'En juego' : (($called || $sent) ? 'Llamado' : ($started ? 'En curso' : 'Pendiente')));
+    $statusClass = $completed ? 'done' : ($live ? 'live' : (($called || $sent) ? 'called' : ''));
+@endphp
+<article class="tc-match {{ $completed ? 'is-completed' : ($live ? 'is-live' : (($called || $sent) ? 'is-called' : '')) }}" wire:key="team-encounter-{{ $match['id'] }}">
+    <div class="tc-match-top">
+        <div class="tc-match-meta"><span>Enfrentamiento {{ $encounterNumber ?? '' }}</span><span class="tc-pill {{ $statusClass }}">{{ ($match['bye'] ?? false) ? 'Avance por libre' : $status }}</span></div>
+        <div class="tc-versus"><strong>{{ $labels[$match['teams'][0]] ?? (($match['bye'] ?? false) ? 'LIBRE' : 'A definir') }}</strong><span class="tc-aggregate">{{ $match['result']['sets'][0] ?? 0 }} – {{ $match['result']['sets'][1] ?? 0 }}</span><strong>{{ $labels[$match['teams'][1]] ?? (($match['bye'] ?? false) ? 'LIBRE' : 'A definir') }}</strong></div>
+        @if($completed && !($match['bye'] ?? false))<p class="tc-caption">Puntos de encuentro: {{ $match['result']['winner'] === 0 ? 3 : 0 }} – {{ $match['result']['winner'] === 1 ? 3 : 0 }}</p>@endif
+    </div>
+    @if(!($match['bye'] ?? false))
+        @if($knockout)<details class="tc-ko-details" wire:ignore.self wire:key="team-knockout-details-{{ $match['id'] }}"><summary>Partidas y acciones</summary>@endif
+        @if($editable && $hasTeams)<div class="tc-match-tools">{{ ($this->teamResultAction)(['match' => $match['id']]) }} {{ ($this->teamScheduleAction)(['match' => $match['id']]) }}</div>@endif
+        @if(!isset($match['lineups']))<div class="tc-match-tools"><span class="tc-caption">{{ $hasTeams ? 'Definir la formación de ambos equipos.' : 'Esperando los equipos de la ronda anterior.' }}</span></div>@endif
+        @foreach(['single_1' => ['Individual A', [0]], 'single_2' => ['Individual B', [1]], 'double' => ['Parejas', [2,3]], 'relay' => ['Relevo', [4,5,6,7]]] as $rubber => [$rubberLabel, $positions])
+            @include('partials.team-rubber', ['rubber' => $rubber, 'rubberLabel' => $rubberLabel, 'positions' => $positions])
         @endforeach
-        @if($editable && count(array_filter($match['teams'])) === 2)
-            <div style="margin-top:10px">{{ ($this->teamResultAction)(['match' => $match['id']]) }}</div>
-            <div style="margin-top:10px">{{ ($this->teamMarkerAction)(['match' => $match['id']]) }} {{ ($this->cancelTeamMarkerAction)(['match' => $match['id']]) }}</div>
-        @endif
-        @if($editable)<div style="margin-top:10px">{{ ($this->teamScheduleAction)(['match' => $match['id']]) }}</div>@endif
+        @if($knockout)</details>@endif
     @endif
-</div>
+</article>

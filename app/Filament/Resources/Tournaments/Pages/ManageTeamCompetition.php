@@ -13,9 +13,11 @@ use App\Services\TeamFivePinsRules;
 use App\Services\TeamMarkerService;
 use App\Services\TournamentMarkerService;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -75,6 +77,7 @@ class ManageTeamCompetition extends Page
 
     private function perform(callable $callback, Action $action): void
     {
+        $this->authorizeCompetition();
         try {
             $callback();
         } catch (ValidationException $exception) {
@@ -94,7 +97,7 @@ class ManageTeamCompetition extends Page
 
     protected function getHeaderActions(): array
     {
-        return [
+        $actions = [
             $this->connectTeamMarkersAction(),
             Action::make('refreshTeamMarkers')->label('Importar resultados del marcador')
                 ->action(fn (Action $action) => $this->perform(fn () => app(TeamMarkerService::class)->refresh($this->modality()), $action)),
@@ -135,6 +138,12 @@ class ManageTeamCompetition extends Page
                     $competition->is_public = ! $competition->is_public;
                 }), $action)),
         ];
+
+        return [
+            ActionGroup::make([$actions[3], $actions[4]])->label('Zonas')->button()->icon('heroicon-o-squares-2x2'),
+            ActionGroup::make([$actions[7], $actions[8], $actions[5], $actions[6]])->label('Eliminación y desempates')->button(),
+            ActionGroup::make([$this->teamTablesAction(), $actions[0], $actions[1], $actions[9], $actions[2]])->label('Opciones')->button()->color('gray'),
+        ];
     }
 
     private function match(string $id): array
@@ -144,16 +153,10 @@ class ManageTeamCompetition extends Page
 
     public function teamResultAction(): Action
     {
-        return Action::make('teamResult')->label('Formación y resultados')->modalWidth('6xl')
+        return Action::make('teamResult')->label('Formación')->icon('heroicon-o-users')->size('sm')->color('gray')->modalWidth('6xl')
             ->fillForm(function (array $arguments): array {
                 $match = $this->match($arguments['match']);
                 $data = [];
-                foreach (TeamFivePinsRules::RUBBERS as $key) {
-                    foreach ([0, 1] as $side) {
-                        $data[$key.'_'.$side] = $match['result']['scores'][$key][$side] ?? null;
-                    }
-                }
-                $teams = app(TeamCompetitionService::class)->teams($this->modality());
                 foreach ([0, 1] as $side) {
                     foreach (range(0, 7) as $position) {
                         $data['line_'.$side.'_'.$position] = $match['lineups'][$side][$position] ?? null;
@@ -173,25 +176,12 @@ class ManageTeamCompetition extends Page
                         $fields[] = Select::make('line_'.$side.'_'.$position)->label(($labels[$team?->id] ?? 'Equipo').' · '.$role)->options($options)->required()->searchable();
                     }
                 }
-                $ko = isset($match['round']);
-                foreach (TeamFivePinsRules::RUBBERS as $key) {
-                    foreach ([0, 1] as $side) {
-                        $target = $key === 'relay' ? ($ko ? 200 : 160) : ($ko ? 120 : 100);
-                        $fields[] = TextInput::make($key.'_'.$side)->label(($labels[$match['teams'][$side]] ?? 'Equipo').' · '.match ($key) {
-                            'single_1' => 'Individual 1', 'single_2' => 'Individual 2', 'double' => 'Dobles', default => 'Relevo'
-                        }.' · a '.$target)
-                            ->numeric()->integer()->minValue(0)->helperText('Dejar ambos puntajes vacíos si todavía no se disputó.');
-                    }
-                }
 
                 return [Grid::make(2)->schema($fields)];
             })->modalDescription('D1 y D2 disputan los individuales; D3+D4 el dobles. En relevo se indican cuatro jugadores en orden. Zonas: todos los partidos; eliminación: omitir relevo únicamente con 3–0. Relevo en la misma mesa del dobles.')
             ->action(function (array $data, array $arguments, Action $action): void {
-                $scores = [];
+                $scores = $this->match($arguments['match'])['result']['scores'] ?? [];
                 $lineups = [];
-                foreach (TeamFivePinsRules::RUBBERS as $key) {
-                    $scores[$key] = [$data[$key.'_0'] ?? null, $data[$key.'_1'] ?? null];
-                }
                 foreach ([0, 1] as $side) {
                     foreach (range(0, 7) as $position) {
                         $lineups[$side][] = (int) $data['line_'.$side.'_'.$position];
@@ -203,7 +193,7 @@ class ManageTeamCompetition extends Page
 
     public function teamScheduleAction(): Action
     {
-        return Action::make('teamSchedule')->label('Mesas y horarios')->modalWidth('4xl')
+        return Action::make('teamSchedule')->label('Programar')->icon('heroicon-o-clock')->size('sm')->color('gray')->modalWidth('4xl')
             ->fillForm(function (array $arguments): array {
                 $match = $this->match($arguments['match']);
                 $data = [];
@@ -302,26 +292,103 @@ class ManageTeamCompetition extends Page
             ])->action(fn (array $data, Action $action) => $this->perform(fn () => app(TournamentMarkerService::class)->connect((int) $this->record->id, $data), $action));
     }
 
-    public function teamMarkerAction(): Action
+    public function retryTeamCallAction(): Action
     {
-        return Action::make('teamMarker')->label('Enviar al marcador / reintentar')
-            ->schema([Select::make('rubber')->label('Partida')->required()->options(['single_1' => 'Individual A', 'single_2' => 'Individual B', 'double' => 'Parejas', 'relay' => 'Relevo'])])
-            ->action(fn (array $data, array $arguments, Action $action) => $this->perform(fn () => app(TeamMarkerService::class)->send($this->modality(), $arguments['match'], $data['rubber']), $action));
+        return Action::make('retryTeamCall')->label('Reintentar llamado')->icon('heroicon-o-arrow-path')->size('xs')->color('info')
+            ->action(function (array $arguments, Action $action): void {
+                $this->perform(function () use ($arguments): void {
+                    if (($this->match($arguments['match'])['markers'][$arguments['rubber']]['status'] ?? '') !== 'pending') {
+                        throw ValidationException::withMessages(['marker' => 'No hay un llamado pendiente de reintento.']);
+                    }
+                    app(TeamMarkerService::class)->send($this->modality(), $arguments['match'], $arguments['rubber']);
+                }, $action);
+            });
     }
 
     public function cancelTeamMarkerAction(): Action
     {
-        return Action::make('cancelTeamMarker')->label('Cancelar envío al marcador')
-            ->requiresConfirmation()->schema([Select::make('rubber')->label('Partida')->required()->options(['single_1' => 'Individual A', 'single_2' => 'Individual B', 'double' => 'Parejas', 'relay' => 'Relevo'])])
-            ->action(fn (array $data, array $arguments, Action $action) => $this->perform(fn () => app(TeamMarkerService::class)->cancel($this->modality(), $arguments['match'], $data['rubber']), $action));
+        return Action::make('cancelTeamMarker')->label('Cancelar llamado')->icon('heroicon-o-x-mark')->size('xs')->color('danger')
+            ->requiresConfirmation()->action(function (array $arguments, Action $action): void {
+                $this->perform(function () use ($arguments): void {
+                    $match = $this->match($arguments['match']);
+                    if (in_array($match['markers'][$arguments['rubber']]['status'] ?? '', ['pending', 'sent'], true)) {
+                        app(TeamMarkerService::class)->cancel($this->modality(), $arguments['match'], $arguments['rubber']);
+                    }
+                    app(TeamCompetitionService::class)->cancelRubberCall($this->modality(), $arguments['match'], $arguments['rubber']);
+                }, $action);
+            });
+    }
+
+    public function callTeamRubberAction(): Action
+    {
+        return Action::make('callTeamRubber')->label('Llamar')->icon('heroicon-o-megaphone')->size('xs')->color('info')
+            ->modalHeading('Llamar partida')->modalDescription('Asigná mesa y horario. Si el club está vinculado, la partida se enviará a su tablet.')
+            ->fillForm(function (array $arguments): array {
+                $match = $this->match($arguments['match']);
+                $schedule = $match['schedule'][$arguments['rubber']] ?? [];
+                $peerTime = isset($match['round']) ? collect($this->state()['knockout'])->where('round', $match['round'])->map(fn ($peer) => $peer['schedule'][$arguments['rubber']]['starts_at'] ?? null)->filter()->first() : null;
+                return ['table' => $schedule['table'] ?? null, 'starts_at' => $schedule['starts_at'] ?? $peerTime ?? now()->startOfMinute()->format('Y-m-d H:i:s'), 'revision' => TeamCompetitionService::revision($match)];
+            })->schema(function (array $arguments): array {
+                $link = \App\Models\MarkerTournamentLink::where('tournament_id', $this->record->id)->first();
+                $table = Select::make('table')->options(function () use ($link, $arguments): array {
+                    try {
+                        return app(TeamCompetitionService::class)->availableTableOptions($this->modality(), $arguments['match'], $arguments['rubber'], $link ? app(TournamentMarkerService::class)->tableNumbers($link)['available'] : null);
+                    } catch (\RuntimeException $exception) {
+                        Notification::make()->danger()->title($exception->getMessage())->send();
+
+                        return [];
+                    }
+                })->native(false)->searchable()->helperText($link ? 'Mesas libres con tablet vinculada.' : 'Mesas libres de la competencia. La cantidad se configura en Opciones → Mesas de juego.');
+
+                return [Hidden::make('revision')->required(), $table->label('Mesa disponible')->required(), DateTimePicker::make('starts_at')->label('Fecha y hora')->seconds(false)->required()];
+            })->action(function (array $data, array $arguments, Action $action): void {
+                $this->perform(function () use ($data, $arguments): void {
+                    app(TeamMarkerService::class)->call($this->modality(), $arguments['match'], $arguments['rubber'], (int) $data['table'], $data['starts_at'], $data['revision']);
+                }, $action);
+            });
+    }
+
+    public function teamTablesAction(): Action
+    {
+        return Action::make('teamTables')->label('Mesas de juego')->fillForm(fn () => ['count' => app(TeamCompetitionService::class)->configuredTableCount($this->modality())])
+            ->schema([TextInput::make('count')->label('Cantidad de mesas')->numeric()->integer()->minValue(1)->maxValue(1000)->required()])
+            ->action(fn (array $data, Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->change($this->modality(), function (&$state) use ($data): void {
+                $state['table_count'] = (int) $data['count'];
+            }), $action));
+    }
+
+    public function recordTeamRubberAction(): Action
+    {
+        return Action::make('recordTeamRubber')->label('Cargar resultado')->icon('heroicon-o-pencil-square')->size('xs')->color('gray')
+            ->modalHeading('Resultado de la partida')->modalSubmitActionLabel('Guardar resultado')
+            ->fillForm(function (array $arguments): array {
+                $match = $this->match($arguments['match']);
+                $points = $match['result']['scores'][$arguments['rubber']] ?? [null, null];
+
+                return ['one' => $points[0], 'two' => $points[1], 'revision' => TeamCompetitionService::revision($match)];
+            })->schema(function (array $arguments): array {
+                $match = $this->match($arguments['match']);
+                $labels = $this->labels();
+
+                return [Hidden::make('revision')->required(), TextInput::make('one')->label($labels[$match['teams'][0]] ?? 'Equipo 1')->numeric()->integer()->minValue(0)->required(),
+                    TextInput::make('two')->label($labels[$match['teams'][1]] ?? 'Equipo 2')->numeric()->integer()->minValue(0)->required()];
+            })->action(fn (array $data, array $arguments, Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->recordRubber($this->modality(), $arguments['match'], $arguments['rubber'], [$data['one'], $data['two']], $data['revision']), $action));
     }
 
     public function refreshTeamMarkers(): void
     {
+        $this->authorizeCompetition();
         try {
             app(TeamMarkerService::class)->refresh($this->modality());
         } catch (\RuntimeException|ValidationException $exception) { /* El botón de importación permite consultar el error sin repetir avisos en cada refresco. */
         }
+    }
+
+    private function authorizeCompetition(): void
+    {
+        $user = auth()->user();
+        abort_unless(Filament::getCurrentPanel()?->getId() === 'admin' && $user instanceof User
+            && $user->canAccessTournament('ManageTournamentCompetition', $this->record), 403);
     }
 
     protected function getViewData(): array
@@ -331,7 +398,7 @@ class ManageTeamCompetition extends Page
         $service = app(TeamCompetitionService::class);
         $playerIds = collect([...$state['matches'], ...$state['knockout']])->flatMap(fn ($match) => collect($match['lineups'] ?? [])->flatten())->unique();
 
-        return ['state' => $state, 'labels' => $this->labels(), 'service' => $service, 'ranked' => $service->rankedTeams($state),
+        return ['state' => $state, 'labels' => $this->labels(), 'service' => $service, 'ranked' => $service->rankedTeams($state), 'liveScores' => TeamMarkerService::liveScores($state),
             'playerNames' => Player::whereKey($playerIds)->get()->mapWithKeys(fn ($player) => [$player->id => $player->full_name])->all(),
             'competition' => $competition, 'modalityName' => $this->modality()->modality->name,
             'slots' => $this->modality()->slots()->pluck('name', 'id')->all()];

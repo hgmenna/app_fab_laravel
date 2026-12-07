@@ -189,6 +189,67 @@ function teamMarkerFixture(): array
     return [$modality, $competition, $match, $lines];
 }
 
+it('calls an unlinked team rubber locally and reserves its table until a result or cancellation', function () {
+    [$modality, $competition, $match, $lines] = teamMarkerFixture();
+    Schema::withoutForeignKeyConstraints(fn () => \App\Models\MarkerTournamentLink::query()->delete());
+    \Illuminate\Support\Facades\Http::preventStrayRequests();
+    $service = app(\App\Services\TeamCompetitionService::class); $markers = app(\App\Services\TeamMarkerService::class);
+    $current = $competition->fresh()->state['matches'][0];
+    $revision = $service::revision($current);
+    $markers->call($modality, $match['id'], 'single_1', 1, '2027-04-17 10:00:00', $revision);
+    $state = $competition->fresh()->state;
+    expect($state['matches'][0]['calls']['single_1']['status'])->toBe('called')->and(isset($state['matches'][0]['markers']))->toBeFalse();
+    expect(fn () => $service->recordRubber($modality, $match['id'], 'single_1', [100,70], $revision))->toThrow(ValidationException::class);
+    $other = $state['matches'][1]; $teams = $service->teams($modality); $otherLines = [];
+    foreach ($other['teams'] as $id) { $ids = $teams[$id]->participantIds(); $otherLines[] = [...$ids,...$ids]; }
+    $service->saveResult($modality, $other['id'], [], $otherLines);
+    expect($service->availableTableOptions($modality, $other['id'], 'single_1'))->not->toHaveKey(1);
+    expect(fn () => $service->callRubber($modality, $other['id'], 'single_1', 1, '2027-04-17 11:00:00'))->toThrow(ValidationException::class);
+    expect(fn () => $service->saveGroups($modality, [['teams' => []]]))->toThrow(ValidationException::class);
+    $current = $competition->fresh()->state['matches'][0];
+    $service->recordRubber($modality, $match['id'], 'single_1', [100,70], $service::revision($current));
+    $service->callRubber($modality, $other['id'], 'single_1', 1, '2027-04-17 11:00:00');
+    $service->cancelRubberCall($modality, $other['id'], 'single_1');
+    expect($service->availableTableOptions($modality, $match['id'], 'single_2'))->toHaveKey(1);
+    \Illuminate\Support\Facades\Http::assertNothingSent();
+});
+
+it('one call automatically sends a linked rubber and shows live points without closing it', function () {
+    [$modality, $competition, $match] = teamMarkerFixture();
+    $id = null; $mode = 'live';
+    \Illuminate\Support\Facades\Http::fake(function ($request) use (&$id, &$mode) {
+        if (str_contains($request->url(), '/tables')) return \Illuminate\Support\Facades\Http::response(['tables' => [['number' => 1, 'linked' => true, 'available' => true]]]);
+        if ($request->method() === 'POST') { $id = $request['id']; return \Illuminate\Support\Facades\Http::response([]); }
+        return \Illuminate\Support\Facades\Http::response(['matches' => [['id' => $id, 'table' => 1, 'status' => $mode === 'live' ? 'in_progress' : 'completed', 'points' => [40,25], 'sets' => $mode === 'live' ? [] : [[100,70]]]]]);
+    });
+    $service = app(\App\Services\TeamCompetitionService::class); $markers = app(\App\Services\TeamMarkerService::class);
+    $markers->call($modality, $match['id'], 'single_1', 1, '2027-04-17 10:00:00', $service::revision($competition->fresh()->state['matches'][0]));
+    $state = $competition->fresh()->state;
+    expect($state['matches'][0]['calls']['single_1']['status'])->toBe('called')->and($state['matches'][0]['markers']['single_1']['status'])->toBe('sent');
+    expect($markers->refresh($modality))->toBe(0);
+    expect($markers::liveScores($state)[$id]['points'])->toBe([40,25]);
+    expect($competition->fresh()->state['matches'][0]['result']['scores']['single_1'])->toBe([null,null]);
+    expect(fn () => $service->recordRubber($modality, $match['id'], 'single_1', [100,70]))->toThrow(ValidationException::class);
+    $mode = 'finished'; expect($markers->refresh($modality))->toBe(1);
+    expect($competition->fresh()->state['matches'][0]['result']['scores']['single_1'])->toBe([100,70]);
+    expect($markers::liveScores($competition->fresh()->state))->not->toHaveKey($id);
+});
+
+it('renders team encounters and a visual knockout while retaining the detailed group results', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(4); $service = app(\App\Services\TeamCompetitionService::class);
+    $groups = $teams->chunk(2)->map(fn ($pair, $index) => ['name' => 'Zona '.($index+1), 'teams' => $pair->pluck('id')->all()])->values()->all();
+    $competition = $service->saveGroups($modality, $groups);
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    foreach ($competition->state['matches'] as $match) saveTeamMatch($modality, $match);
+    $service->change($modality, function (&$state) use ($teams) { $state['seed_order'] = $teams->pluck('id')->all(); });
+    $competition = $service->createKnockout($modality);
+    saveTeamMatch($modality, $competition->state['knockout'][0], true);
+    $competition->fresh()->update(['is_public' => true]);
+    $this->get(route('team-competition.public', $competition->public_slug))->assertOk()->assertSee('tc-encounters')->assertSee('tc-bracket')
+        ->assertSee('Semifinales')->assertSee('Final')->assertSee('No se disputa · 3–0')->assertSee('Cuadro de resultados y clasificación de la zona')
+        ->assertSee('vs. Equipo 1')->assertSee('Puntos encuentro:')->assertDontSee('wire:click')->assertDontSee('Enviar al marcador');
+});
+
 it('sends team and actual singles or doubles participants and safely retries the same assignment', function () {
     [$modality, $competition, $match, $lines] = teamMarkerFixture();
     \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response([])]);
