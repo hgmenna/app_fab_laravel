@@ -11,7 +11,7 @@
 @endphp
 <article class="tc-match {{ $completed ? 'is-completed' : '' }}" wire:key="team-encounter-{{ $match['id'] }}">
     <div class="tc-match-top">
-        <div class="tc-match-meta"><span>Enfrentamiento {{ $encounterNumber ?? '' }}</span><span class="tc-pill {{ $statusClass }}">{{ ($match['bye'] ?? false) ? 'Libre' : ($hasTeams ? $status : 'A definir') }}</span></div>
+        <div class="tc-match-meta"><span>Enfrentamiento {{ $encounterNumber ?? '' }}</span><span class="tc-pill {{ $statusClass }}" data-team-encounter-status>{{ ($match['bye'] ?? false) ? 'Libre' : ($hasTeams ? $status : 'A definir') }}</span></div>
         <div class="tc-versus"><strong>{{ $labels[$match['teams'][0]] ?? ((($match['bye'] ?? false) || ($match['seed_labels'][0] ?? '') === 'LIBRE') ? 'LIBRE' : 'A definir') }}</strong><span class="tc-aggregate">{{ ($match['preview'] ?? false) ? '—' : ($match['result']['sets'][0] ?? 0) }} – {{ ($match['preview'] ?? false) ? '—' : ($match['result']['sets'][1] ?? 0) }}</span><strong>{{ $labels[$match['teams'][1]] ?? ((($match['bye'] ?? false) || ($match['seed_labels'][1] ?? '') === 'LIBRE') ? 'LIBRE' : 'A definir') }}</strong></div>
     </div>
     @if(!($match['bye'] ?? false))

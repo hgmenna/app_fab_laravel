@@ -14,12 +14,12 @@
     try { $service->assertCanPlay($match, $rubber, $knockout); $canPlay = true; } catch (\Illuminate\Validation\ValidationException $exception) { $playReason = collect($exception->errors())->flatten()->first(); }
     $rubberStatus = $notRequired ? 'No se disputa' : ($rubberDone ? 'Finalizado' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'En juego' : (($rubberCalled || $pendingMarker) ? 'Llamado' : ($hasTeams ? 'Pendiente' : 'A definir'))));
 @endphp
-<section class="tc-rubber {{ $rubberDone ? 'is-completed' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'is-live' : (($rubberCalled || $pendingMarker) ? 'is-called' : '')) }}" wire:key="team-rubber-{{ $match['id'] }}-{{ $rubber }}">
-    <div class="tc-rubber-head"><div><span class="tc-rubber-name">{{ $rubberLabel }}</span> <span class="tc-rubber-target">a {{ $target }}</span></div><span class="tc-caption">{{ $rubberStatus }}</span></div>
+<section class="tc-rubber {{ $rubberDone ? 'is-completed' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'is-live' : (($rubberCalled || $pendingMarker) ? 'is-called' : '')) }}" data-team-assignment="{{ $pendingMarker ? $assignment['id'] : '' }}" wire:key="team-rubber-{{ $match['id'] }}-{{ $rubber }}">
+    <div class="tc-rubber-head"><div><span class="tc-rubber-name">{{ $rubberLabel }}</span> <span class="tc-rubber-target">a {{ $target }}</span></div><span class="tc-caption" data-team-status>{{ $rubberStatus }}</span></div>
     @if(!$notRequired)
         <div class="tc-players">
             @foreach([0,1] as $side)
-                @if($side === 1)<b class="tc-points"><span class="tc-score">{{ $displayPoints[0] ?? '—' }}</span><span>–</span><span class="tc-score">{{ $displayPoints[1] ?? '—' }}</span></b>@endif
+                @if($side === 1)<b class="tc-points"><span class="tc-score" data-team-score="0">{{ $displayPoints[0] ?? '—' }}</span><span>–</span><span class="tc-score" data-team-score="1">{{ $displayPoints[1] ?? '—' }}</span></b>@endif
                 <span>{{ isset($match['lineups'][$side]) ? collect($positions)->map(fn ($position) => $playerNames[$match['lineups'][$side][$position] ?? 0] ?? 'A definir')->implode($rubber === 'relay' ? ' → ' : ' / ') : 'A definir' }}</span>
             @endforeach
         </div>

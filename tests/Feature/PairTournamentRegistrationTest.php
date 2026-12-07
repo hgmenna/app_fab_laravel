@@ -510,6 +510,44 @@ it('cancels a called rubber clearing its table and time even after a repeated ca
     expect($service::rubberSchedule($competition->fresh()->state['matches'][0], 'single_1')['starts_at'])->toBe('2027-04-17 11:00:00');
 });
 
+it('polls team live scores independently and refreshes organization only when stored results change', function () {
+    [$modality, $competition, $match] = teamMarkerFixture();
+    $assignment = null; $points = [12, 7]; $mode = 'in_progress';
+    \Illuminate\Support\Facades\Http::fake(function ($request) use (&$assignment, &$points, &$mode) {
+        if (str_contains($request->url(), '/tables')) return \Illuminate\Support\Facades\Http::response(['tables' => [['number' => 1, 'linked' => true, 'available' => true]]]);
+        if ($request->method() === 'POST') { $assignment = $request['id']; return \Illuminate\Support\Facades\Http::response([]); }
+        return \Illuminate\Support\Facades\Http::response(['matches' => [['id' => $assignment, 'table' => 1, 'status' => $mode, 'points' => $points, 'sets' => $mode === 'completed' ? [[100, 70]] : []]]]);
+    });
+    $service = app(\App\Services\TeamCompetitionService::class);
+    app(\App\Services\TeamMarkerService::class)->call($modality, $match['id'], 'single_1', 1, '2027-04-17 10:00:00', $service::revision($competition->fresh()->state['matches'][0]));
+    $user = Mockery::mock(\App\Models\User::class)->makePartial();
+    $user->forceFill(['id' => 12]);
+    $user->shouldReceive('canAccessTournament')->with('ManageTournamentCompetition', Mockery::type(\App\Models\Tournament::class))->andReturn(true);
+    $this->actingAs($user);
+    $page = \Livewire\Livewire::test(\App\Livewire\TeamTournamentMarkerLive::class, ['modalityId' => $modality->id])->assertOk()
+        ->assertDispatched('team-marker-live', fn ($name, $params) => $params['scores'][$assignment]['points'] === [12, 7])
+        ->assertNotDispatched('team-competition-results-updated');
+    $points = [21, 9];
+    $page->call('pollScores')->assertOk()
+        ->assertDispatched('team-marker-live', fn ($name, $params) => $params['scores'][$assignment]['points'] === [21, 9])
+        ->assertNotDispatched('team-competition-results-updated');
+    $mode = 'completed';
+    app(\App\Services\TeamMarkerService::class)->refresh($modality);
+    $page->call('pollScores')->assertOk()->assertDispatched('team-competition-results-updated', modalityId: $modality->id);
+    expect($competition->fresh()->state['matches'][0]['result']['scores']['single_1'])->toBe([100, 70]);
+});
+
+it('rejects team live polling without permission to manage that tournament', function () {
+    [$modality] = teamMarkerFixture();
+    $user = Mockery::mock(\App\Models\User::class)->makePartial();
+    $user->forceFill(['id' => 13]);
+    $user->shouldReceive('canAccessTournament')->andReturn(false);
+    $this->actingAs($user);
+    \Illuminate\Support\Facades\Http::preventStrayRequests();
+    \Livewire\Livewire::test(\App\Livewire\TeamTournamentMarkerLive::class, ['modalityId' => $modality->id])->assertForbidden();
+    \Illuminate\Support\Facades\Http::assertNothingSent();
+});
+
 it('one call automatically sends a linked rubber and shows live points without closing it', function () {
     [$modality, $competition, $match] = teamMarkerFixture();
     $id = null; $mode = 'live';

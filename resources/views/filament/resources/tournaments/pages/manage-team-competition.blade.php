@@ -1,8 +1,9 @@
 <x-filament-panels::page class="fq-organization-page">
     @include('filament.resources.tournaments.pages.partials.competition-header-style')
     @include('filament.resources.tournaments.pages.partials.competition-info')
-    <div wire:poll.2s.keep-alive="refreshTeamMarkers">
-        @if($markerError)<p role="status">Marcador: {{ $markerError }} · Reintentando automáticamente.</p>@endif
+    <livewire:team-tournament-marker-live :modality-id="$modalityId" :key="'team-live-'.$modalityId" />
+    <div data-team-live-modality="{{ $modalityId }}">
         @include('partials.team-competition', ['editable' => true])
     </div>
+    @include('partials.team-marker-live-script')
 </x-filament-panels::page>

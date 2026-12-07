@@ -31,6 +31,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 
 class ManageTeamCompetition extends Page
@@ -545,6 +546,15 @@ class ManageTeamCompetition extends Page
             $this->markerError = null;
         } catch (\RuntimeException|ValidationException $exception) {
             $this->markerError = $exception instanceof ValidationException ? collect($exception->errors())->flatten()->first() : $exception->getMessage();
+        }
+    }
+
+    #[On('team-competition-results-updated')]
+    public function refreshTeamResults(int $modalityId): void
+    {
+        $this->authorizeCompetition();
+        if ($modalityId !== $this->modalityId) {
+            $this->skipRender();
         }
     }
 

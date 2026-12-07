@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Models\MarkerTournamentLink;
+use App\Models\TeamCompetition;
+use App\Models\TournamentModality;
+use App\Models\User;
+use App\Services\TeamMarkerService;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Isolate;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use RuntimeException;
+
+#[Isolate]
+class TeamTournamentMarkerLive extends Component
+{
+    #[Locked]
+    public int $modalityId;
+
+    #[Locked]
+    public ?string $error = null;
+
+    #[Locked]
+    public ?string $revision = null;
+
+    public function mount(int $modalityId): void
+    {
+        $this->modalityId = $modalityId;
+        $this->pollScores();
+    }
+
+    public function pollScores(): void
+    {
+        $modality = TournamentModality::with(['tournament', 'modality'])->findOrFail($this->modalityId);
+        $user = auth()->user();
+        abort_unless($user instanceof User && $user->canAccessTournament('ManageTournamentCompetition', $modality->tournament), 403);
+        abort_unless((int) $modality->modality->players_per_registration === 4, 404);
+        $this->error = null;
+        if (! MarkerTournamentLink::where('tournament_id', $modality->tournament_id)->exists()) {
+            return;
+        }
+        try {
+            $imported = app(TeamMarkerService::class)->refresh($modality);
+            $state = TeamCompetition::where('tournament_modality_id', $this->modalityId)->first()?->state;
+            $revision = hash('sha256', json_encode([$state['matches'] ?? [], $state['knockout'] ?? []]));
+            $this->dispatch('team-marker-live', modalityId: $this->modalityId, scores: (object) ($state ? TeamMarkerService::liveScores($state) : []));
+            if ($imported > 0 || ($this->revision !== null && $this->revision !== $revision)) {
+                $this->dispatch('team-competition-results-updated', modalityId: $this->modalityId);
+            }
+            $this->revision = $revision;
+        } catch (RuntimeException|ValidationException $exception) {
+            $this->error = $exception instanceof ValidationException ? collect($exception->errors())->flatten()->first() : $exception->getMessage();
+        }
+    }
+
+    public function render()
+    {
+        return view('livewire.team-tournament-marker-live');
+    }
+}
