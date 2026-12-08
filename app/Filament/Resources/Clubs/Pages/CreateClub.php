@@ -9,17 +9,24 @@ use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
+/** Componente administrativo CreateClub integrado al ciclo de vida y autorización de Filament. */
 class CreateClub extends CreateRecord
 {
     protected static string $resource = ClubResource::class;
 
     protected static ?string $title = 'Nuevo Club';
 
+    /**
+     * Define el destino después de completar la operación conservando el contexto administrativo. Contexto: CreateClub.
+     */
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
     }
 
+    /**
+     * Normaliza los datos del formulario antes de crear el registro. Contexto: CreateClub.
+     */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $user = Auth::user();
@@ -52,6 +59,9 @@ class CreateClub extends CreateRecord
         return $data;
     }
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores al alta del registro. Contexto: CreateClub.
+     */
     protected function afterCreate(): void
     {
         AdminNotifier::send($this, $this->record, 'creó', ['name']);

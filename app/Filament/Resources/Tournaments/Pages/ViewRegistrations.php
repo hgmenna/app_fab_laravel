@@ -15,6 +15,7 @@ use Filament\Schemas\Components\Tabs\Tab;
 
 
 
+/** Componente administrativo ViewRegistrations integrado al ciclo de vida y autorización de Filament. */
 class ViewRegistrations extends ViewRecord implements HasTable
 {
     use Tables\Concerns\InteractsWithTable;
@@ -23,6 +24,9 @@ class ViewRegistrations extends ViewRecord implements HasTable
 
     //protected static string $view = 'filament.resources.tournaments.pages.view-registrations';
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: ViewRegistrations.
+     */
     public function table(Table $table): Table
     {
         $tournament = $this->record;

@@ -15,6 +15,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use UnitEnum;
 
+/** Componente administrativo UserResource integrado al ciclo de vida y autorización de Filament. */
 class UserResource extends Resource
 {
     protected static ?string $model = User::class;
@@ -24,16 +25,25 @@ class UserResource extends Resource
     protected static ?string $recordTitleAttribute = 'name';
     protected static ?int $navigationSort = 20;
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: UserResource.
+     */
     public static function form(Schema $schema): Schema
     {
         return UserForm::configure($schema);
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: UserResource.
+     */
     public static function table(Table $table): Table
     {
         return UsersTable::configure($table);
     }
 
+    /**
+     * Registra las relaciones administrables desde la ficha del recurso. Contexto: UserResource.
+     */
     public static function getRelations(): array
     {
         return [
@@ -41,6 +51,9 @@ class UserResource extends Resource
         ];
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: UserResource.
+     */
     public static function getPages(): array
     {
         return [

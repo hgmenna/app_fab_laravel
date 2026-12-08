@@ -9,8 +9,12 @@ use Filament\Forms\Components\Select;
 use Filament\Schemas\Schema;
 use Filament\Schemas\Components\Utilities\Get;
 
+/** Esquema DisciplineForm: reúne campos y validaciones de presentación del formulario. */
 class DisciplineForm
 {
+    /**
+     * Define los campos, relaciones y validaciones del formulario del recurso. Contexto: DisciplineForm.
+     */
     public static function getFormSchema(): array
     {
             return [
@@ -57,6 +61,9 @@ class DisciplineForm
 
     }
 
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: DisciplineForm.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema->components(self::getFormSchema());

@@ -5,8 +5,14 @@ namespace App\Services;
 use App\Models\TournamentModality;
 use Illuminate\Validation\ValidationException;
 
+/** Aplica la política de visibilidad de zonas, fases y secciones del formato por equipos a cada canal de publicación. */
 class TeamCompetitionPublication
 {
+    /**
+     * Obtiene la configuración de publicación guardada o los valores iniciales de web y transmisión.
+     *
+     * @param array $state Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
+     */
     public function defaults(array $state, bool $enabled): array
     {
         return $state['publication'] ?? [
@@ -17,6 +23,11 @@ class TeamCompetitionPublication
         ];
     }
 
+    /**
+     * Relaciona los horarios presentes en las zonas con sus etiquetas para los filtros de publicación.
+     *
+     * @param array $state Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
+     */
     public function slotOptions(array $state, array $names = []): array
     {
         return collect($state['groups'])->mapWithKeys(fn ($group) => [
@@ -24,11 +35,21 @@ class TeamCompetitionPublication
         ])->all();
     }
 
+    /**
+     * Genera la clave estable de publicación de un horario, incluyendo las zonas sin horario.
+     *
+     * @param array $group Configuración de la zona con integrantes, confirmación y desempates.
+     */
     public function slotKey(array $group): string
     {
         return $group['slot_id'] ? 'slot_'.$group['slot_id'] : 'without_slot';
     }
 
+    /**
+     * Valida y almacena la configuración de publicación sin modificar las reglas ni los resultados deportivos.
+     *
+     * @param array $data Valores del formulario consumidor; se validan antes de modificar la competencia.
+     */
     public function save(TournamentModality $modality, array $data): void
     {
         app(TeamCompetitionService::class)->change($modality, function (&$state, $competition) use ($data): void {
@@ -72,6 +93,12 @@ class TeamCompetitionPublication
         });
     }
 
+    /**
+     * Filtra fases y zonas según la configuración de publicación del canal solicitado.
+     *
+     * @param array $source Estado completo de origen antes de aplicar los filtros de publicación.
+     * @param array $settings Opciones de visibilidad del canal solicitado.
+     */
     public function visibleState(array $source, array $settings, bool $broadcast = false): array
     {
         $state = $source;
@@ -96,6 +123,9 @@ class TeamCompetitionPublication
         return [$state, $phases];
     }
 
+    /**
+     * Interrumpe la operación con un error de validación que puede presentar el formulario consumidor.
+     */
     private function fail(string $field, string $message): never
     {
         throw ValidationException::withMessages([$field => $message]);

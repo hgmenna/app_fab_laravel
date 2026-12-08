@@ -21,11 +21,32 @@ class FiveQuillasMatch extends Model
         return hash('sha256', serialize($attributes));
     }
 
+    /**
+     * Define la relación belongsTo con FiveQuillasPhase del modelo FiveQuillasMatch.
+     */
     public function phase() { return $this->belongsTo(FiveQuillasPhase::class, 'phase_id'); }
+    /**
+     * Define la relación belongsTo con FiveQuillasGroup del modelo FiveQuillasMatch.
+     */
     public function group() { return $this->belongsTo(FiveQuillasGroup::class, 'group_id'); }
+    /**
+     * Define la relación belongsTo con FiveQuillasEntry del modelo FiveQuillasMatch.
+     */
     public function playerOne() { return $this->belongsTo(FiveQuillasEntry::class, 'player_one_entry_id'); }
+    /**
+     * Define la relación belongsTo con FiveQuillasEntry del modelo FiveQuillasMatch.
+     */
     public function playerTwo() { return $this->belongsTo(FiveQuillasEntry::class, 'player_two_entry_id'); }
+    /**
+     * Define la relación belongsTo con FiveQuillasEntry del modelo FiveQuillasMatch.
+     */
     public function winner() { return $this->belongsTo(FiveQuillasEntry::class, 'winner_entry_id'); }
+    /**
+     * Define la relación belongsTo con self del modelo FiveQuillasMatch.
+     */
     public function nextMatch() { return $this->belongsTo(self::class, 'next_match_id'); }
+    /**
+     * Define la relación belongsTo con self del modelo FiveQuillasMatch.
+     */
     public function loserNextMatch() { return $this->belongsTo(self::class, 'loser_next_match_id'); }
 }

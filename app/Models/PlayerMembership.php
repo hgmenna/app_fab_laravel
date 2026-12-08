@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
+/** Modelo de persistencia PlayerMembership y sus relaciones de dominio. */
 class PlayerMembership extends Model
 {
     use HasFactory;
@@ -37,31 +38,47 @@ class PlayerMembership extends Model
     |--------------------------------------------------------------------------
     */
 
+    /** Relaciona la afiliación y su estado de cuenta con el jugador titular. */
     public function player()
     {
         return $this->belongsTo(Player::class);
     }
 
+    /**
+     * Define la relación belongsTo con Membership del modelo PlayerMembership.
+     */
     public function membership()
     {
         return $this->belongsTo(Membership::class);
     }
 
+    /**
+     * Define la relación belongsTo con Club del modelo PlayerMembership.
+     */
     public function club()
     {
         return $this->belongsTo(Club::class);
     }
 
+    /**
+     * Define la relación hasMany con Payment del modelo PlayerMembership.
+     */
     public function payments()
     {
         return $this->hasMany(Payment::class);
     }
 
+    /**
+     * Define la relación morphMany con BankTransferOrderItem del modelo PlayerMembership.
+     */
     public function bankTransferOrderItems()
     {
         return $this->morphMany(BankTransferOrderItem::class, 'payable');
     }
 
+    /**
+     * Calcula el saldo de la afiliación a partir de sus cargos y pagos registrados.
+     */
     public function getBalanceAttribute(): float
     {
         return max(0, (float) $this->amount_due - (float) $this->amount_paid);
@@ -73,6 +90,7 @@ class PlayerMembership extends Model
     |--------------------------------------------------------------------------
     */
 
+    /** Recalcula el estado de pago y la habilitación deportiva desde los importes adeudado y acreditado. */
     public function refreshStatus(): void
     {
         if ($this->amount_paid >= $this->amount_due) {

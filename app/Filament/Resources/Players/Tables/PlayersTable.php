@@ -25,8 +25,12 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 
+/** Presentación PlayersTable: reúne columnas, filtros y controles del listado. */
 class PlayersTable
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: PlayersTable.
+     */
     public static function configure(Table $table): Table
     {
         return $table

@@ -8,13 +8,20 @@ use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\Select;
 use App\Models\Country;
 
+/** Esquema CityForm: reúne campos y validaciones de presentación del formulario. */
 class CityForm
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: CityForm.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema->components(self::schema());
     }
 
+    /**
+     * Construye el esquema de entrada utilizado por el formulario consumidor. Contexto: CityForm.
+     */
     public static function schema(): array
     {
         return [

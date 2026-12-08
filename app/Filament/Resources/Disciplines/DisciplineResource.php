@@ -16,12 +16,16 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use UnitEnum;
 
+/** Componente administrativo DisciplineResource integrado al ciclo de vida y autorización de Filament. */
 class DisciplineResource extends Resource
 {
     use ScopesToUserDisciplines;
 
     protected static ?string $model = Discipline::class;
 
+    /**
+     * Limita la consulta a disciplinas habilitadas para el usuario y permiso de la operación.
+     */
     protected static function applyDisciplineScope(\Illuminate\Database\Eloquent\Builder $query, array $disciplineIds): \Illuminate\Database\Eloquent\Builder
     {
         return $query->whereKey($disciplineIds ?: [-1]);
@@ -37,16 +41,25 @@ class DisciplineResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: DisciplineResource.
+     */
     public static function form(Schema $schema): Schema
     {
         return DisciplineForm::configure($schema);
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: DisciplineResource.
+     */
     public static function table(Table $table): Table
     {
         return DisciplinesTable::configure($table);
     }
 
+    /**
+     * Registra las relaciones administrables desde la ficha del recurso. Contexto: DisciplineResource.
+     */
     public static function getRelations(): array
     {
         return [
@@ -54,6 +67,9 @@ class DisciplineResource extends Resource
         ];
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: DisciplineResource.
+     */
     public static function getPages(): array
     {
         return [

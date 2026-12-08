@@ -5,8 +5,12 @@ namespace App\Services;
 use App\Models\Tournament;
 use Illuminate\Support\Facades\Storage;
 
+/** Prepara la identidad pública del torneo con una estructura común para todos los formatos de competencia. */
 class CompetitionPublicPresentation
 {
+    /**
+     * Prepara los datos comunes de identidad, sede, fechas, modalidad y logo para la vista pública del torneo.
+     */
     public function tournamentInfo(Tournament $tournament): array
     {
         $logo = $tournament->publicationLogoPath();

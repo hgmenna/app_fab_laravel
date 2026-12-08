@@ -10,8 +10,12 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
 
+/** Esquema MembershipForm: reúne campos y validaciones de presentación del formulario. */
 class MembershipForm
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: MembershipForm.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema->columns(2)->components([

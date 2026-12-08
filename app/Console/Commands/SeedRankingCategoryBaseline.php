@@ -10,6 +10,7 @@ use App\Models\Tournament;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
+/** Comando SeedRankingCategoryBaseline: entrada de consola para las operaciones administrativas del módulo. */
 class SeedRankingCategoryBaseline extends Command
 {
     /**

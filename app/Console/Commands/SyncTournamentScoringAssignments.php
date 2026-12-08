@@ -6,12 +6,16 @@ use App\Models\TournamentType;
 use App\Services\TournamentScoringService;
 use Illuminate\Console\Command;
 
+/** Comando SyncTournamentScoringAssignments: entrada de consola para las operaciones administrativas del módulo. */
 class SyncTournamentScoringAssignments extends Command
 {
     protected $signature = 'tournaments:sync-scoring {--type= : ID del tipo de torneo}';
 
     protected $description = 'Sincroniza las puntuaciones asignadas con las tablas vigentes de los tipos de torneo';
 
+    /**
+     * Ejecuta el comando SyncTournamentScoringAssignments y comunica su resultado por la consola.
+     */
     public function handle(TournamentScoringService $service): int
     {
         $query = TournamentType::query()

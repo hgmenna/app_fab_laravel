@@ -13,6 +13,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 use RuntimeException;
 
+/** Sincroniza el adaptador de equipos desde un componente aislado, con autorización y aviso de cambios persistidos. */
 #[Isolate]
 class TeamTournamentMarkerLive extends Component
 {
@@ -25,12 +26,18 @@ class TeamTournamentMarkerLive extends Component
     #[Locked]
     public ?string $revision = null;
 
+    /**
+     * Resuelve el registro solicitado y prepara el estado inicial del componente antes de mostrarlo.
+     */
     public function mount(int $modalityId): void
     {
         $this->modalityId = $modalityId;
         $this->pollScores();
     }
 
+    /**
+     * Autoriza la consulta, sincroniza puntajes y notifica cambios sin reconstruir toda la página operativa.
+     */
     public function pollScores(): void
     {
         $modality = TournamentModality::with(['tournament', 'modality'])->findOrFail($this->modalityId);
@@ -55,6 +62,9 @@ class TeamTournamentMarkerLive extends Component
         }
     }
 
+    /**
+     * Entrega la plantilla del componente con su estado de presentación actual.
+     */
     public function render()
     {
         return view('livewire.team-tournament-marker-live');

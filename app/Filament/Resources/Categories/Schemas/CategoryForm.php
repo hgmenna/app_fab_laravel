@@ -7,8 +7,12 @@ use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 
+/** Esquema CategoryForm: reúne campos y validaciones de presentación del formulario. */
 class CategoryForm
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: CategoryForm.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema

@@ -14,10 +14,17 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
+/** Adapta las partidas individuales al cliente común del marcador y valida sus importaciones deportivas. */
 class TournamentMarkerService
 {
+    /**
+     * Recibe las dependencias del contenedor; no consulta ni modifica la competencia al construir el servicio.
+     */
     public function __construct(private MarkerApi $api, private FiveQuillasCompetitionService $competition) {}
 
+    /**
+     * Construye la clave de puntaje público de una partida sin incluir credenciales del marcador.
+     */
     public static function publicScoreKey(int $matchId): string
     {
         return 'tournament-marker-score:'.$matchId;
@@ -41,6 +48,11 @@ class TournamentMarkerService
             ->all();
     }
 
+    /**
+     * Valida credenciales y vincula el club con el torneo conservando las asignaciones pendientes.
+     *
+     * @param array $credentials Datos de autenticación del club; no deben aparecer en vistas públicas ni registros.
+     */
     public function connect(int $tournamentId, array $credentials): void
     {
         $code = Str::lower(trim($credentials['institution']));
@@ -101,6 +113,9 @@ class TournamentMarkerService
         return $numbers;
     }
 
+    /**
+     * Coordina el llamado transaccional y el envío remoto de una partida individual.
+     */
     public function callAndSend(MarkerTournamentLink $link, FiveQuillasMatch $match, int $tableNumber, string $revision): void
     {
         $tables = $this->tableNumbers($link)['available'];
@@ -120,6 +135,9 @@ class TournamentMarkerService
         }
     }
 
+    /**
+     * Envía una asignación al marcador preservando su identificador para que el reintento no duplique la partida.
+     */
     public function send(MarkerTournamentLink $link, FiveQuillasMatch $match): void
     {
         $failure = DB::transaction(function () use ($link, $match): ?RuntimeException {
@@ -132,6 +150,9 @@ class TournamentMarkerService
         }
     }
 
+    /**
+     * Construye o reintenta una asignación mientras la partida está bloqueada para evitar envíos duplicados.
+     */
     private function sendLocked(MarkerTournamentLink $link, FiveQuillasMatch $match): ?RuntimeException
     {
         $match->loadMissing(['phase.competition', 'playerOne.player.category', 'playerTwo.player.category']);
@@ -185,6 +206,9 @@ class TournamentMarkerService
         return null;
     }
 
+    /**
+     * Calcula la revisión deportiva de los datos enviados al marcador.
+     */
     private function markerRevision(FiveQuillasMatch $match): string
     {
         return hash('sha256', implode(':', [
@@ -193,6 +217,9 @@ class TournamentMarkerService
         ]));
     }
 
+    /**
+     * Comprueba que la asignación siga correspondiendo a los participantes y formato actuales de la partida.
+     */
     private function matchesAssignment(MarkerMatchAssignment $assignment, FiveQuillasMatch $match): bool
     {
         return in_array($match->status, ['called', 'in_progress'], true)
@@ -200,11 +227,17 @@ class TournamentMarkerService
             && in_array($assignment->revision, [$this->markerRevision($match), $match->editRevision()], true);
     }
 
+    /**
+     * Obtiene la asignación pendiente o enviada que todavía corresponde a la partida vigente.
+     */
     public function outstanding(MarkerTournamentLink $link, FiveQuillasMatch $match): ?MarkerMatchAssignment
     {
         return $link->assignments()->where('five_quillas_match_id', $match->id)->whereIn('status', ['pending', 'sent'])->first();
     }
 
+    /**
+     * Solicita la cancelación al marcador antes de liberar la asignación local de la partida.
+     */
     public function cancel(MarkerTournamentLink $link, FiveQuillasMatch $match): void
     {
         $assignment = $this->outstanding($link, $match);
@@ -214,21 +247,21 @@ class TournamentMarkerService
         }
     }
 
+    /**
+     * Adapta el vínculo persistido a la consulta parametrizada de MarkerApi; no implementa otro protocolo de lectura.
+     *
+     * @param array $ids Identificadores externos de partidas del marcador.
+     */
     public function readMatches(MarkerTournamentLink $link, array $ids): array
     {
-        $matches = [];
-        foreach (array_chunk(array_values(array_unique($ids)), 30) as $chunk) {
-            $query = implode('&', array_map(fn ($id) => 'id='.rawurlencode($id), $chunk));
-            $data = $this->api->request('GET', '/matches?'.$query, token: $link->token);
-            if (! is_array($data['matches'] ?? null)) {
-                throw new RuntimeException('El marcador no devolvió las partidas.');
-            }
-            array_push($matches, ...$data['matches']);
-        }
-
-        return $matches;
+        return $this->api->matches($ids, $link->token);
     }
 
+    /**
+     * Consulta puntajes de asignaciones vigentes y, si se solicita, importa los resultados confirmados.
+     *
+     * @param iterable $assignments Asignaciones vigentes que relacionan partidas del torneo con el marcador.
+     */
     public function live(MarkerTournamentLink $link, iterable $assignments, bool $importResults = true): array
     {
         $scores = [];
@@ -259,6 +292,11 @@ class TournamentMarkerService
         return $scores;
     }
 
+    /**
+     * Entrega puntajes públicos recientes y consulta el marcador cuando no existe una copia vigente.
+     *
+     * @param array $matches Enfrentamientos de la fase o identificadores de partidas según el adaptador consumidor.
+     */
     public function publicScores(int $tournamentId, array $matches): array
     {
         $scores = [];
@@ -316,6 +354,9 @@ class TournamentMarkerService
         return $scores;
     }
 
+    /**
+     * Importa un resultado confirmado con bloqueo y validación de revisión antes de propagar al ganador.
+     */
     private function importResult(MarkerTournamentLink $link, MarkerMatchAssignment $assignment, array $sets): void
     {
         DB::transaction(function () use ($link, $assignment, $sets): void {

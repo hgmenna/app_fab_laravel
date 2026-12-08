@@ -7,10 +7,14 @@ use App\Services\AdminNotifier;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
+/** Componente administrativo EditFederation integrado al ciclo de vida y autorización de Filament. */
 class EditFederation extends EditRecord
 {
     protected static string $resource = FederationResource::class;
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: EditFederation.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -18,11 +22,17 @@ class EditFederation extends EditRecord
         ];
     }
 
+    /**
+     * Define el destino después de completar la operación conservando el contexto administrativo. Contexto: EditFederation.
+     */
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
     }
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores a la actualización del registro. Contexto: EditFederation.
+     */
     protected function afterSave(): void
     {
         // $this->record es el modelo recién creado

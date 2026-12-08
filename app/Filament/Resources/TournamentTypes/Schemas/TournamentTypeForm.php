@@ -15,8 +15,12 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 
+/** Esquema TournamentTypeForm: reúne campos y validaciones de presentación del formulario. */
 class TournamentTypeForm
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: TournamentTypeForm.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -275,6 +279,9 @@ class TournamentTypeForm
             ]);
     }
 
+    /**
+     * Identifica la disciplina de cinco quillas para aplicar únicamente sus campos reglamentarios.
+     */
     private static function isFiveQuillas(mixed $disciplineId): bool
     {
         return filled($disciplineId) && Discipline::query()

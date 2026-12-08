@@ -15,6 +15,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use UnitEnum;
 
+/** Componente administrativo CityResource integrado al ciclo de vida y autorización de Filament. */
 class CityResource extends Resource
 {
     protected static ?string $model = City::class;
@@ -24,16 +25,25 @@ class CityResource extends Resource
     protected static ?string $navigationLabel = 'Ciudades';
     protected static ?int $navigationSort = 24;
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: CityResource.
+     */
     public static function form(Schema $schema): Schema
     {
         return CityForm::configure($schema);
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: CityResource.
+     */
     public static function table(Table $table): Table
     {
         return CitiesTable::configure($table);
     }
 
+    /**
+     * Registra las relaciones administrables desde la ficha del recurso. Contexto: CityResource.
+     */
     public static function getRelations(): array
     {
         return [
@@ -41,6 +51,9 @@ class CityResource extends Resource
         ];
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: CityResource.
+     */
     public static function getPages(): array
     {
         return [

@@ -146,6 +146,9 @@ class TournamentScoringService
         return $this->orderedRules($typeRules);
     }
 
+    /**
+     * Obtiene las reglas de puntuación en el orden en que deben evaluarse para el tipo de torneo.
+     */
     private function orderedRules(array $rules): array
     {
         $rules = array_values($rules);
@@ -160,6 +163,9 @@ class TournamentScoringService
         return $rules;
     }
 
+    /**
+     * Indica si el tipo de torneo utiliza instancias oficiales para asignar resultados o puntuación.
+     */
     public function usesOfficialInstances(Tournament $tournament): bool
     {
         $tournament->loadMissing('type', 'discipline');
@@ -198,6 +204,9 @@ class TournamentScoringService
         ];
     }
 
+    /**
+     * Sincroniza las asignaciones de puntuación de los torneos asociados al tipo modificado.
+     */
     public function synchronizeTypeAssignments(TournamentType $type): void
     {
         $type->loadMissing('discipline');
@@ -501,6 +510,9 @@ class TournamentScoringService
             ? (float) $rule['points'] : 0.0;
     }
 
+    /**
+     * Aplica una regla de puntuación a la inscripción conservando las validaciones del servicio.
+     */
     private function applyRule(
         TournamentRegistration $registration,
         array $rule,

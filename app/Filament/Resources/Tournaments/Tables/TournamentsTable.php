@@ -28,8 +28,12 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Storage;
 
+/** Presentación TournamentsTable: reúne columnas, filtros y controles del listado. */
 class TournamentsTable
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: TournamentsTable.
+     */
     public static function configure(Table $table): Table
     {
         return $table

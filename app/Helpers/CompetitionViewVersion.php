@@ -2,6 +2,7 @@
 
 namespace App\Helpers;
 
+/** Componente CompetitionViewVersion del módulo Helpers: encapsula su responsabilidad dentro de la aplicación. */
 final class CompetitionViewVersion
 {
     /** La página y su consulta de resultados comparten la versión de estas vistas. */

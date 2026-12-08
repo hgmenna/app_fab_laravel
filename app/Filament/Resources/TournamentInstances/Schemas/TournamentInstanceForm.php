@@ -6,8 +6,12 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 
+/** Esquema TournamentInstanceForm: reúne campos y validaciones de presentación del formulario. */
 class TournamentInstanceForm
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: TournamentInstanceForm.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema

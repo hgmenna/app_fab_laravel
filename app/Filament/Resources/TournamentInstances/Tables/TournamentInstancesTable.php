@@ -10,8 +10,12 @@ use App\Services\AdminNotifier;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
+/** Presentación TournamentInstancesTable: reúne columnas, filtros y controles del listado. */
 class TournamentInstancesTable
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: TournamentInstancesTable.
+     */
     public static function configure(Table $table): Table
     {
         return $table

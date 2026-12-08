@@ -14,12 +14,16 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Collection;
 
+/** Componente MembershipRenewalConfirmation del módulo Mail: encapsula su responsabilidad dentro de la aplicación. */
 class MembershipRenewalConfirmation extends Mailable
 {
     use Queueable, SerializesModels;
 
     private string $pdfData;
 
+    /**
+     * Recibe las dependencias del contenedor; no consulta ni modifica la competencia al construir el servicio.
+     */
     public function __construct(
         public Membership $membership,
         public Collection $renewals,
@@ -33,6 +37,9 @@ class MembershipRenewalConfirmation extends Mailable
             ->output();
     }
 
+    /**
+     * Configura el asunto y remitente del mensaje de correo.
+     */
     public function envelope(): Envelope
     {
         return new Envelope(
@@ -40,6 +47,9 @@ class MembershipRenewalConfirmation extends Mailable
         );
     }
 
+    /**
+     * Selecciona la plantilla y los datos del cuerpo del mensaje de correo.
+     */
     public function content(): Content
     {
         return new Content(
@@ -48,6 +58,9 @@ class MembershipRenewalConfirmation extends Mailable
         );
     }
 
+    /**
+     * Define los documentos que se adjuntan al mensaje de correo.
+     */
     public function attachments(): array
     {
         return [
@@ -58,6 +71,9 @@ class MembershipRenewalConfirmation extends Mailable
         ];
     }
 
+    /**
+     * Prepara las clasificaciones, etiquetas y puntajes visibles del canal usando servicios de dominio.
+     */
     private function viewData(): array
     {
         return [

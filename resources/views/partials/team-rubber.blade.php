@@ -1,3 +1,4 @@
+{{-- Adaptación de una partida del enfrentamiento a los controles y puntajes comunes; recibe match, rubber, posiciones y lecturas temporales. --}}
 @php
     $rubberPoints = $match['result']['scores'][$rubber] ?? [null, null];
     $rubberDone = isset($rubberPoints[0]);
@@ -13,6 +14,7 @@
     $playReason = null;
     try { $service->assertCanPlay($match, $rubber, $knockout); $canPlay = true; } catch (\Illuminate\Validation\ValidationException $exception) { $playReason = collect($exception->errors())->flatten()->first(); }
     $rubberStatus = $notRequired ? 'No se disputa' : ($rubberDone ? 'Finalizado' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'En juego' : (($rubberCalled || $pendingMarker) ? 'Llamado' : ($hasTeams ? 'Pendiente' : 'A definir'))));
+    $operationStatus = $rubberDone ? 'completed' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'in_progress' : (($rubberCalled || $pendingMarker) ? 'called' : 'pending'));
 @endphp
 <section class="tc-rubber {{ $rubberDone ? 'is-completed' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'is-live' : (($rubberCalled || $pendingMarker) ? 'is-called' : '')) }}" data-team-assignment="{{ $pendingMarker ? $assignment['id'] : '' }}" wire:key="team-rubber-{{ $match['id'] }}-{{ $rubber }}">
     <div class="tc-rubber-head"><div><span class="tc-rubber-name">{{ $rubberLabel }}</span> <span class="tc-rubber-target">a {{ $target }}</span></div><span class="tc-caption" data-team-status>{{ $rubberStatus }}</span></div>
@@ -31,11 +33,12 @@
                         @if($canPlay){{ ($this->callTeamRubberAction)(['match' => $match['id'], 'rubber' => $rubber]) }}
                         @else<x-filament::icon-button icon="heroicon-o-megaphone" label="Llamar" :tooltip="$playReason" disabled size="xs" color="info" />@endif
                     @endif
-                    @if(!$rubberDone && ($rubberCalled || $pendingMarker))
+                    @if(\App\Services\CompetitionMatchOperations::canCancel($operationStatus))
                         @if($pendingMarker && ($assignment['status'] ?? '') === 'pending'){{ ($this->retryTeamCallAction)(['match' => $match['id'], 'rubber' => $rubber]) }}@endif
                         {{ ($this->cancelTeamMarkerAction)(['match' => $match['id'], 'rubber' => $rubber]) }}
                     @endif
                     @if(($canPlay || $rubberDone) && !$pendingMarker){{ ($this->recordTeamRubberAction)(['match' => $match['id'], 'rubber' => $rubber]) }}@endif
+                    @if(\App\Services\CompetitionMatchOperations::canReset($operationStatus) && !$pendingMarker){{ ($this->resetTeamRubberAction)(['match' => $match['id'], 'rubber' => $rubber]) }}@endif
                 </div>
             @endif
         </div>

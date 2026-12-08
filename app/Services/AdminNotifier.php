@@ -13,8 +13,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
 
+/** Servicio AdminNotifier: concentra las operaciones reutilizables de su responsabilidad de dominio. */
 class AdminNotifier
 {
+    /**
+     * Emite la notificación administrativa de una operación realizada sobre varios registros.
+     */
     public static function notifyBulkAction(
         mixed $action,
         string $operation,
@@ -29,6 +33,9 @@ class AdminNotifier
         ));
     }
 
+    /**
+     * Emite la notificación administrativa de una operación sobre un registro.
+     */
     public static function notifyAction(
         mixed $action,
         ?Page $pageInstance,
@@ -102,6 +109,9 @@ class AdminNotifier
         }
     }
 
+    /**
+     * Obtiene los usuarios que deben recibir las notificaciones administrativas del contexto.
+     */
     public static function recipients(): Collection
     {
         $user = Auth::user();
@@ -119,6 +129,9 @@ class AdminNotifier
             ->values();
     }
 
+    /**
+     * Obtiene las direcciones de correo permitidas para los destinatarios de la notificación.
+     */
     public static function recipientEmails(): array
     {
         return self::recipients()
@@ -129,6 +142,9 @@ class AdminNotifier
             ->all();
     }
 
+    /**
+     * Envía la notificación agrupada de una operación administrativa múltiple.
+     */
     public static function sendBulk(
         iterable $records,
         string $operation,
@@ -172,6 +188,9 @@ class AdminNotifier
         self::sendEmail($recipients, new SystemActivityEmailNotification($title, $message));
     }
 
+    /**
+     * Prepara el aviso de una excepción para los destinatarios administrativos configurados.
+     */
     public static function sendException(Throwable $e): void
     {
         // Usuario que generó el error (si existe)
@@ -197,6 +216,9 @@ class AdminNotifier
         self::sendEmail($recipients, new SystemActivityEmailNotification($title, $message));
     }
 
+    /**
+     * Envía el aviso administrativo por correo a los destinatarios habilitados.
+     */
     private static function sendEmail(Collection $recipients, SystemActivityEmailNotification $notification): void
     {
         try {

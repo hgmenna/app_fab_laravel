@@ -7,6 +7,7 @@ use Throwable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 
+/** Componente Handler del módulo Exceptions: encapsula su responsabilidad dentro de la aplicación. */
 class Handler extends ExceptionHandler
 {
     protected $dontReport = [];
@@ -17,6 +18,9 @@ class Handler extends ExceptionHandler
         'password_confirmation',
     ];
 
+    /**
+     * Registra los callbacks de reporte y presentación de excepciones de la aplicación.
+     */
     public function register(): void
     {
         $this->reportable(function (Throwable $e) {
@@ -27,6 +31,9 @@ class Handler extends ExceptionHandler
         });
     }
 
+    /**
+     * Convierte la excepción en una respuesta HTTP adecuada al canal y entorno de la solicitud.
+     */
     public function render($request, Throwable $e)
     {
         if ($request->is('admin') || $request->is('admin/*')) {

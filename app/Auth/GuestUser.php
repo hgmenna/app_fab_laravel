@@ -5,6 +5,7 @@ namespace App\Auth;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
 
+/** Componente GuestUser del módulo Auth: encapsula su responsabilidad dentro de la aplicación. */
 class GuestUser extends User
 {
     protected $attributes = [
@@ -12,6 +13,9 @@ class GuestUser extends User
         'email' => 'guest@example.com',
     ];
 
+    /**
+     * Recibe las dependencias del contenedor; no consulta ni modifica la competencia al construir el servicio.
+     */
     public function __construct()
     {
         parent::__construct();
@@ -33,6 +37,9 @@ class GuestUser extends User
         return 0;
     }
 
+    /**
+     * Define el campo utilizado por el proveedor de autenticación para identificar al usuario invitado.
+     */
     public function getAuthIdentifierName()
     {
         return 'id';

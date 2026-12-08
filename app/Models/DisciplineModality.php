@@ -5,22 +5,32 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
+/** Modelo de persistencia DisciplineModality y sus relaciones de dominio. */
 class DisciplineModality extends Model
 {
     protected $fillable = ['discipline_id', 'name', 'code', 'players_per_registration', 'order', 'is_active'];
 
     protected $casts = ['players_per_registration' => 'integer', 'is_active' => 'boolean'];
 
+    /**
+     * Define la relación belongsTo con Discipline del modelo DisciplineModality.
+     */
     public function discipline()
     {
         return $this->belongsTo(Discipline::class);
     }
 
+    /**
+     * Define la relación hasMany con TournamentModality del modelo DisciplineModality.
+     */
     public function tournamentModalities()
     {
         return $this->hasMany(TournamentModality::class);
     }
 
+    /**
+     * Registra los eventos del modelo que mantienen sus datos derivados y restricciones al persistir cambios.
+     */
     protected static function booted(): void
     {
         static::saving(function (self $modality): void {

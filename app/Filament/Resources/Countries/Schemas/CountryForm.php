@@ -7,8 +7,12 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
 
+/** Esquema CountryForm: reúne campos y validaciones de presentación del formulario. */
 class CountryForm
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: CountryForm.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema

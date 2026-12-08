@@ -21,6 +21,7 @@ use Filament\Actions\Action;
 use App\Helpers\FabPath;
 use Barryvdh\DomPDF\Facade\Pdf;
 
+/** Componente administrativo CategoryChangesReport integrado al ciclo de vida y autorización de Filament. */
 class CategoryChangesReport extends Page implements HasTable
 {
     use InteractsWithTable;
@@ -31,6 +32,9 @@ class CategoryChangesReport extends Page implements HasTable
 
     protected string $view = 'filament.resources.players.pages.category-changes-report';
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: CategoryChangesReport.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -71,6 +75,9 @@ class CategoryChangesReport extends Page implements HasTable
         ];
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: CategoryChangesReport.
+     */
     public function table(Table $table): Table
     {
         return $table

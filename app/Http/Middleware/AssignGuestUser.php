@@ -8,8 +8,12 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\User;
 use Symfony\Component\HttpFoundation\Response;
 
+/** Middleware AssignGuestUser: aplica restricciones de acceso o contexto a la solicitud entrante. */
 class AssignGuestUser
 {
+    /**
+     * Procesa la solicitud y aplica las restricciones del middleware AssignGuestUser antes de continuar.
+     */
     public function handle(Request $request, Closure $next): Response
     {
         if (Auth::guest()) {

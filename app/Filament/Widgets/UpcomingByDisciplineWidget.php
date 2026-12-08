@@ -7,6 +7,7 @@ use App\Models\Discipline;
 use Filament\Facades\Filament;
 use Filament\Widgets\Widget;
 
+/** Componente administrativo UpcomingByDisciplineWidget integrado al ciclo de vida y autorización de Filament. */
 class UpcomingByDisciplineWidget extends Widget
 {
     protected static bool $isLazy = false;
@@ -17,6 +18,9 @@ class UpcomingByDisciplineWidget extends Widget
 
     protected int|string|array $columnSpan = 'full';
 
+    /**
+     * Prepara los datos de presentación sin recalcular reglas deportivas dentro de las plantillas.
+     */
     protected function getViewData(): array
     {
         $disciplines = Discipline::query()

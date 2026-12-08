@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/** Modelo de persistencia TournamentSlot y sus relaciones de dominio. */
 class TournamentSlot extends Model
 {
     use HasFactory;
@@ -25,6 +26,9 @@ class TournamentSlot extends Model
         'is_active' => 'boolean',
     ];
 
+    /**
+     * Define la relación belongsTo con Tournament del modelo TournamentSlot.
+     */
     protected static function booted(): void
     {
         static::saving(function (self $slot): void {
@@ -34,21 +38,33 @@ class TournamentSlot extends Model
         });
     }
 
+    /**
+     * Define la relación belongsTo con Tournament del modelo TournamentSlot.
+     */
     public function tournament()
     {
         return $this->belongsTo(Tournament::class);
     }
 
+    /**
+     * Define la relación hasMany con TournamentRegistration del modelo TournamentSlot.
+     */
     public function registrations()
     {
         return $this->hasMany(TournamentRegistration::class, 'tournament_slot_id');
     }
 
+    /**
+     * Define la relación belongsTo con TournamentModality del modelo TournamentSlot.
+     */
     public function tournamentModality()
     {
         return $this->belongsTo(TournamentModality::class);
     }
 
+    /**
+     * Cuenta los lugares ocupados para comprobar el cupo del horario.
+     */
     public function occupiedPlaces(): int
     {
         return $this->registrations()

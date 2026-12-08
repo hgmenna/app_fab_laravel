@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** Modelo de persistencia PlayerCategoryPromotion y sus relaciones de dominio. */
 class PlayerCategoryPromotion extends Model
 {
     /** Un ascenso pendiente tampoco puede apuntar a categorías de otra disciplina. */
@@ -32,16 +33,25 @@ class PlayerCategoryPromotion extends Model
         'applied_at' => 'datetime',
     ];
 
+    /**
+     * Define la relación belongsTo con Player del modelo PlayerCategoryPromotion.
+     */
     public function player()
     {
         return $this->belongsTo(Player::class);
     }
 
+    /**
+     * Define la relación belongsTo con Category del modelo PlayerCategoryPromotion.
+     */
     public function previousCategory()
     {
         return $this->belongsTo(Category::class, 'previous_category_id');
     }
 
+    /**
+     * Define la relación belongsTo con Category del modelo PlayerCategoryPromotion.
+     */
     public function newCategory()
     {
         return $this->belongsTo(Category::class, 'new_category_id');

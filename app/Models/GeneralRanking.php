@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** Modelo de persistencia GeneralRanking y sus relaciones de dominio. */
 class GeneralRanking extends Model
 {
     //
@@ -28,6 +29,9 @@ class GeneralRanking extends Model
         'player_id',
     ];
 
+    /**
+     * Define la relación belongsTo con Player del modelo GeneralRanking.
+     */
     public function player()
     {
         return $this->belongsTo(Player::class);

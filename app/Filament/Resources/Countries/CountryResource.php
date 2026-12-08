@@ -17,6 +17,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use UnitEnum;
 
+/** Componente administrativo CountryResource integrado al ciclo de vida y autorización de Filament. */
 class CountryResource extends Resource
 {
     protected static ?string $model = Country::class;
@@ -26,21 +27,33 @@ class CountryResource extends Resource
     protected static ?string $navigationLabel = 'Países';
     protected static ?int $navigationSort = 21;
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: CountryResource.
+     */
     public static function form(Schema $schema): Schema
     {
         return CountryForm::configure($schema);
     }
 
+    /**
+     * Configura la presentación de consulta de los datos del registro. Contexto: CountryResource.
+     */
     public static function infolist(Schema $schema): Schema
     {
         return CountryInfolist::configure($schema);
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: CountryResource.
+     */
     public static function table(Table $table): Table
     {
         return CountriesTable::configure($table);
     }
 
+    /**
+     * Registra las relaciones administrables desde la ficha del recurso. Contexto: CountryResource.
+     */
     public static function getRelations(): array
     {
         return [
@@ -48,6 +61,9 @@ class CountryResource extends Resource
         ];
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: CountryResource.
+     */
     public static function getPages(): array
     {
         return [

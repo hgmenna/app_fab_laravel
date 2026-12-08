@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use RuntimeException;
 
+/** Servicio MarkerPilot: concentra las operaciones reutilizables de su responsabilidad de dominio. */
 final class MarkerPilot
 {
     private const CACHE_KEY = 'marker:temporary-pilot';
@@ -28,6 +29,9 @@ final class MarkerPilot
         return $pilot;
     }
 
+    /**
+     * Habilita la configuración temporal del piloto después de validar su conexión y alcance de torneo.
+     */
     public static function enable(int $tournament, string $url, string $key, MarkerApi $api): void
     {
         $url = rtrim(trim($url), '/');
@@ -54,6 +58,9 @@ final class MarkerPilot
         }
     }
 
+    /**
+     * Retira la configuración temporal del piloto y restablece la conexión habitual del marcador.
+     */
     public static function stop(): void
     {
         Cache::forget(self::CACHE_KEY);

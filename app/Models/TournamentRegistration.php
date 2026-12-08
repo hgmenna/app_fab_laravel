@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
+/** Modelo de persistencia TournamentRegistration y sus relaciones de dominio. */
 class TournamentRegistration extends Model
 {
     use HasFactory;
@@ -57,6 +58,9 @@ class TournamentRegistration extends Model
         });
     }
 
+    /**
+     * Define la relación belongsTo con Tournament del modelo TournamentRegistration.
+     */
     public function tournament()
     {
         return $this->belongsTo(Tournament::class);
@@ -80,21 +84,33 @@ class TournamentRegistration extends Model
         }
     }
 
+    /**
+     * Define la relación morphMany con BankTransferOrderItem del modelo TournamentRegistration.
+     */
     public function bankTransferOrderItems()
     {
         return $this->morphMany(BankTransferOrderItem::class, 'payable');
     }
 
+    /**
+     * Define la relación belongsTo con TournamentModality del modelo TournamentRegistration.
+     */
     public function tournamentModality()
     {
         return $this->belongsTo(TournamentModality::class);
     }
 
+    /**
+     * Define la relación hasMany con TournamentRegistrationParticipant del modelo TournamentRegistration.
+     */
     public function participants()
     {
         return $this->hasMany(TournamentRegistrationParticipant::class)->orderBy('position');
     }
 
+    /**
+     * Obtiene los identificadores de integrantes que participan en la inscripción.
+     */
     public function participantIds(): array
     {
         if ($this->relationLoaded('participants')) {
@@ -118,6 +134,9 @@ class TournamentRegistration extends Model
             ->all();
     }
 
+    /**
+     * Construye los nombres de los integrantes para presentar la inscripción.
+     */
     public function getParticipantNamesAttribute(): string
     {
         $participants = $this->relationLoaded('participants')
@@ -139,11 +158,17 @@ class TournamentRegistration extends Model
             ->implode(' / ');
     }
 
+    /**
+     * Define la relación belongsTo con TournamentSlot del modelo TournamentRegistration.
+     */
     public function getCompetitionNameAttribute(): string
     {
         return filled($this->team_name) ? trim($this->team_name) : $this->participant_names;
     }
 
+    /**
+     * Define la relación belongsTo con TournamentSlot del modelo TournamentRegistration.
+     */
     public function competitionCategories(): array
     {
         $players = $this->participants->pluck('player')->filter();
@@ -153,32 +178,50 @@ class TournamentRegistration extends Model
         return $players->mapWithKeys(fn ($player) => [$player->id => $player->category?->name ?? 'Sin categoría'])->all();
     }
 
+    /**
+     * Define la relación belongsTo con TournamentSlot del modelo TournamentRegistration.
+     */
     public function slot()
     {
         return $this->belongsTo(TournamentSlot::class, 'tournament_slot_id');
     }
 
+    /**
+     * Define la relación belongsTo con Player del modelo TournamentRegistration.
+     */
     public function player()
     {
         return $this->belongsTo(Player::class);
     }
 
+    /**
+     * Define la relación belongsTo con Player del modelo TournamentRegistration.
+     */
     public function partner()
     {
         return $this->belongsTo(Player::class, 'partner_player_id');
     }
 
+    /**
+     * Define la relación belongsTo con TournamentInstance del modelo TournamentRegistration.
+     */
     public function tournamentInstance()
     {
         return $this->belongsTo(TournamentInstance::class, 'tournament_instance_id');
     }
 
+    /**
+     * Obtiene el puntaje de rendimiento asociado al resultado deportivo de la inscripción.
+     */
     protected function performanceScore(): Attribute
     {
         return Attribute::get(fn (): array => app(TournamentScoringService::class)->performanceScore($this))
             ->shouldCache();
     }
 
+    /**
+     * Registra los eventos del modelo que mantienen sus datos derivados y restricciones al persistir cambios.
+     */
     protected static function booted()
     {
         static::saving(function (TournamentRegistration $registration) {
@@ -438,6 +481,9 @@ class TournamentRegistration extends Model
         });
     }
 
+    /**
+     * Calcula los puntos de la inscripción mediante la configuración deportiva aplicable al torneo.
+     */
     public function calculatePoints(): float
     {
         $this->loadMissing([
@@ -471,6 +517,9 @@ class TournamentRegistration extends Model
         return (float) $rule['points'];
     }
 
+    /**
+     * Define la relación hasOne con ThreeCushionStageResult del modelo TournamentRegistration.
+     */
     public function threeCushionStageResult()
     {
         return $this->hasOne(ThreeCushionStageResult::class, 'tournament_registration_id');

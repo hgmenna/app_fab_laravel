@@ -8,12 +8,16 @@ use App\Services\MarkerPilot;
 use Illuminate\Console\Command;
 use RuntimeException;
 
+/** Comando ConfigureMarkerPilot: entrada de consola para las operaciones administrativas del módulo. */
 class ConfigureMarkerPilot extends Command
 {
     protected $signature = 'marcador:piloto {torneo? : ID del torneo de prueba} {url? : Dirección HTTPS temporal} {--detener : Deshabilita la prueba}';
 
     protected $description = 'Habilita el marcador local para un torneo durante cuatro horas';
 
+    /**
+     * Ejecuta el comando ConfigureMarkerPilot y comunica su resultado por la consola.
+     */
     public function handle(MarkerApi $api): int
     {
         if ($this->option('detener')) {

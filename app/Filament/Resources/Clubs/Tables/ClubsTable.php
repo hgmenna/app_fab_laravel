@@ -19,8 +19,12 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
+/** Presentación ClubsTable: reúne columnas, filtros y controles del listado. */
 class ClubsTable
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: ClubsTable.
+     */
     public static function configure(Table $table): Table
     {
         return $table

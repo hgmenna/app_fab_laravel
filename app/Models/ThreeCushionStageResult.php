@@ -6,6 +6,7 @@ use App\Services\ThreeCushionRankingService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
+/** Modelo de persistencia ThreeCushionStageResult y sus relaciones de dominio. */
 class ThreeCushionStageResult extends Model
 {
     protected $fillable = [
@@ -26,6 +27,9 @@ class ThreeCushionStageResult extends Model
         'high_run_achieved_at' => 'date',
     ];
 
+    /**
+     * Registra los eventos del modelo que mantienen sus datos derivados y restricciones al persistir cambios.
+     */
     protected static function booted(): void
     {
         static::saving(function (self $result): void {
@@ -77,16 +81,25 @@ class ThreeCushionStageResult extends Model
         static::deleted(fn (self $result) => app(ThreeCushionRankingService::class)->syncForResult($result));
     }
 
+    /**
+     * Define la relación belongsTo con TournamentRegistration del modelo ThreeCushionStageResult.
+     */
     public function registration()
     {
         return $this->belongsTo(TournamentRegistration::class, 'tournament_registration_id');
     }
 
+    /**
+     * Define la relación belongsTo con Player del modelo ThreeCushionStageResult.
+     */
     public function player()
     {
         return $this->belongsTo(Player::class);
     }
 
+    /**
+     * Define la relación belongsTo con Category del modelo ThreeCushionStageResult.
+     */
     public function category()
     {
         return $this->belongsTo(Category::class);

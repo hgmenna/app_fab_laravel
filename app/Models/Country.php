@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
+/** Modelo de persistencia Country y sus relaciones de dominio. */
 class Country extends Model
 {
     use HasFactory;

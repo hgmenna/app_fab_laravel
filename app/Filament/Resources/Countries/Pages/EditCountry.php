@@ -8,10 +8,14 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
 
+/** Componente administrativo EditCountry integrado al ciclo de vida y autorización de Filament. */
 class EditCountry extends EditRecord
 {
     protected static string $resource = CountryResource::class;
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: EditCountry.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -20,11 +24,17 @@ class EditCountry extends EditRecord
         ];
     }
 
+    /**
+     * Define el destino después de completar la operación conservando el contexto administrativo. Contexto: EditCountry.
+     */
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
     }
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores a la actualización del registro. Contexto: EditCountry.
+     */
     protected function afterSave(): void
     {
         AdminNotifier::send($this, $this->record, 'actualizó', ['name']);

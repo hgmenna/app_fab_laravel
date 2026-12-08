@@ -22,6 +22,7 @@ use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 use Illuminate\Support\Facades\Auth;
 
+/** Componente administrativo RankingGeneralWidget integrado al ciclo de vida y autorización de Filament. */
 class RankingGeneralWidget extends TableWidget
 {
     protected static bool $isLazy = false;
@@ -35,6 +36,9 @@ class RankingGeneralWidget extends TableWidget
     // protected static bool $isScrollable = false; // scroll interno
     protected int|string|array $columnSpan = 'full';
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: RankingGeneralWidget.
+     */
     public function table(Table $table): Table
     {
 

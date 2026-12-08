@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\URL;
 use UnitEnum;
 
+/** Componente administrativo MembershipPaymentResource integrado al ciclo de vida y autorización de Filament. */
 class MembershipPaymentResource extends Resource
 {
     protected static ?string $model = Payment::class;
@@ -32,17 +33,32 @@ class MembershipPaymentResource extends Resource
     protected static ?string $pluralModelLabel = 'movimientos de membresías';
     protected static ?int $navigationSort = 3;
 
+    /**
+     * Comprueba si el usuario puede consultar el listado en MembershipPaymentResource.
+     */
     public static function canViewAny(): bool
     {
         return Auth::user()?->canGloballyOrInAnyDiscipline('RenewClubMemberships') ?? false;
     }
+    /**
+     * Comprueba si el usuario puede crear registros en MembershipPaymentResource.
+     */
     public static function canCreate(): bool { return false; }
+    /**
+     * Comprueba si el usuario puede editar el registro en MembershipPaymentResource.
+     */
     public static function canEdit($record): bool
     {
         return Auth::user()?->canGloballyOrInAnyDiscipline('RenewClubMemberships') ?? false;
     }
+    /**
+     * Comprueba si el usuario puede eliminar el registro en MembershipPaymentResource.
+     */
     public static function canDelete($record): bool { return false; }
 
+    /**
+     * Construye la consulta del recurso aplicando sus relaciones y restricciones de acceso. Contexto: MembershipPaymentResource.
+     */
     public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery()->with([
@@ -56,6 +72,9 @@ class MembershipPaymentResource extends Resource
             ->whereIn('discipline_id', $user->allowedDisciplineIds('RenewClubMemberships') ?: [-1]));
     }
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: MembershipPaymentResource.
+     */
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -68,6 +87,9 @@ class MembershipPaymentResource extends Resource
         ]);
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: MembershipPaymentResource.
+     */
     public static function table(Table $table): Table
     {
         return $table->defaultSort('created_at', 'desc')->columns([
@@ -94,6 +116,9 @@ class MembershipPaymentResource extends Resource
         ]);
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: MembershipPaymentResource.
+     */
     public static function getPages(): array
     {
         return ['index'=>ListMembershipPayments::route('/'),'edit'=>EditMembershipPayment::route('/{record}/edit')];

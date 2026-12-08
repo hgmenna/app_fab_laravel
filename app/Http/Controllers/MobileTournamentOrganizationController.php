@@ -7,8 +7,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Filament\Facades\Filament;
 
+/** Controlador MobileTournamentOrganizationController: coordina solicitudes, autorización y respuestas del módulo. */
 class MobileTournamentOrganizationController extends Controller
 {
+    /**
+     * Atiende la consulta pública después de resolver la competencia publicada para el identificador solicitado.
+     */
     public function __invoke(Request $request, Tournament $tournament): Response
     {
         $user = $request->user();

@@ -10,11 +10,15 @@ use App\Services\BankTransferService;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\EditRecord;
 
+/** Componente administrativo EditBankTransferOrder integrado al ciclo de vida y autorización de Filament. */
 class EditBankTransferOrder extends EditRecord
 {
     protected static string $resource = BankTransferOrderResource::class;
     protected static ?string $title = 'Orden de transferencia';
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: EditBankTransferOrder.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -42,6 +46,9 @@ class EditBankTransferOrder extends EditRecord
         ];
     }
 
+    /**
+     * Construye las acciones de guardar, cancelar o continuar del formulario. Contexto: EditBankTransferOrder.
+     */
     protected function getFormActions(): array
     {
         if (! in_array($this->record->status, ['pending', 'observed'], true)) {
@@ -51,6 +58,9 @@ class EditBankTransferOrder extends EditRecord
         return parent::getFormActions();
     }
 
+    /**
+     * Normaliza los datos del formulario antes de actualizar el registro. Contexto: EditBankTransferOrder.
+     */
     protected function mutateFormDataBeforeSave(array $data): array
     {
         abort_unless($this->record->user_id === auth()->id() || auth()->user()?->hasRole('super-admin'), 403);
@@ -59,11 +69,17 @@ class EditBankTransferOrder extends EditRecord
         return $data;
     }
 
+    /**
+     * Define el destino después de completar la operación conservando el contexto administrativo. Contexto: EditBankTransferOrder.
+     */
     protected function getRedirectUrl(): string
     {
         return BankTransferOrderResource::getUrl('index');
     }
 
+    /**
+     * Resuelve el torneo asociado a la inscripción para volver a su contexto administrativo.
+     */
     private function registrationTournament(): ?Tournament
     {
         $item = $this->record->items()

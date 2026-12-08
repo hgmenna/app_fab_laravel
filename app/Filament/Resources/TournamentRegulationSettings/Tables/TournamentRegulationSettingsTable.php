@@ -9,8 +9,12 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
+/** Presentación TournamentRegulationSettingsTable: reúne columnas, filtros y controles del listado. */
 class TournamentRegulationSettingsTable
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: TournamentRegulationSettingsTable.
+     */
     public static function configure(Table $table): Table
     {
         return $table->columns([

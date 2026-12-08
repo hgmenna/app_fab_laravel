@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use UnitEnum;
 
+/** Componente administrativo TournamentTypeResource integrado al ciclo de vida y autorización de Filament. */
 class TournamentTypeResource extends Resource
 {
     use ScopesToUserDisciplines;
@@ -34,16 +35,25 @@ class TournamentTypeResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: TournamentTypeResource.
+     */
     public static function form(Schema $schema): Schema
     {
         return TournamentTypeForm::configure($schema);
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: TournamentTypeResource.
+     */
     public static function table(Table $table): Table
     {
         return TournamentTypesTable::configure($table);
     }
 
+    /**
+     * Registra las relaciones administrables desde la ficha del recurso. Contexto: TournamentTypeResource.
+     */
     public static function getRelations(): array
     {
         return [
@@ -51,6 +61,9 @@ class TournamentTypeResource extends Resource
         ];
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: TournamentTypeResource.
+     */
     public static function getPages(): array
     {
         return [
@@ -60,6 +73,9 @@ class TournamentTypeResource extends Resource
         ];
     }
 
+    /**
+     * Resuelve el registro de la ruta dentro de la consulta autorizada del recurso. Contexto: TournamentTypeResource.
+     */
     public static function getRecordRouteBindingEloquentQuery(): Builder
     {
         return static::getEloquentQuery()

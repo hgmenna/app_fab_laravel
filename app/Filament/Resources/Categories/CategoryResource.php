@@ -16,6 +16,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use UnitEnum;
 
+/** Componente administrativo CategoryResource integrado al ciclo de vida y autorización de Filament. */
 class CategoryResource extends Resource
 {
     use ScopesToUserDisciplines;
@@ -32,16 +33,25 @@ class CategoryResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: CategoryResource.
+     */
     public static function form(Schema $schema): Schema
     {
         return CategoryForm::configure($schema);
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: CategoryResource.
+     */
     public static function table(Table $table): Table
     {
         return CategoriesTable::configure($table);
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: CategoryResource.
+     */
     public static function getPages(): array
     {
         return [

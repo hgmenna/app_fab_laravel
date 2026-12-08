@@ -30,8 +30,12 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\HtmlString;
 
+/** Formulario de configuración del torneo y sus modalidades; reúne los datos sin ejecutar la competencia desde la vista. */
 class TournamentForm
 {
+    /**
+     * Construye el esquema de campos del formulario y delega validaciones deportivas y persistencia al dominio.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -622,6 +626,9 @@ class TournamentForm
             ]);
     }
 
+    /**
+     * Extrae y normaliza las categorías configuradas en las modalidades del formulario.
+     */
     public static function modalityCategoryIds(array $modalities): array
     {
         return collect($modalities)->flatMap(fn (array $item): array => $item['categories'] ?? [])
@@ -629,6 +636,9 @@ class TournamentForm
             ->map(fn ($id): int => (int) $id)->unique()->values()->all();
     }
 
+    /**
+     * Identifica el recurso Filament que administra la persistencia del formulario.
+     */
     public static function getResource(): string
     {
         return TournamentResource::class;

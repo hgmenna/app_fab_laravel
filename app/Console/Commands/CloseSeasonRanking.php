@@ -6,6 +6,7 @@ use App\Services\RankingService;
 use Illuminate\Console\Command;
 use Throwable;
 
+/** Comando CloseSeasonRanking: entrada de consola para las operaciones administrativas del módulo. */
 class CloseSeasonRanking extends Command
 {
     /**

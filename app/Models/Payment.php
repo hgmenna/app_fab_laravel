@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
+/** Modelo de persistencia Payment y sus relaciones de dominio. */
 class Payment extends Model
 {
     use HasFactory;
@@ -34,16 +35,23 @@ class Payment extends Model
     |--------------------------------------------------------------------------
     */
 
+    /** Relaciona el pago con la afiliación del jugador cuyo saldo debe actualizar. */
     public function membership()
     {
         return $this->belongsTo(PlayerMembership::class, 'player_membership_id');
     }
 
+    /**
+     * Define la relación morphTo polimórfica del modelo Payment.
+     */
     public function payer()
     {
         return $this->morphTo();
     }
 
+    /**
+     * Define la relación belongsTo con User del modelo Payment.
+     */
     public function recorder()
     {
         return $this->belongsTo(User::class, 'recorded_by');
@@ -55,6 +63,7 @@ class Payment extends Model
     |--------------------------------------------------------------------------
     */
 
+    /** Aprueba el pago y suma su importe a la afiliación, recalculando su estado de acreditación. */
     public function approve(): void
     {
         $this->status = 'approved';
@@ -67,6 +76,9 @@ class Payment extends Model
         $membership->refreshStatus();
     }
 
+    /**
+     * Marca el pago como fallido sin acreditar su importe a la afiliación.
+     */
     public function fail(): void
     {
         $this->status = 'failed';

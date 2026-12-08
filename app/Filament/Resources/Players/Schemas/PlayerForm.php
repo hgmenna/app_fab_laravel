@@ -17,8 +17,12 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 
+/** Esquema PlayerForm: reúne campos y validaciones de presentación del formulario. */
 class PlayerForm
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: PlayerForm.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema

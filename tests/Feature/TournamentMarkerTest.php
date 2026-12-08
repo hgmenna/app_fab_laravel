@@ -57,6 +57,20 @@ beforeEach(function () {
 
 afterEach(fn () => DB::purge('marker_test'));
 
+it('shares marker batching and deduplication independently of the tournament format', function () {
+    config(['marker.url' => 'https://marker.example', 'marker.pilot_key' => '', 'marker.pilot_tournament_id' => null]);
+    Http::fake(function (Request $request) {
+        preg_match_all('/[?&]id=([^&]+)/', $request->url(), $matches);
+        return Http::response(['matches' => array_map(fn ($id) => ['id' => rawurldecode($id)], $matches[1])]);
+    });
+    $ids = array_map(fn ($i) => (string) \Illuminate\Support\Str::uuid(), range(1, 33));
+    $api = app(MarkerApi::class);
+    expect(array_column($api->matches([...$ids, $ids[0]], 'test-token'), 'id'))->toBe($ids);
+    Http::assertSentCount(2);
+    expect($api->matches([], 'test-token'))->toBe([]);
+    Http::assertSentCount(2);
+});
+
 it('reads fresh marker points through a proxy that caches repeated match URLs', function () {
     config(['app.key' => 'base64:'.base64_encode(str_repeat('a', 32)), 'marker.url' => 'https://marker.example', 'marker.pilot_key' => '', 'marker.pilot_tournament_id' => null]);
     $points = [82, 58];

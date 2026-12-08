@@ -33,6 +33,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 
+/** Coordina formularios y acciones de Organización por equipos reutilizando página base, controles y campos compartidos. */
 class ManageTeamCompetition extends CompetitionPage
 {
     use InteractsWithRecord;
@@ -55,6 +56,9 @@ class ManageTeamCompetition extends CompetitionPage
     #[Locked]
     public ?string $markerError = null;
 
+    /**
+     * Selecciona una fase válida y conserva la navegación de Organización en la URL.
+     */
     public function selectTeamPhase(string $phase): void
     {
         $this->authorizeCompetition();
@@ -62,6 +66,9 @@ class ManageTeamCompetition extends CompetitionPage
         $this->teamPhase = $phase;
     }
 
+    /**
+     * Selecciona una zona existente sin reconstruir enfrentamientos ni resultados.
+     */
     public function selectTeamZone(string $zone): void
     {
         $this->authorizeCompetition();
@@ -70,6 +77,9 @@ class ManageTeamCompetition extends CompetitionPage
         $this->teamPhase = 'zones';
     }
 
+    /**
+     * Resuelve el registro solicitado y prepara el estado inicial del componente antes de mostrarlo.
+     */
     public function mount(int|string $record): void
     {
         $this->record = $this->resolveRecord($record);
@@ -82,32 +92,52 @@ class ManageTeamCompetition extends CompetitionPage
         abort_unless($this->modalityId, 404);
     }
 
+    /**
+     * Entrega el título usado por el panel para identificar la página de competencia.
+     */
     public function getTitle(): string
     {
         return 'Organización · '.$this->record->name;
     }
 
+    /**
+     * Reutiliza el encabezado común del torneo en la página de Organización.
+     */
     public function getHeading(): \Illuminate\View\View
     {
         return view('filament.resources.tournaments.pages.partials.competition-heading', ['title' => $this->getTitle()]);
     }
 
+    /**
+     * Resuelve la configuración deportiva seleccionada para operar sobre sus inscripciones y competencia.
+     */
     private function modality(): TournamentModality
     {
         return $this->record->tournamentModalities()->whereHas('modality', fn ($query) => $query->where('players_per_registration', 4))->with('modality')->findOrFail($this->modalityId);
     }
 
+    /**
+     * Obtiene el estado persistido de la competencia para la modalidad activa.
+     */
     private function state(): array
     {
         return TeamCompetition::where('tournament_modality_id', $this->modalityId)->first()?->state
             ?? ['groups' => [], 'matches' => [], 'knockout' => [], 'seed_order' => []];
     }
 
+    /**
+     * Relaciona identificadores de inscripción con sus nombres visibles de competencia.
+     */
     private function labels(): array
     {
         return app(TeamCompetitionService::class)->teams($this->modality())->mapWithKeys(fn ($team): array => [$team->id => $team->competition_name])->all();
     }
 
+    /**
+     * Ejecuta una operación autorizada y convierte sus errores de validación en avisos del panel.
+     *
+     * @param callable $callback Operación del consumidor ejecutada bajo las validaciones y el bloqueo del servicio.
+     */
     private function perform(callable $callback, Action $action): void
     {
         $this->authorizeCompetition();
@@ -128,6 +158,9 @@ class ManageTeamCompetition extends CompetitionPage
         Notification::make()->success()->title('Cambios guardados')->send();
     }
 
+    /**
+     * Construye los formularios y acciones de configuración de la competencia y delega su ejecución a servicios.
+     */
     private function competitionActions(): array
     {
         $actions = [
@@ -190,6 +223,9 @@ class ManageTeamCompetition extends CompetitionPage
         return $actions;
     }
 
+    /**
+     * Expone los controles comunes del encabezado y conserva su orden operativo.
+     */
     protected function getHeaderActions(): array
     {
         $actions = $this->competitionActions();
@@ -197,6 +233,9 @@ class ManageTeamCompetition extends CompetitionPage
         return [$actions[0], $actions[8], $actions[1]];
     }
 
+    /**
+     * Devuelve las acciones de configuración correspondientes a la fase indicada.
+     */
     public function getTeamPhaseActions(string $phase): array
     {
         $actions = $this->competitionActions();
@@ -204,36 +243,57 @@ class ManageTeamCompetition extends CompetitionPage
         return $phase === 'zones' ? [$actions[2], $actions[3], $actions[4], $actions[5]] : [$actions[6], $actions[7]];
     }
 
+    /**
+     * Expone el formulario de zonas dentro de las acciones de la fase de grupos.
+     */
     public function teamGroupsAction(): Action
     {
         return $this->competitionActions()[2];
     }
 
+    /**
+     * Expone la confirmación de zonas y la asignación del horario elegido.
+     */
     public function confirmTeamGroupsAction(): Action
     {
         return $this->competitionActions()[3];
     }
 
+    /**
+     * Expone la carga de tiros de desempate de una zona.
+     */
     public function teamPenaltiesAction(): Action
     {
         return $this->competitionActions()[4];
     }
 
+    /**
+     * Expone la resolución del orden de clasificación cuando existe igualdad reglamentaria.
+     */
     public function teamSeedingAction(): Action
     {
         return $this->competitionActions()[5];
     }
 
+    /**
+     * Solicita al servicio la preparación de la eliminación con los clasificados resueltos.
+     */
     public function teamKnockoutAction(): Action
     {
         return $this->competitionActions()[6];
     }
 
+    /**
+     * Solicita retirar una eliminación sin juego, preservando las comprobaciones deportivas del servicio.
+     */
     public function resetTeamKnockoutAction(): Action
     {
         return $this->competitionActions()[7];
     }
 
+    /**
+     * Localiza un enfrentamiento por identificador entre las zonas y la grilla anticipada o definitiva.
+     */
     private function match(string $id): array
     {
         $state = $this->state();
@@ -241,6 +301,9 @@ class ManageTeamCompetition extends CompetitionPage
         return collect([...$state['matches'], ...app(TeamCompetitionService::class)->knockoutDisplay($state)])->firstWhere('id', $id) ?? abort(404);
     }
 
+    /**
+     * Construye el formulario de formación de ambos equipos y delega su validación y almacenamiento.
+     */
     public function teamResultAction(): Action
     {
         return Action::make('teamResult')->label('Formación')->icon('heroicon-o-users')->iconButton()->tooltip('Definir formación de los equipos')->size('sm')->color('gray')->modalWidth('6xl')
@@ -291,16 +354,19 @@ class ManageTeamCompetition extends CompetitionPage
             });
     }
 
+    /**
+     * Programa una o varias partidas del enfrentamiento sin reservar mesas ni iniciar el juego.
+     */
     public function teamScheduleAction(): Action
     {
         $rubbers = ['single_1' => 'Individual A', 'single_2' => 'Individual B', 'double' => 'Parejas', 'relay' => 'Relevo'];
 
-        return Action::make('teamSchedule')->label(function (array $arguments): string {
+        return \App\Filament\Support\CompetitionMatchActions::schedule('teamSchedule')->label(function (array $arguments): string {
             $date = isset($arguments['match'], $arguments['rubber']) ? (TeamCompetitionService::rubberSchedule($this->match($arguments['match']), $arguments['rubber'])['starts_at'] ?? null) : null;
 
             return $date ? \Carbon\Carbon::parse($date)->format('d/m H:i') : 'Sin horario';
         })->modalHeading('Programar horario de la partida')
-            ->icon('heroicon-o-clock')->iconButton()->tooltip('Informar o modificar el horario de esta partida')->size('xs')->color('gray')->modalWidth('lg')
+            ->modalWidth('lg')
             ->fillForm(function (array $arguments): array {
                 $match = $this->match($arguments['match']);
                 $data = [];
@@ -316,7 +382,7 @@ class ManageTeamCompetition extends CompetitionPage
                     if (isset($arguments['rubber']) && $arguments['rubber'] !== $key) {
                         continue;
                     }
-                    $fields[] = DateTimePicker::make($key.'_starts_at')->label($label.' · Fecha y hora')->native(false);
+                    $fields[] = \App\Filament\Support\CompetitionMatchFields::startsAt($key.'_starts_at', $label.' · Fecha y hora');
                 }
 
                 return [Grid::make(2)->schema($fields)];
@@ -339,6 +405,9 @@ class ManageTeamCompetition extends CompetitionPage
             });
     }
 
+    /**
+     * Construye la carga de tiros reglamentarios y guarda los desempates a través del servicio.
+     */
     private function penaltiesAction(): Action
     {
         return Action::make('teamPenalties')->label('Tiros de desempate')->schema([
@@ -376,6 +445,9 @@ class ManageTeamCompetition extends CompetitionPage
         });
     }
 
+    /**
+     * Construye la resolución manual del orden entre equipos que siguen empatados.
+     */
     private function seedingAction(): Action
     {
         return Action::make('teamSeeding')->label('Resolver empate del orden general')
@@ -399,6 +471,9 @@ class ManageTeamCompetition extends CompetitionPage
             });
     }
 
+    /**
+     * Reutiliza el acceso común de vinculación del club con el servidor de marcadores.
+     */
     public function connectTeamMarkersAction(): Action
     {
         return Action::make('connectTeamMarkers')->label('Vincular marcadores')
@@ -410,6 +485,9 @@ class ManageTeamCompetition extends CompetitionPage
             ])->action(fn (array $data, Action $action) => $this->perform(fn () => app(TournamentMarkerService::class)->connect((int) $this->record->id, $data), $action));
     }
 
+    /**
+     * Configura qué fases, zonas y secciones se publican en la web y en la transmisión.
+     */
     public function configureTeamPublicAction(): Action
     {
         $phaseOptions = ['zones' => 'Fase de zonas', 'knockout' => 'Eliminación / Grilla final'];
@@ -446,6 +524,9 @@ class ManageTeamCompetition extends CompetitionPage
             ])->action(fn (array $data, Action $action) => $this->perform(fn () => app(TeamCompetitionPublication::class)->save($this->modality(), $data), $action));
     }
 
+    /**
+     * Reutiliza el control de reintento y envía nuevamente una asignación pendiente al marcador.
+     */
     public function retryTeamCallAction(): Action
     {
         return \App\Filament\Support\CompetitionMatchActions::retry('retryTeamCall')
@@ -459,20 +540,37 @@ class ManageTeamCompetition extends CompetitionPage
             });
     }
 
+    /**
+     * Reutiliza la cancelación del llamado y libera la asignación local después de confirmar el servidor remoto.
+     */
     public function cancelTeamMarkerAction(): Action
     {
         return \App\Filament\Support\CompetitionMatchActions::cancel('cancelTeamMarker')
-            ->requiresConfirmation()->action(function (array $arguments, Action $action): void {
-                $this->perform(function () use ($arguments): void {
-                    $match = $this->match($arguments['match']);
-                    if (in_array($match['markers'][$arguments['rubber']]['status'] ?? '', ['pending', 'sent'], true)) {
-                        app(TeamMarkerService::class)->cancel($this->modality(), $arguments['match'], $arguments['rubber']);
-                    }
-                    app(TeamCompetitionService::class)->cancelRubberCall($this->modality(), $arguments['match'], $arguments['rubber']);
+            ->fillForm(fn (array $arguments): array => ['revision' => TeamCompetitionService::revision($this->match($arguments['match']))])
+            ->schema([Hidden::make('revision')->required()])
+            ->requiresConfirmation()->action(function (array $data, array $arguments, Action $action): void {
+                $this->perform(function () use ($data, $arguments): void {
+                    $this->executeMatchOperation(new \App\Services\Competition\TeamMatchOperator($this->modality(), $arguments['match'], $arguments['rubber'], $data['revision']), 'cancel');
                 }, $action);
             });
     }
 
+    /** Reutiliza el reinicio común sobre una partida identificada por enfrentamiento, tipo y revisión. */
+    public function resetTeamRubberAction(): Action
+    {
+        return \App\Filament\Support\CompetitionMatchActions::reset('resetTeamRubber')
+            ->fillForm(fn (array $arguments): array => ['revision' => TeamCompetitionService::revision($this->match($arguments['match']))])
+            ->schema([Hidden::make('revision')->required()])
+            ->action(function (array $data, array $arguments, Action $action): void {
+                $this->perform(function () use ($data, $arguments): void {
+                    $this->executeMatchOperation(new \App\Services\Competition\TeamMatchOperator($this->modality(), $arguments['match'], $arguments['rubber'], $data['revision']), 'reset');
+                }, $action);
+            });
+    }
+
+    /**
+     * Reutiliza el control de llamado, solicita una mesa disponible y delega el inicio de la partida.
+     */
     public function callTeamRubberAction(): Action
     {
         return \App\Filament\Support\CompetitionMatchActions::call('callTeamRubber')
@@ -507,6 +605,9 @@ class ManageTeamCompetition extends CompetitionPage
             });
     }
 
+    /**
+     * Configura la cantidad de mesas utilizables para reservar partidas de esta competencia.
+     */
     public function teamTablesAction(): Action
     {
         return Action::make('teamTables')->label('Mesas de juego')->fillForm(fn () => ['count' => app(TeamCompetitionService::class)->configuredTableCount($this->modality())])
@@ -516,6 +617,9 @@ class ManageTeamCompetition extends CompetitionPage
             }), $action));
     }
 
+    /**
+     * Reutiliza el control de resultados y guarda únicamente la partida seleccionada con revisión de concurrencia.
+     */
     public function recordTeamRubberAction(): Action
     {
         return \App\Filament\Support\CompetitionMatchActions::result('recordTeamRubber')
@@ -537,6 +641,9 @@ class ManageTeamCompetition extends CompetitionPage
             })->action(fn (array $data, array $arguments, Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->recordRubber($this->modality(), $arguments['match'], $arguments['rubber'], [$data['one'], $data['two']], $data['revision']), $action));
     }
 
+    /**
+     * Consulta el marcador y presenta errores de conexión sin alterar resultados manualmente.
+     */
     public function refreshTeamMarkers(): void
     {
         $this->authorizeCompetition();
@@ -548,6 +655,9 @@ class ManageTeamCompetition extends CompetitionPage
         }
     }
 
+    /**
+     * Actualiza Organización únicamente cuando cambia el resultado persistido de la modalidad indicada.
+     */
     #[On('team-competition-results-updated')]
     public function refreshTeamResults(int $modalityId): void
     {
@@ -557,6 +667,9 @@ class ManageTeamCompetition extends CompetitionPage
         }
     }
 
+    /**
+     * Comprueba que el usuario actual pueda gestionar la competencia del torneo seleccionado.
+     */
     private function authorizeCompetition(): void
     {
         $user = auth()->user();
@@ -564,6 +677,9 @@ class ManageTeamCompetition extends CompetitionPage
             && $user->canAccessTournament('ManageTournamentCompetition', $this->record), 403);
     }
 
+    /**
+     * Prepara los datos de presentación sin recalcular reglas deportivas dentro de las plantillas.
+     */
     protected function getViewData(): array
     {
         $competition = TeamCompetition::where('tournament_modality_id', $this->modalityId)->first();

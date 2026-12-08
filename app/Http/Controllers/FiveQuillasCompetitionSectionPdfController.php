@@ -160,11 +160,17 @@ class FiveQuillasCompetitionSectionPdfController extends Controller
         );
     }
 
+    /**
+     * Determina la instancia final alcanzada por una inscripción para presentar su rendimiento.
+     */
     private function finalInstance(FiveQuillasCompetition $competition, $entry): string
     {
         return app(FiveQuillasCompetitionService::class)->finalInstanceForEntry($competition, $entry);
     }
 
+    /**
+     * Prepara los resultados y estadísticas deportivos de una inscripción dentro de la competencia.
+     */
     private function entryPerformance(FiveQuillasCompetition $competition, int $entryId): array
     {
         $setsFor = $setsAgainst = $pointsFor = $pointsAgainst = 0;

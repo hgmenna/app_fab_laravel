@@ -10,6 +10,9 @@ use Illuminate\Validation\ValidationException;
 /** Los códigos de categoría solo identifican una categoría dentro de su disciplina. */
 class PlayerCategoryDiscipline
 {
+    /**
+     * Obtiene las categorías de una disciplina y conserva la compatibilidad de los datos históricos.
+     */
     public static function categories(int $disciplineId): Collection
     {
         $categories = Category::query()->where('discipline_id', $disciplineId)->get();

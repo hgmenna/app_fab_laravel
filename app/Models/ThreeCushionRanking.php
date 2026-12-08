@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** Modelo de persistencia ThreeCushionRanking y sus relaciones de dominio. */
 class ThreeCushionRanking extends Model
 {
     protected $fillable = [
@@ -19,16 +20,25 @@ class ThreeCushionRanking extends Model
         'ranking_points' => 'decimal:2',
     ];
 
+    /**
+     * Define la relación belongsTo con Player del modelo ThreeCushionRanking.
+     */
     public function player()
     {
         return $this->belongsTo(Player::class);
     }
 
+    /**
+     * Define la relación belongsTo con Category del modelo ThreeCushionRanking.
+     */
     public function category()
     {
         return $this->belongsTo(Category::class);
     }
 
+    /**
+     * Obtiene el detalle de etapas que explica el puntaje del ranking.
+     */
     public function stageDetails()
     {
         return ThreeCushionStageResult::query()

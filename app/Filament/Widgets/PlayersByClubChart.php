@@ -9,6 +9,7 @@ use Filament\Schemas\Schema;
 use Filament\Widgets\ChartWidget;
 use Filament\Widgets\ChartWidget\Concerns\HasFiltersSchema;
 
+/** Componente administrativo PlayersByClubChart integrado al ciclo de vida y autorización de Filament. */
 class PlayersByClubChart extends ChartWidget
 {
     use HasFiltersSchema;
@@ -21,6 +22,9 @@ class PlayersByClubChart extends ChartWidget
 
     protected static ?int $sort = 30;
 
+    /**
+     * Construye los filtros del indicador sin modificar los datos representados.
+     */
     public function filtersSchema(Schema $schema): Schema
     {
         return $schema->components([
@@ -31,11 +35,17 @@ class PlayersByClubChart extends ChartWidget
         ]);
     }
 
+    /**
+     * Recalcula los filtros dependientes después de cambiar la federación del indicador.
+     */
     public function updatedFederationFilter(): void
     {
         $this->refresh();
     }
 
+    /**
+     * Prepara las etiquetas y series del gráfico a partir de los filtros y permisos actuales.
+     */
     protected function getData(): array
     {
 
@@ -76,11 +86,17 @@ class PlayersByClubChart extends ChartWidget
 
     }
 
+    /**
+     * Define el tipo de gráfico empleado para presentar los indicadores del componente.
+     */
     protected function getType(): string
     {
         return 'bar';
     }
 
+    /**
+     * Genera la paleta requerida por las series del gráfico según la cantidad indicada.
+     */
     protected function generateColors(int $count): array
     {
         $palette = [

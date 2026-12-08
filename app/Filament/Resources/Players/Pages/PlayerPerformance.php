@@ -21,6 +21,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
+/** Componente administrativo PlayerPerformance integrado al ciclo de vida y autorización de Filament. */
 class PlayerPerformance extends Page implements HasTable
 {
     use InteractsWithRecord;
@@ -30,16 +31,25 @@ class PlayerPerformance extends Page implements HasTable
 
     protected string $view = 'filament.resources.players.pages.player-performance';
 
+    /**
+     * Resuelve el registro solicitado y prepara el estado inicial del componente antes de mostrarlo.
+     */
     public function mount(int|string $record): void
     {
         $this->record = $this->resolveRecord($record);
     }
 
+    /**
+     * Entrega el título usado por el panel para identificar la página de competencia.
+     */
     public function getTitle(): string
     {
         return 'Desempeño: '.$this->record->full_name;
     }
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: PlayerPerformance.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -71,6 +81,9 @@ class PlayerPerformance extends Page implements HasTable
         ];
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: PlayerPerformance.
+     */
     public function table(Table $table): Table
     {
         return $table
@@ -137,6 +150,9 @@ class PlayerPerformance extends Page implements HasTable
             ]);
     }
 
+    /**
+     * Calcula los totales de rendimiento utilizados por los indicadores de la pantalla.
+     */
     public function totals(): array
     {
         $query = $this->getFilteredTableQuery();

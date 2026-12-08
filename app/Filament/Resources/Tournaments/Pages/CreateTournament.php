@@ -12,6 +12,7 @@ use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
+/** Componente administrativo CreateTournament integrado al ciclo de vida y autorización de Filament. */
 class CreateTournament extends CreateRecord
 {
     use InteractsWithTournamentRegulationModal;
@@ -22,6 +23,9 @@ class CreateTournament extends CreateRecord
 
     private bool $regulationOverridden = false;
 
+    /**
+     * Normaliza los datos del formulario antes de crear el registro. Contexto: CreateTournament.
+     */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $this->enforceClubScope($data);
@@ -37,6 +41,9 @@ class CreateTournament extends CreateRecord
         return $data;
     }
 
+    /**
+     * Restringe el club seleccionado al alcance institucional permitido al usuario actual.
+     */
     private function enforceClubScope(array &$data): void
     {
         $user = Auth::user();
@@ -55,6 +62,9 @@ class CreateTournament extends CreateRecord
         }
     }
 
+    /**
+     * Normaliza los identificadores de categorías seleccionadas para comprobar la configuración del torneo.
+     */
     private function selectedCategoryIds(): array
     {
         return collect($this->form->getRawState()['tournamentModalities'] ?? [])
@@ -65,21 +75,33 @@ class CreateTournament extends CreateRecord
             ->all();
     }
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: CreateTournament.
+     */
     protected function getHeaderActions(): array
     {
         return [$this->regulatoryConflictAction()];
     }
 
+    /**
+     * Define el ancho del formulario para la presentación administrativa del recurso.
+     */
     public static function getFormWidth(): string|int|null
     {
         return 'full';
     }
 
+    /**
+     * Define el destino después de completar la operación conservando el contexto administrativo. Contexto: CreateTournament.
+     */
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
     }
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores al alta del registro. Contexto: CreateTournament.
+     */
     protected function afterCreate(): void
     {
         if ($this->regulationEvaluation) {

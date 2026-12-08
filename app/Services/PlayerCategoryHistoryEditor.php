@@ -13,6 +13,9 @@ use Illuminate\Validation\ValidationException;
 /** Corrige cambios permanentes y recompone la categoría actual sin modificar torneos o rankings históricos. */
 class PlayerCategoryHistoryEditor
 {
+    /**
+     * Autoriza y registra un movimiento de categoría, recalculando el historial afectado.
+     */
     public function create(Player $player, array $data): PlayerCategoryHistory
     {
         Gate::authorize('create', PlayerCategoryHistory::class);
@@ -25,6 +28,9 @@ class PlayerCategoryHistoryEditor
         }
     }
 
+    /**
+     * Valida y actualiza un movimiento de categoría bajo autorización y bloqueo del historial del jugador.
+     */
     public function update(PlayerCategoryHistory $history, array $data): PlayerCategoryHistory
     {
         return $this->mutate($history, function ($locked, $player) use ($data) {
@@ -34,6 +40,9 @@ class PlayerCategoryHistoryEditor
         })->refresh();
     }
 
+    /**
+     * Autoriza y retira el movimiento histórico, recalculando las categorías posteriores bajo bloqueo.
+     */
     public function delete(PlayerCategoryHistory $history): void
     {
         $this->mutate($history, function ($locked) { $locked->delete(); }, 'delete');
@@ -70,11 +79,17 @@ class PlayerCategoryHistoryEditor
         });
     }
 
+    /**
+     * Obtiene los movimientos históricos de categoría del jugador y disciplina seleccionados.
+     */
     private function histories(Player $player)
     {
         return PlayerCategoryHistory::query()->where('player_id', $player->id)->whereIn('source', ['manual', 'season_promotion'])->orderBy('effective_date')->orderBy('id');
     }
 
+    /**
+     * Comprueba el permiso de gestión sobre el jugador antes de editar su historial.
+     */
     private function authorizePlayer(Player $player, string $permission): void
     {
         Gate::authorize('update', $player);
@@ -83,6 +98,9 @@ class PlayerCategoryHistoryEditor
             && $user->canAccessClubInDiscipline($permission, $player->discipline_id, $player->club_id), 403);
     }
 
+    /**
+     * Normaliza y valida los datos del movimiento histórico antes de guardarlo.
+     */
     private function validated(Player $player, array $data): array
     {
         $data = Validator::make($data, [

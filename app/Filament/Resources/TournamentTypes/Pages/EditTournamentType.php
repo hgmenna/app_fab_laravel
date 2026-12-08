@@ -9,12 +9,16 @@ use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 
+/** Componente administrativo EditTournamentType integrado al ciclo de vida y autorización de Filament. */
 class EditTournamentType extends EditRecord
 {
     protected static string $resource = TournamentTypeResource::class;
 
     protected ?bool $hasDatabaseTransactions = true;
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: EditTournamentType.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -24,11 +28,17 @@ class EditTournamentType extends EditRecord
         ];
     }
 
+    /**
+     * Define el destino después de completar la operación conservando el contexto administrativo. Contexto: EditTournamentType.
+     */
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
     }
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores a la actualización del registro. Contexto: EditTournamentType.
+     */
     protected function afterSave(): void
     {
         // $this->record es el modelo recién creado

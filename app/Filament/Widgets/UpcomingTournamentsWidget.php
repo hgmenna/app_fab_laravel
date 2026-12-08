@@ -8,6 +8,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 
+/** Componente administrativo UpcomingTournamentsWidget integrado al ciclo de vida y autorización de Filament. */
 class UpcomingTournamentsWidget extends TableWidget
 {
     protected static bool $isLazy = false;
@@ -20,6 +21,9 @@ class UpcomingTournamentsWidget extends TableWidget
 
     protected int|string|array $columnSpan = 'full';
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: UpcomingTournamentsWidget.
+     */
     public function table(Table $table): Table
     {
         $isGuestPanel = Filament::getCurrentPanel()?->getId() === 'guest';

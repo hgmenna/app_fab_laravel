@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use Filament\Widgets\Widget;
 
+/** Componente administrativo DashboardHeaderWidget integrado al ciclo de vida y autorización de Filament. */
 class DashboardHeaderWidget extends Widget
 {
     protected static bool $isLazy = false;
@@ -14,6 +15,9 @@ class DashboardHeaderWidget extends Widget
 
     protected int|string|array $columnSpan = 'full';
 
+    /**
+     * Prepara los datos de presentación sin recalcular reglas deportivas dentro de las plantillas.
+     */
     protected function getViewData(): array
     {
         return [

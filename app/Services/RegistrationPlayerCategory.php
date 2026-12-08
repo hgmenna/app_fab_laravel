@@ -11,11 +11,17 @@ use Illuminate\Support\Facades\DB;
 /** La identidad del ranking es player_id; nunca se compara por nombre ni por capitán. */
 class RegistrationPlayerCategory
 {
+    /**
+     * Obtiene las categorías de ranking aplicables a los participantes de la inscripción.
+     */
     public function rankings(iterable $players): Collection
     {
         return GeneralRanking::whereIn('player_id', collect($players)->pluck('id'))->get()->keyBy('player_id');
     }
 
+    /**
+     * Obtiene los códigos de categoría utilizados para presentar o validar a los participantes.
+     */
     public function codes(iterable $players): Collection
     {
         $players = collect($players);

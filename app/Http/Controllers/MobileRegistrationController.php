@@ -16,8 +16,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
+/** Controlador MobileRegistrationController: coordina solicitudes, autorización y respuestas del módulo. */
 class MobileRegistrationController extends Controller
 {
+    /**
+     * Entrega el detalle autorizado del registro solicitado para el canal de consulta.
+     */
     public function show(Request $request, Tournament $tournament): Response
     {
         $this->authorizeRegistration($request, $tournament);
@@ -29,6 +33,9 @@ class MobileRegistrationController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
+    /**
+     * Prepara las opciones de selección autorizadas que requiere el formulario consumidor.
+     */
     public function options(Request $request, Tournament $tournament): JsonResponse
     {
         $this->authorizeRegistration($request, $tournament);
@@ -46,6 +53,9 @@ class MobileRegistrationController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
+    /**
+     * Valida la solicitud de alta y delega su persistencia al flujo administrativo correspondiente.
+     */
     public function store(Request $request, Tournament $tournament): RedirectResponse
     {
         $data = $request->validate([
@@ -77,6 +87,9 @@ class MobileRegistrationController extends Controller
         ]);
     }
 
+    /**
+     * Comprueba que el usuario pueda gestionar inscripciones en el torneo solicitado.
+     */
     private function authorizeRegistration(Request $request, Tournament $tournament): void
     {
         $user = $request->user() ?? new GuestUser;

@@ -7,10 +7,14 @@ use App\Services\AdminNotifier;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
+/** Componente administrativo EditDiscipline integrado al ciclo de vida y autorización de Filament. */
 class EditDiscipline extends EditRecord
 {
     protected static string $resource = DisciplineResource::class;
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: EditDiscipline.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -18,11 +22,17 @@ class EditDiscipline extends EditRecord
         ];
     }
 
+    /**
+     * Define el destino después de completar la operación conservando el contexto administrativo. Contexto: EditDiscipline.
+     */
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
     }
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores a la actualización del registro. Contexto: EditDiscipline.
+     */
     protected function afterSave(): void
     {
         // $this->record es el modelo recién creado

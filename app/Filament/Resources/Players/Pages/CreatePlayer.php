@@ -9,10 +9,14 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 
+/** Componente administrativo CreatePlayer integrado al ciclo de vida y autorización de Filament. */
 class CreatePlayer extends CreateRecord
 {
     protected static string $resource = PlayerResource::class;
 
+    /**
+     * Normaliza los datos del formulario antes de crear el registro. Contexto: CreatePlayer.
+     */
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $user = Auth::user();
@@ -28,11 +32,17 @@ class CreatePlayer extends CreateRecord
         return $data;
     }
 
+    /**
+     * Define el destino después de completar la operación conservando el contexto administrativo. Contexto: CreatePlayer.
+     */
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
     }
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores al alta del registro. Contexto: CreatePlayer.
+     */
     protected function afterCreate(): void
     {
         // $this->record es el modelo recién creado

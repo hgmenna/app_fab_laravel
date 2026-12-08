@@ -6,12 +6,16 @@ use Illuminate\Console\Command;
 use App\Models\Club;
 use Cheesegrits\FilamentGoogleMaps\Helpers\Geocoder;
 
+/** Comando GeocodeClubs: entrada de consola para las operaciones administrativas del módulo. */
 class GeocodeClubs extends Command
 {
     // El nombre con el que llamarás al comando
     protected $signature = 'app:geocode-clubs';
     protected $description = 'Geocodifica clubes con relaciones profundas (ciudad/estado/país)';
 
+    /**
+     * Ejecuta el comando GeocodeClubs y comunica su resultado por la consola.
+     */
     public function handle()
     {
         $this->info('Iniciando geocodificación de clubes...');

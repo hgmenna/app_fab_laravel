@@ -7,12 +7,16 @@ use App\Services\TournamentScoringService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
+/** Comando SynchronizeTournamentScoring: entrada de consola para las operaciones administrativas del módulo. */
 class SynchronizeTournamentScoring extends Command
 {
     protected $signature = 'torneos:sincronizar-puntuacion {tipo? : ID o código del tipo de torneo}';
 
     protected $description = 'Aplica las tablas de puntuación vigentes a los torneos, con filtro opcional por tipo';
 
+    /**
+     * Ejecuta el comando SynchronizeTournamentScoring y comunica su resultado por la consola.
+     */
     public function handle(TournamentScoringService $scoring): int
     {
         $identifier = trim((string) $this->argument('tipo'));
@@ -38,6 +42,9 @@ class SynchronizeTournamentScoring extends Command
         return self::SUCCESS;
     }
 
+    /**
+     * Actualiza las asignaciones de puntuación de torneos desde su configuración deportiva vigente.
+     */
     private function synchronize(TournamentType $type, TournamentScoringService $scoring): void
     {
         DB::transaction(fn () => $scoring->synchronizeTypeAssignments(

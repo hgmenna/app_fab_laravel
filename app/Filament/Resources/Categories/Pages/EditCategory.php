@@ -7,10 +7,14 @@ use App\Services\AdminNotifier;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
+/** Componente administrativo EditCategory integrado al ciclo de vida y autorización de Filament. */
 class EditCategory extends EditRecord
 {
     protected static string $resource = CategoryResource::class;
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: EditCategory.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -18,11 +22,17 @@ class EditCategory extends EditRecord
         ];
     }
 
+    /**
+     * Define el destino después de completar la operación conservando el contexto administrativo. Contexto: EditCategory.
+     */
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
     }
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores a la actualización del registro. Contexto: EditCategory.
+     */
     protected function afterSave(): void
     {
         AdminNotifier::send($this, $this->record, 'actualizó', ['name']);

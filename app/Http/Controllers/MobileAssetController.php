@@ -4,8 +4,12 @@ namespace App\Http\Controllers;
 
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
+/** Controlador MobileAssetController: coordina solicitudes, autorización y respuestas del módulo. */
 class MobileAssetController extends Controller
 {
+    /**
+     * Atiende la consulta pública después de resolver la competencia publicada para el identificador solicitado.
+     */
     public function __invoke(string $file): BinaryFileResponse
     {
         $types = [

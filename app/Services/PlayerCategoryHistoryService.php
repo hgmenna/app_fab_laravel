@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
+/** Servicio PlayerCategoryHistoryService: concentra las operaciones reutilizables de su responsabilidad de dominio. */
 class PlayerCategoryHistoryService
 {
     /**

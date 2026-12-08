@@ -12,7 +12,16 @@ class FiveQuillasCompetition extends Model
     protected $fillable = ['tournament_id', 'public_slug', 'status', 'is_public', 'settings'];
     protected $casts = ['is_public' => 'boolean', 'settings' => 'array'];
 
+    /**
+     * Define la relación belongsTo con Tournament del modelo FiveQuillasCompetition.
+     */
     public function tournament() { return $this->belongsTo(Tournament::class); }
+    /**
+     * Define la relación hasMany con FiveQuillasPhase del modelo FiveQuillasCompetition.
+     */
     public function phases() { return $this->hasMany(FiveQuillasPhase::class, 'competition_id')->orderBy('sort_order'); }
+    /**
+     * Define la relación hasMany con FiveQuillasEntry del modelo FiveQuillasCompetition.
+     */
     public function entries() { return $this->hasMany(FiveQuillasEntry::class, 'competition_id'); }
 }

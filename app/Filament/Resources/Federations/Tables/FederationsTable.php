@@ -14,8 +14,12 @@ use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
+/** Presentación FederationsTable: reúne columnas, filtros y controles del listado. */
 class FederationsTable
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: FederationsTable.
+     */
     public static function configure(Table $table): Table
     {
         return $table

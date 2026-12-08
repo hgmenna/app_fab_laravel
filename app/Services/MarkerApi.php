@@ -7,13 +7,22 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
 
+/** Cliente del protocolo del marcador común a todos los formatos; concentra conexión, autenticación, lotes y control de caché. */
 class MarkerApi
 {
+    /**
+     * Indica si la conexión del marcador tiene una dirección y configuración válidas.
+     */
     public function configured(): bool
     {
         return $this->validConnection($this->connection());
     }
 
+    /**
+     * Valida el origen del marcador y las restricciones del piloto sin realizar conexiones de red.
+     *
+     * @param array $connection Configuración del origen y del acceso del marcador o piloto.
+     */
     private function validConnection(array $connection): bool
     {
         $url = parse_url($connection['url']);
@@ -28,6 +37,9 @@ class MarkerApi
             && (($url['scheme'] ?? null) === 'https' || (($url['scheme'] ?? null) === 'http' && app()->environment('local', 'testing')));
     }
 
+    /**
+     * Comprueba si la configuración del marcador permite operar sobre el torneo indicado.
+     */
     public function availableFor(int $tournamentId): bool
     {
         $connection = $this->connection();
@@ -50,6 +62,9 @@ class MarkerApi
             ->all();
     }
 
+    /**
+     * Resuelve la conexión efectiva respetando configuración local, producción y piloto temporal.
+     */
     private function connection(): array
     {
         $url = config('marker.url');
@@ -71,6 +86,11 @@ class MarkerApi
         ];
     }
 
+    /**
+     * Identifica una conexión de piloto por su clave, torneo limitado o dominio temporal.
+     *
+     * @param array $connection Configuración del origen y del acceso del marcador o piloto.
+     */
     private function isPilot(array $connection): bool
     {
         $host = parse_url($connection['url'], PHP_URL_HOST);
@@ -79,6 +99,11 @@ class MarkerApi
             || str_ends_with(strtolower((string) $host), '.trycloudflare.com');
     }
 
+    /**
+     * Ejecuta una operación del protocolo común usando la conexión validada del marcador.
+     *
+     * @param array $payload Cuerpo del protocolo remoto; no contiene decisiones de clasificación deportiva.
+     */
     public function request(string $method, string $path, array $payload = [], ?string $token = null): array
     {
         $connection = $this->connection();
@@ -89,11 +114,42 @@ class MarkerApi
         return $this->send($connection['url'], $connection['key'], $method, $path, $payload, $token);
     }
 
+    /**
+     * Consulta partidas de cualquier formato mediante el protocolo común del marcador.
+     *
+     * @param array<string> $ids Identificadores externos; se deduplican y consultan en lotes de hasta 30.
+     * @param string $token Acceso del club vinculado, limitado al torneo de origen.
+     * @return array<array<string, mixed>> Puntajes y estados recibidos, sin aplicar reglas deportivas.
+     * @throws RuntimeException Si la respuesta no contiene una lista de partidas.
+     */
+    public function matches(array $ids, string $token): array
+    {
+        $matches = [];
+        foreach (array_chunk(array_values(array_unique($ids)), 30) as $chunk) {
+            $query = implode('&', array_map(fn ($id) => 'id='.rawurlencode($id), $chunk));
+            $data = $this->request('GET', '/matches?'.$query, token: $token);
+            if (! is_array($data['matches'] ?? null)) {
+                throw new RuntimeException('El marcador no devolvió las partidas.');
+            }
+            array_push($matches, ...$data['matches']);
+        }
+
+        return $matches;
+    }
+
+    /**
+     * Comprueba que un puente de piloto responda correctamente antes de guardar su configuración.
+     */
     public function verifyPilot(string $url, string $key): bool
     {
         return ($this->send($url, $key, 'GET', '/health', [], null)['ok'] ?? false) === true;
     }
 
+    /**
+     * Envía una asignación al marcador preservando su identificador para que el reintento no duplique la partida.
+     *
+     * @param array $payload Cuerpo del protocolo remoto; no contiene decisiones de clasificación deportiva.
+     */
     private function send(string $baseUrl, string $key, string $method, string $path, array $payload, ?string $token): array
     {
         try {

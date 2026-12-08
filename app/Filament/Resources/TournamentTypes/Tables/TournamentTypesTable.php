@@ -17,8 +17,12 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 
+/** Presentación TournamentTypesTable: reúne columnas, filtros y controles del listado. */
 class TournamentTypesTable
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: TournamentTypesTable.
+     */
     public static function configure(Table $table): Table
     {
         return $table

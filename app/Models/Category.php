@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Validation\ValidationException;
 
+/** Modelo de persistencia Category y sus relaciones de dominio. */
 class Category extends Model
 {
     use HasFactory;
@@ -17,6 +18,9 @@ class Category extends Model
         'discipline_id',
     ];
 
+    /**
+     * Define la relación hasMany con Player del modelo Category.
+     */
     protected static function booted(): void
     {
         static::deleting(function (Category $category): void {
@@ -36,16 +40,25 @@ class Category extends Model
         });
     }
 
+    /**
+     * Define la relación hasMany con Player del modelo Category.
+     */
     public function players()
     {
         return $this->hasMany(Player::class);
     }
 
+    /**
+     * Define la relación hasMany con Tournament del modelo Category.
+     */
     public function tournaments()
     {
         return $this->hasMany(Tournament::class);
     }
 
+    /**
+     * Define la relación belongsTo con Discipline del modelo Category.
+     */
     public function discipline()
     {
         return $this->belongsTo(Discipline::class);

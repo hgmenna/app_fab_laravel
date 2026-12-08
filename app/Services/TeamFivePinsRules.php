@@ -9,7 +9,24 @@ class TeamFivePinsRules
 {
     public const RUBBERS = ['single_1', 'single_2', 'double', 'relay'];
 
-    public function result(array $scores, bool $knockout): array
+    /** Entrega las distancias reglamentarias iniciales; pueden reemplazarse por la configuración del organizador. */
+    public static function defaultTargets(bool $knockout): array
+    {
+        return ['single_1' => $knockout ? 120 : 100, 'single_2' => $knockout ? 120 : 100, 'double' => $knockout ? 120 : 100, 'relay' => $knockout ? 200 : 160];
+    }
+
+    /** Obtiene una distancia vigente sin repetir valores fijos entre validación, marcador y presentación. */
+    public static function target(string $rubber, bool $knockout, array $targets = []): int
+    {
+        return (int) ($targets[$rubber] ?? self::defaultTargets($knockout)[$rubber]);
+    }
+
+    /**
+     * Valida los marcadores de las partidas y calcula el resultado deportivo conforme a la fase.
+     *
+     * @param array $scores Resultados por tipo de partida, expresados como pares de puntos de ambos lados.
+     */
+    public function result(array $scores, bool $knockout, array $targets = []): array
     {
         $sets = [0, 0];
         $points = [0, 0];
@@ -45,7 +62,7 @@ class TeamFivePinsRules
                 $this->fail('El relevo se juega después del dobles.');
             }
             $pair = array_map('intval', $pair);
-            $target = $index === 3 ? ($knockout ? 200 : 160) : ($knockout ? 120 : 100);
+            $target = self::target($key, $knockout, $targets);
             if (($pair[0] >= $target) === ($pair[1] >= $target)) {
                 $this->fail("Para cerrar {$key}, sólo un equipo debe alcanzar {$target} puntos.");
             }
@@ -63,6 +80,12 @@ class TeamFivePinsRules
             'winner' => $done ? ($sets[0] > $sets[1] ? 0 : 1) : null];
     }
 
+    /**
+     * Acumula resultados y resuelve el orden de zona mediante victorias, puntos, promedio y desempates reglamentarios.
+     *
+     * @param array $matches Enfrentamientos de la fase o identificadores de partidas según el adaptador consumidor.
+     * @param array $penalties Tiros de desempate registrados por equipo y secuencia.
+     */
     public function standings(array $teamIds, array $matches, array $penalties = []): array
     {
         $rows = [];
@@ -176,6 +199,9 @@ class TeamFivePinsRules
         return ['rows' => $ordered, 'resolved' => $resolved];
     }
 
+    /**
+     * Construye el orden de ingreso de posiciones para una llave del tamaño indicado.
+     */
     public function seedOrder(int $size): array
     {
         if ($size === 8) {
@@ -193,6 +219,9 @@ class TeamFivePinsRules
         return $seeds;
     }
 
+    /**
+     * Interrumpe la operación con un error de validación que puede presentar el formulario consumidor.
+     */
     private function fail(string $message): never
     {
         throw ValidationException::withMessages(['teams' => $message]);

@@ -13,8 +13,12 @@ use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
+/** Presentación ThreeCushionRankingsTable: reúne columnas, filtros y controles del listado. */
 class ThreeCushionRankingsTable
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: ThreeCushionRankingsTable.
+     */
     public static function configure(Table $table): Table
     {
         $discipline = app(ThreeCushionRankingService::class)->discipline();

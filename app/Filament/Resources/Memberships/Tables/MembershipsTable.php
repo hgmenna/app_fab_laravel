@@ -7,8 +7,12 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
+/** Presentación MembershipsTable: reúne columnas, filtros y controles del listado. */
 class MembershipsTable
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: MembershipsTable.
+     */
     public static function configure(Table $table): Table
     {
         return $table

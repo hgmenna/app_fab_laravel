@@ -32,10 +32,14 @@ use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use UnitEnum;
 
+/** Componente administrativo TournamentRegistrationResource integrado al ciclo de vida y autorización de Filament. */
 class TournamentRegistrationResource extends Resource
 {
     use ScopesToUserDisciplines;
 
+    /**
+     * Genera el enlace de la orden de transferencia correspondiente a la inscripción.
+     */
     public static function paymentOrderUrl(TournamentRegistration $registration): ?string
     {
         $registration->loadMissing('tournament');
@@ -54,6 +58,9 @@ class TournamentRegistrationResource extends Resource
             : null;
     }
 
+    /**
+     * Construye el acceso para continuar el pago pendiente de una inscripción.
+     */
     public static function continuePaymentAction(): Action
     {
         return Action::make('continuePayment')
@@ -71,6 +78,9 @@ class TournamentRegistrationResource extends Resource
             });
     }
 
+    /**
+     * Construye el acceso para compartir la información mediante WhatsApp; no envía mensajes automáticamente.
+     */
     public static function shareByWhatsAppAction(): Action
     {
         return Action::make('shareRegistrationWhatsApp')
@@ -89,6 +99,9 @@ class TournamentRegistrationResource extends Resource
             ->openUrlInNewTab();
     }
 
+    /**
+     * Genera el enlace de WhatsApp con los datos visibles de la inscripción.
+     */
     public static function registrationWhatsAppUrl(TournamentRegistration $registration): string
     {
         $registration->loadMissing(['participants.player', 'tournament.contacts', 'tournamentModality.modality', 'slot']);
@@ -129,6 +142,9 @@ class TournamentRegistrationResource extends Resource
         return "https://wa.me/{$recipient}?text=".rawurlencode($message);
     }
 
+    /**
+     * Resuelve el número de contacto destinado a compartir información de la inscripción.
+     */
     public static function whatsAppRecipient(TournamentRegistration $registration): ?string
     {
         $registration->loadMissing(['participants.player', 'player']);
@@ -160,6 +176,9 @@ class TournamentRegistrationResource extends Resource
 
     protected static ?string $model = TournamentRegistration::class;
 
+    /**
+     * Limita la consulta a disciplinas habilitadas para el usuario y permiso de la operación.
+     */
     protected static function applyDisciplineScope(Builder $query, array $disciplineIds): Builder
     {
         return $query->whereHas(
@@ -168,6 +187,9 @@ class TournamentRegistrationResource extends Resource
         );
     }
 
+    /**
+     * Aplica las restricciones de asignación institucional del usuario a la consulta del recurso.
+     */
     protected static function applyAssignmentScope(Builder $query, $user): Builder
     {
         $assignments = $user->disciplineAssignments()
@@ -190,6 +212,9 @@ class TournamentRegistrationResource extends Resource
         });
     }
 
+    /**
+     * Identifica el permiso de consulta usado para delimitar el recurso por disciplina.
+     */
     protected static function disciplineViewPermission(): string
     {
         return 'ViewAny:Tournament';
@@ -205,16 +230,25 @@ class TournamentRegistrationResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: TournamentRegistrationResource.
+     */
     public static function form(Schema $schema): Schema
     {
         return TournamentRegistrationForm::configure($schema, request()->route('record'));
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: TournamentRegistrationResource.
+     */
     public static function table(Table $table): Table
     {
         return TournamentRegistrationsTable::configure($table, request()->route('record'));
     }
 
+    /**
+     * Registra las relaciones administrables desde la ficha del recurso. Contexto: TournamentRegistrationResource.
+     */
     public static function getRelations(): array
     {
         return [
@@ -222,6 +256,9 @@ class TournamentRegistrationResource extends Resource
         ];
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: TournamentRegistrationResource.
+     */
     public static function getPages(): array
     {
         return [
@@ -231,6 +268,9 @@ class TournamentRegistrationResource extends Resource
         ];
     }
 
+    /**
+     * Resuelve el registro de la ruta dentro de la consulta autorizada del recurso. Contexto: TournamentRegistrationResource.
+     */
     public static function getRecordRouteBindingEloquentQuery(): Builder
     {
         return static::getEloquentQuery()
@@ -239,6 +279,9 @@ class TournamentRegistrationResource extends Resource
             ]);
     }
 
+    /**
+     * Genera el PDF de inscripciones con sus participantes, categorías y filtros de consulta.
+     */
     public static function exportRegistrationsToPdf($tournament, $slotId = null, $status = null)
     {
         ini_set('memory_limit', '512M');
@@ -339,17 +382,26 @@ class TournamentRegistrationResource extends Resource
         return response()->streamDownload(fn () => print ($pdf->output()), $fileName);
     }
 
+    /**
+     * Indica si el recurso debe aparecer en la navegación del panel según su contexto.
+     */
     public static function shouldRegisterNavigation(): bool
     {
         return false; // antes estaba false por ser nested
     }
 
+    /**
+     * Detecta si el recurso se está usando dentro de otra pantalla para conservar el contexto padre.
+     */
     public static function isNested($livewire): bool
     {
         return $livewire instanceof \Filament\Resources\RelationManagers\RelationManager ||
             $livewire instanceof \Filament\Resources\Pages\ManageRelatedRecords;
     }
 
+    /**
+     * Construye la asignación de instancia deportiva de la inscripción seleccionada.
+     */
     public static function AsignInstanceAction(): Action
     {
         return Action::make('asignarInstancia')
@@ -569,6 +621,9 @@ class TournamentRegistrationResource extends Resource
             ->color('primary');
     }
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores a la actualización del registro. Contexto: TournamentRegistrationResource.
+     */
     public static function afterSave($record): void
     {
         $url = TournamentRegistrationPdfService::generate($record);

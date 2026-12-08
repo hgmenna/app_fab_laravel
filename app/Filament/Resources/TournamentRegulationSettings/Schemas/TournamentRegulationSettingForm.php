@@ -10,8 +10,12 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
+/** Esquema TournamentRegulationSettingForm: reúne campos y validaciones de presentación del formulario. */
 class TournamentRegulationSettingForm
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: TournamentRegulationSettingForm.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema->components([

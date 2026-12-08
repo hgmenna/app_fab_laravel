@@ -15,6 +15,7 @@ use Filament\Resources\Pages\EditRecord;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
+/** Componente administrativo EditTournament integrado al ciclo de vida y autorización de Filament. */
 class EditTournament extends EditRecord
 {
     use InteractsWithTournamentRegulationModal;
@@ -27,6 +28,9 @@ class EditTournament extends EditRecord
 
     private bool $regulationOverridden = false;
 
+    /**
+     * Normaliza los datos del formulario antes de actualizar el registro. Contexto: EditTournament.
+     */
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $this->enforceClubScope($data);
@@ -47,6 +51,9 @@ class EditTournament extends EditRecord
         return $data;
     }
 
+    /**
+     * Restringe el club seleccionado al alcance institucional permitido al usuario actual.
+     */
     private function enforceClubScope(array &$data): void
     {
         $user = Auth::user();
@@ -65,6 +72,9 @@ class EditTournament extends EditRecord
         }
     }
 
+    /**
+     * Normaliza los identificadores de categorías seleccionadas para comprobar la configuración del torneo.
+     */
     private function selectedCategoryIds(): array
     {
         return collect($this->form->getRawState()['tournamentModalities'] ?? [])
@@ -75,6 +85,9 @@ class EditTournament extends EditRecord
             ->all();
     }
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: EditTournament.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -85,11 +98,17 @@ class EditTournament extends EditRecord
         ];
     }
 
+    /**
+     * Define el destino después de completar la operación conservando el contexto administrativo. Contexto: EditTournament.
+     */
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
     }
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores a la actualización del registro. Contexto: EditTournament.
+     */
     protected function afterSave(): void
     {
         if ($this->regulationEvaluation) {

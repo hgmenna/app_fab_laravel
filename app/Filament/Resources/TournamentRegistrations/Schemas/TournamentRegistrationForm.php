@@ -16,8 +16,12 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 
+/** Formulario común de inscripción parametrizado por torneo, modalidad y cantidad de integrantes. */
 class TournamentRegistrationForm
 {
+    /**
+     * Construye el esquema de campos del formulario y delega validaciones deportivas y persistencia al dominio.
+     */
     public static function configure(Schema $schema, ?Tournament $tournament): Schema
     {
         return $schema->components([
@@ -90,6 +94,9 @@ class TournamentRegistrationForm
         ]);
     }
 
+    /**
+     * Resuelve el torneo del contexto anidado o de la selección del formulario.
+     */
     private static function resolveTournament(Get $get, $livewire, ?Tournament $tournament): ?Tournament
     {
         if ($tournament) {
@@ -102,16 +109,25 @@ class TournamentRegistrationForm
         return Tournament::find($get('tournament_id'));
     }
 
+    /**
+     * Obtiene la cantidad de integrantes exigida por la configuración deportiva seleccionada.
+     */
     private static function requiredPlayers(mixed $configurationId): int
     {
         return max(1, (int) (TournamentModality::with('modality')->find($configurationId)?->modality?->players_per_registration ?? 1));
     }
 
+    /**
+     * Cuenta las modalidades configuradas del torneo para decidir si se requiere selección explícita.
+     */
     private static function modalityCount(?Tournament $tournament): int
     {
         return $tournament?->tournamentModalities()->count() ?? 0;
     }
 
+    /**
+     * Obtiene la modalidad única del torneo o deja la selección pendiente cuando existe más de una.
+     */
     private static function singleModalityId(?Tournament $tournament): ?int
     {
         if (self::modalityCount($tournament) !== 1) {
@@ -121,6 +137,9 @@ class TournamentRegistrationForm
         return $tournament?->tournamentModalities()->value('id');
     }
 
+    /**
+     * Construye las opciones de jugadores habilitados usando ranking y afiliación conforme a la modalidad.
+     */
     public static function eligiblePlayers(mixed $configurationId): array
     {
         $configuration = TournamentModality::find($configurationId);

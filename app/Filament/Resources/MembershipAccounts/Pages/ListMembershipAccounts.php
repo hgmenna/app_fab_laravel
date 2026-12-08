@@ -21,11 +21,15 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+/** Componente administrativo ListMembershipAccounts integrado al ciclo de vida y autorización de Filament. */
 class ListMembershipAccounts extends ListRecords
 {
     protected static string $resource = MembershipAccountResource::class;
     protected static ?string $title = 'Cuenta corriente de membresías';
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: ListMembershipAccounts.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -118,6 +122,9 @@ class ListMembershipAccounts extends ListRecords
         ];
     }
 
+    /**
+     * Construye los filtros del estado de cuenta de una entidad para su consulta o exportación.
+     */
     private function entityStatementSchema(): array
     {
         return [
@@ -151,6 +158,9 @@ class ListMembershipAccounts extends ListRecords
         ];
     }
 
+    /**
+     * Genera la dirección de consulta del estado de cuenta con los filtros de entidad seleccionados.
+     */
     private function entityStatementUrl(array $data): string
     {
         return URL::temporarySignedRoute(
@@ -160,6 +170,9 @@ class ListMembershipAccounts extends ListRecords
         );
     }
 
+    /**
+     * Obtiene las cuentas de entidades que el usuario puede consultar en el estado de cuenta.
+     */
     private function entityAccounts(array $data)
     {
         $discipline = Discipline::with('directFederation')->findOrFail($data['discipline_id']);

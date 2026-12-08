@@ -11,6 +11,7 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 
+/** Componente administrativo ManageTournamentRegistrations integrado al ciclo de vida y autorización de Filament. */
 class ManageTournamentRegistrations extends ManageRelatedRecords
 {
     protected static string $resource = TournamentResource::class;
@@ -21,6 +22,9 @@ class ManageTournamentRegistrations extends ManageRelatedRecords
 
     protected static ?string $navigationLabel = 'Inscripciones';
 
+    /**
+     * Entrega el título usado por el panel para identificar la página de competencia.
+     */
     public function getTitle(): string
     {
         // Obtenemos el registro del torneo actual a través del "Owner Record"
@@ -30,6 +34,9 @@ class ManageTournamentRegistrations extends ManageRelatedRecords
         return 'Listado de Inscripciones - '.$tournament->name;
     }
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: ManageTournamentRegistrations.
+     */
     public function form(Schema $schema): Schema
     {
 
@@ -37,11 +44,17 @@ class ManageTournamentRegistrations extends ManageRelatedRecords
         return TournamentRegistrationForm::configure($schema, $this->getOwnerRecord());
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: ManageTournamentRegistrations.
+     */
     public function table(Table $table): Table
     {
         return TournamentRegistrationsTable::configure($table, $this->getOwnerRecord());
     }
 
+    /**
+     * Construye las pestañas de consulta a partir del contexto y los filtros de la pantalla.
+     */
     public function getTabs(): array
     {
         $tournament = $this->getOwnerRecord();
@@ -72,6 +85,9 @@ class ManageTournamentRegistrations extends ManageRelatedRecords
         return array_merge($tabs, $slotTabs);
     }
 
+    /**
+     * Detecta si el recurso se está usando dentro de otra pantalla para conservar el contexto padre.
+     */
     public static function isNested($livewire): bool
     {
         return $livewire instanceof \Filament\Resources\RelationManagers\RelationManager ||

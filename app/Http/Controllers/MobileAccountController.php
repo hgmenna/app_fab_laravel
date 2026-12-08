@@ -9,8 +9,12 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
+/** Controlador MobileAccountController: coordina solicitudes, autorización y respuestas del módulo. */
 class MobileAccountController extends Controller
 {
+    /**
+     * Entrega el detalle autorizado del registro solicitado para el canal de consulta.
+     */
     public function show(Request $request): Response
     {
         $user = $request->user(Filament::getPanel('admin')->getAuthGuard());
@@ -18,6 +22,9 @@ class MobileAccountController extends Controller
         return response()->view('mobile-account', compact('user'))->header('Cache-Control', 'private, no-store');
     }
 
+    /**
+     * Valida las credenciales y crea la sesión de acceso del cliente móvil.
+     */
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
@@ -36,6 +43,9 @@ class MobileAccountController extends Controller
         return redirect()->route('mobile-app');
     }
 
+    /**
+     * Finaliza la sesión de acceso del cliente móvil y retira su autenticación vigente.
+     */
     public function logout(Request $request): RedirectResponse
     {
         Auth::guard(Filament::getPanel('admin')->getAuthGuard())->logout();

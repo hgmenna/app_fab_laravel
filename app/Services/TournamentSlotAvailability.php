@@ -8,6 +8,9 @@ use Illuminate\Validation\ValidationException;
 /** Una inscripción ocupa un cupo, tanto en individual como en equipos. No publica turnos completos. */
 class TournamentSlotAvailability
 {
+    /**
+     * Prepara las opciones de selección autorizadas que requiere el formulario consumidor.
+     */
     public function options(?TournamentModality $modality): array
     {
         if ($modality && ! $modality->tournament->registrationSelectsSlot()) {

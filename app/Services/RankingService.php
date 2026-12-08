@@ -12,6 +12,7 @@ use App\Models\TournamentRegistration;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
+/** Servicio RankingService: concentra las operaciones reutilizables de su responsabilidad de dominio. */
 class RankingService
 {
     /**
@@ -387,6 +388,9 @@ class RankingService
         return $data->values(); // Resetear índices para evitar problemas de renderizado
     }
 
+    /**
+     * Actualiza el ranking general a partir de los resultados y movimientos deportivos vigentes.
+     */
     public static function syncGeneralRanking(): void
     {
         /*

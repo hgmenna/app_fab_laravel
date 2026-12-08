@@ -1,9 +1,11 @@
+/** Refresca una publicación de consulta y conserva pestañas, secciones abiertas y rotación de transmisión. */
 (() => {
     const root = document.getElementById('team-public-root');
     if (!root) return;
     const status = document.getElementById('team-public-status');
     let busy = false, stopped = false, selectedSlide = null, rotatedAt = Date.now(), lastHtml = null;
     let rotationSeconds = Number(root.dataset.rotationSeconds || 8);
+    /** Muestra la diapositiva seleccionada; advance solicita avanzar una posición en la transmisión. */
     function showSlides(advance = false) {
         const slides = [...root.querySelectorAll('[data-team-slide]')];
         if (!slides.length) return;
@@ -13,6 +15,7 @@
         selectedSlide = slides[index].dataset.teamSlide;
         slides.forEach((slide, i) => slide.hidden = i !== index);
     }
+    /** Lee el fragmento publicado, limita las consultas simultáneas y conserva el último contenido ante una desconexión. */
     async function refresh() {
         if (busy || stopped || document.hidden) return;
         busy = true;

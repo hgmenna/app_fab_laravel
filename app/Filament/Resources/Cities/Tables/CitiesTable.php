@@ -13,8 +13,12 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
+/** Presentación CitiesTable: reúne columnas, filtros y controles del listado. */
 class CitiesTable
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: CitiesTable.
+     */
     public static function configure(Table $table): Table
     {
         return $table

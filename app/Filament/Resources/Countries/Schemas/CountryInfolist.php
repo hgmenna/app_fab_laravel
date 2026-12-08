@@ -6,8 +6,12 @@ use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Schema;
 
+/** Esquema CountryInfolist: reúne campos y validaciones de presentación del formulario. */
 class CountryInfolist
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: CountryInfolist.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema

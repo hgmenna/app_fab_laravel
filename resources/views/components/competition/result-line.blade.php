@@ -1,3 +1,4 @@
+{{-- Fila reutilizable: label identifica la partida, points contiene ambos lados y target/confirmed determinan el estilo de resultado. --}}
 @props(['label', 'points' => [null, null], 'target' => null, 'confirmed' => false, 'total' => false])
 <div {{ $attributes->class(['competition-result-row', 'competition-result-total' => $total]) }}>
     <span class="competition-result-label">{{ $label }}</span>

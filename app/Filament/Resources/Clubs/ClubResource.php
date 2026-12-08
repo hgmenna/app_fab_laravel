@@ -19,6 +19,7 @@ use UnitEnum;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Filament\Actions\Action;
 
+/** Componente administrativo ClubResource integrado al ciclo de vida y autorización de Filament. */
 class ClubResource extends Resource
 {
     protected static ?string $model = Club::class;
@@ -29,16 +30,25 @@ class ClubResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: ClubResource.
+     */
     public static function form(Schema $schema): Schema
     {
         return ClubForm::configure($schema);
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: ClubResource.
+     */
     public static function table(Table $table): Table
     {
         return ClubsTable::configure($table);
     }
 
+    /**
+     * Registra las relaciones administrables desde la ficha del recurso. Contexto: ClubResource.
+     */
     public static function getRelations(): array
     {
         return [
@@ -46,6 +56,9 @@ class ClubResource extends Resource
         ];
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: ClubResource.
+     */
     public static function getPages(): array
     {
         return [
@@ -55,6 +68,9 @@ class ClubResource extends Resource
         ];
     }
 
+    /**
+     * Resuelve el registro de la ruta dentro de la consulta autorizada del recurso. Contexto: ClubResource.
+     */
     public static function getRecordRouteBindingEloquentQuery(): Builder
     {
         return parent::getRecordRouteBindingEloquentQuery()
@@ -63,6 +79,9 @@ class ClubResource extends Resource
             ]);
     }
 
+    /**
+     * Prepara la exportación PDF del listado con el alcance y filtros aplicables.
+     */
     public static function exportToPdf($records, string $title)
     {
         // Aumentar recursos para reportes pesados [2]
@@ -120,6 +139,9 @@ class ClubResource extends Resource
     }
 
     // Accion para ver Afiliados del Club seleccionado
+    /**
+     * Construye el acceso al listado de afiliados de la entidad seleccionada.
+     */
     public static function viewAfiliatesAction(): Action
     {
         return  
@@ -140,6 +162,9 @@ class ClubResource extends Resource
     }
 
     // Acción para abrir Google Maps mostrando la ubicación del Club
+    /**
+     * Construye el acceso a la ubicación de la entidad utilizando sus datos de domicilio.
+     */
     public static function locationAction(): Action
     {
         return Action::make('ubicacion')

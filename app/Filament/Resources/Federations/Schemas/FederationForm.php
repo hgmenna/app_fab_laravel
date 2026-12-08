@@ -7,9 +7,13 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 
+/** Esquema FederationForm: reúne campos y validaciones de presentación del formulario. */
 class FederationForm
 {
 
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: FederationForm.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema

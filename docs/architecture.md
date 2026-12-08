@@ -29,6 +29,14 @@ flowchart LR
 
 La interfaz recopila y valida. Las reglas deportivas deben residir en servicios. Una operación que escribe varias tablas debe ser atómica.
 
+## Principios comunes a toda la aplicación
+
+Las reglas de `AGENTS.md` alcanzan administración, afiliaciones, pagos, rankings, torneos, canales móviles y publicaciones. Antes de agregar un comportamiento se identifica la responsabilidad existente y se extiende mediante parámetros, composición o un contrato; no se copia un formulario, control o servicio para cada caso.
+
+La herencia se reserva para un ciclo de vida común estable. Los contratos permiten sustituir implementaciones con distinta persistencia sin que el consumidor pregunte por el tipo concreto. Los adaptadores conservan las diferencias reales de dominio; las validaciones y la presentación comunes se comparten. Las decisiones de autorización permanecen en Policies y en las comprobaciones de alcance del usuario.
+
+Cada declaración propia de clase, contrato, trait y método de `app/` tiene PHPDoc. Los comentarios explican responsabilidad y contexto; los parámetros con estructuras o efectos no evidentes se describen de forma explícita. `php tools/check-documentation.php` comprueba su presencia mediante el tokenizador de PHP; la precisión de la explicación requiere revisión del código.
+
 ## Paneles
 
 `AdminPanelProvider` configura `/admin` con autenticación, recuperación de contraseña, correo verificado, notificaciones y Shield.
@@ -57,7 +65,10 @@ Los formatos de torneo comparten presentación y controles. Antes de crear una v
 - `components/competition/result-line.blade.php` alinea una etiqueta y dos puntajes. La matriz de enfrentamientos reutiliza ese componente.
 - `partials/competition-score-style.blade.php` concentra colores y presentación de puntajes y ganadores para Organización y la web pública, tanto individual como por equipos.
 - `App\Filament\Support\CompetitionMatchActions` construye los controles comunes de llamar, cancelar, reintentar y cargar resultados. Cada página agrega su autorización, formulario y ejecución sobre esos controles.
-- `TournamentMarkerService::readMatches` centraliza la consulta al marcador para los formatos individuales y por equipos.
+- `CompetitionMatchFields` construye los campos operativos parametrizados, como la programación de una partida.
+- `CompetitionMatchOperator` es el contrato de cancelación y reinicio. `MatchOperator` aporta la transacción común; `IndividualMatchOperator` y `TeamMatchOperator` implementan la persistencia de cada formato. `CompetitionPage::executeMatchOperation` ejecuta ese contrato polimórficamente.
+- `CompetitionMatchOperations` concentra las comprobaciones generales de estados y protección de partidas dependientes. Los adaptadores delegan a los servicios deportivos el cálculo específico del formato.
+- `MarkerApi::matches` centraliza el protocolo, la deduplicación y los lotes de consultas al marcador. Los servicios deportivos no implementan otro transporte.
 
 Los controladores HTTP y las páginas Livewire coordinan autorización y operaciones; los servicios mantienen las reglas deportivas y los modelos la persistencia. Las vistas no deben recalcular clasificación, decidir permisos ni consultar el marcador. Las reglas particulares de un formato se implementan en su servicio, sin copiar los controles o estilos de otro torneo.
 

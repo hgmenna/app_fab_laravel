@@ -7,8 +7,12 @@ use App\Models\TournamentRegistration;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Str;
 
+/** Servicio TournamentRegistrationPdfService: concentra las operaciones reutilizables de su responsabilidad de dominio. */
 class TournamentRegistrationPdfService
 {
+    /**
+     * Construye el nombre de archivo del documento exportado a partir del torneo y su contexto.
+     */
     public static function fileName(TournamentRegistration $record): string
     {
         $record->loadMissing(['participants.player']);
@@ -18,6 +22,9 @@ class TournamentRegistrationPdfService
         return "{$tournament}-{$player}.pdf";
     }
 
+    /**
+     * Prepara la respuesta PDF de las inscripciones solicitadas.
+     */
     public static function pdf(TournamentRegistration $record)
     {
         $record->loadMissing([
@@ -56,6 +63,9 @@ class TournamentRegistrationPdfService
             ->setOption('margin-right', 10);
     }
 
+    /**
+     * Genera el documento de inscripciones con los datos y opciones de presentación indicados.
+     */
     public static function generate(TournamentRegistration $record): string
     {
         $fileName = self::fileName($record);

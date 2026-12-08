@@ -63,6 +63,9 @@ class FiveQuillasCompetitionService
         });
     }
 
+    /**
+     * Sincroniza entradas aprobadas mientras la competencia está bloqueada para evitar altas concurrentes.
+     */
     private function syncApprovedEntriesLocked(FiveQuillasCompetition $competition): int
     {
         $competition->loadMissing('tournament');
@@ -402,6 +405,9 @@ class FiveQuillasCompetitionService
         });
     }
 
+    /**
+     * Calcula la revisión de configuración de zonas para impedir guardar formularios desactualizados.
+     */
     public function zoneConfigurationRevision(FiveQuillasPhase $phase, int $slotId): string
     {
         $groups = $phase->groups()->where('tournament_slot_id', $slotId ?: null)->orderBy('id')
@@ -597,6 +603,9 @@ class FiveQuillasCompetitionService
         });
     }
 
+    /**
+     * Construye el filtro de partidas configuradas que corresponde a la fase solicitada.
+     */
     private function configuredMatchFilter(): \Closure
     {
         return function ($query): void {
@@ -782,6 +791,9 @@ class FiveQuillasCompetitionService
             && $phase->competition->phases()->where('is_enabled', true)->count() === 2;
     }
 
+    /**
+     * Asegura la estructura anticipada de la grilla sin asignar clasificados todavía no resueltos.
+     */
     public function ensureBracketSkeleton(FiveQuillasPhase $phase): int
     {
         return DB::transaction(function () use ($phase): int {
@@ -934,6 +946,9 @@ class FiveQuillasCompetitionService
         });
     }
 
+    /**
+     * Determina cuántos clasificados debe aportar cada zona según la configuración de la fase.
+     */
     private function expectedZoneQualifiers(FiveQuillasPhase $zones): int
     {
         $configured = (int) data_get($zones->settings, 'qualifiers', 0);
@@ -1215,6 +1230,9 @@ class FiveQuillasCompetitionService
             ->all();
     }
 
+    /**
+     * Bloquea la competencia dentro de la transacción que modifica su estado deportivo.
+     */
     private function lockCompetition(int $competitionId): void
     {
         FiveQuillasCompetition::query()->lockForUpdate()->findOrFail($competitionId);
@@ -1235,6 +1253,9 @@ class FiveQuillasCompetitionService
         return $current;
     }
 
+    /**
+     * Guarda el horario de una partida pendiente conservando el control de revisión y sus participantes futuros.
+     */
     public function scheduleWaitingMatch(FiveQuillasMatch $match, string $startsAt, string $expectedRevision): void
     {
         DB::transaction(function () use ($match, $startsAt, $expectedRevision): void {
@@ -2397,6 +2418,9 @@ class FiveQuillasCompetitionService
         });
     }
 
+    /**
+     * Sincroniza los cruces de ingreso del circuito con sus clasificados y resultados vigentes.
+     */
     private function reconcileCircuitPlayIn(FiveQuillasCompetition $competition): void
     {
         if (data_get($competition->settings, 'format') !== 'circuit_argentino') {
@@ -3199,6 +3223,9 @@ class FiveQuillasCompetitionService
         return $this->competitionStageForEntry($competition, $entry);
     }
 
+    /**
+     * Resuelve la etapa deportiva que corresponde a una entrada de competencia.
+     */
     private function competitionStageForEntry(FiveQuillasCompetition $competition, FiveQuillasEntry $entry): string
     {
         if ($competition->status === 'completed' && in_array((int) $entry->final_position, [1, 2], true)) {
@@ -3270,11 +3297,7 @@ class FiveQuillasCompetitionService
         return DB::transaction(function () use ($match, $expectedRevision): FiveQuillasMatch {
             $match = $this->lockMatchForEdit($match, $expectedRevision);
             $match->loadMissing(['phase.competition', 'group.groupEntries.entry']);
-            if (! in_array($match->status, ['in_progress', 'completed'], true) || $match->is_bye) {
-                throw ValidationException::withMessages([
-                    'match' => 'Solamente se pueden reiniciar partidos con resultados cargados.',
-                ]);
-            }
+            CompetitionMatchOperations::assertResettable($match->status, (bool) $match->is_bye);
 
             $dependentIds = collect([$match->next_match_id, $match->loser_next_match_id])->filter()->unique();
             $completedDependent = FiveQuillasMatch::query()
@@ -3282,11 +3305,7 @@ class FiveQuillasCompetitionService
                 ->whereIn('status', ['called', 'in_progress', 'completed', 'suspended'])
                 ->where('is_bye', false)
                 ->exists();
-            if ($completedDependent) {
-                throw ValidationException::withMessages([
-                    'match' => 'Revisá primero los partidos posteriores que ya fueron llamados o iniciados.',
-                ]);
-            }
+            CompetitionMatchOperations::assertDependentsUnplayed($completedDependent);
 
             foreach ($dependentIds as $dependentId) {
                 $this->resetAutomaticByeChain((int) $dependentId);
@@ -3432,6 +3451,9 @@ class FiveQuillasCompetitionService
             });
     }
 
+    /**
+     * Obtiene las entradas aprobadas que todavía no tienen asignación en la competencia.
+     */
     public function unassignedCompetitionEntries(FiveQuillasCompetition $competition)
     {
         $competition->loadMissing(['entries.registration', 'phases.groups.groupEntries', 'phases.matches']);

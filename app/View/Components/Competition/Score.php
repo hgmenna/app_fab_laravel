@@ -5,12 +5,16 @@ namespace App\View\Components\Competition;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
+/** Modelo de presentación del puntaje compartido por todos los formatos y canales; no calcula resultados deportivos. */
 class Score extends Component
 {
     public bool $isWinner;
 
     public bool $isLive;
 
+    /**
+     * Resuelve las variantes de presentación a partir del puntaje, objetivo y estado recibidos; permite un ganador explícito para totales de encuentro.
+     */
     public function __construct(
         public int|string|null $points = null,
         ?int $target = null,
@@ -22,6 +26,9 @@ class Score extends Component
         $this->isLive = $live && ! $confirmed;
     }
 
+    /**
+     * Entrega la plantilla del componente con su estado de presentación actual.
+     */
     public function render(): View
     {
         return view('components.competition.score');

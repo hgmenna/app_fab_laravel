@@ -19,6 +19,7 @@ use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
+/** Componente administrativo BankTransferSettingResource integrado al ciclo de vida y autorización de Filament. */
 class BankTransferSettingResource extends Resource
 {
     protected static ?string $model = BankTransferSetting::class;
@@ -28,26 +29,41 @@ class BankTransferSettingResource extends Resource
     protected static ?string $modelLabel = 'cuenta para transferencias';
     protected static ?int $navigationSort = 5;
 
+    /**
+     * Comprueba si el usuario puede consultar el listado en BankTransferSettingResource.
+     */
     public static function canViewAny(): bool
     {
         return Auth::user()?->hasRole('super-admin') ?? false;
     }
 
+    /**
+     * Comprueba si el usuario puede crear registros en BankTransferSettingResource.
+     */
     public static function canCreate(): bool
     {
         return (Auth::user()?->hasRole('super-admin') ?? false) && ! BankTransferSetting::query()->exists();
     }
 
+    /**
+     * Comprueba si el usuario puede editar el registro en BankTransferSettingResource.
+     */
     public static function canEdit($record): bool
     {
         return Auth::user()?->hasRole('super-admin') ?? false;
     }
 
+    /**
+     * Comprueba si el usuario puede eliminar el registro en BankTransferSettingResource.
+     */
     public static function canDelete($record): bool
     {
         return false;
     }
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: BankTransferSettingResource.
+     */
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -65,6 +81,9 @@ class BankTransferSettingResource extends Resource
         ]);
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: BankTransferSettingResource.
+     */
     public static function table(Table $table): Table
     {
         return $table->columns([
@@ -80,6 +99,9 @@ class BankTransferSettingResource extends Resource
         ]);
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: BankTransferSettingResource.
+     */
     public static function getPages(): array
     {
         return ['index' => ListBankTransferSettings::route('/')];

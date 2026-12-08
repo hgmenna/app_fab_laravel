@@ -1,7 +1,9 @@
+/** Presentación incremental de puntajes: consume eventos de Livewire sin guardar resultados desde el navegador. */
 (() => {
     if (window.fabTeamMarkerLive) return;
     window.fabTeamMarkerLive = true;
     const latest = new Map();
+    /** Aplica la última lectura a partidas vigentes y conserva los controles y la navegación del documento. */
     function render() {
         document.querySelectorAll('[data-team-live-modality]').forEach(root => {
             const scores = latest.get(String(root.dataset.teamLiveModality));
@@ -28,12 +30,14 @@
             });
         });
     }
+    // El identificador de modalidad separa las lecturas de las competencias presentes en el documento.
     window.addEventListener('team-marker-live', event => {
         if (!event.detail || typeof event.detail.scores !== 'object' || event.detail.scores === null) return;
         latest.set(String(event.detail.modalityId), event.detail.scores);
         render();
     });
     let hooked = false;
+    /** Reaplica los datos temporales después de actualizar el HTML de Livewire, sin duplicar suscripciones. */
     function hook() {
         if (hooked || !window.Livewire?.hook) return;
         hooked = true;

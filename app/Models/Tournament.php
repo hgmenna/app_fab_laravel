@@ -8,10 +8,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/** Modelo de persistencia Tournament y sus relaciones de dominio. */
 class Tournament extends Model
 {
     use HasFactory;
 
+    /**
+     * Registra los eventos del modelo que mantienen sus datos derivados y restricciones al persistir cambios.
+     */
     protected static function booted(): void
     {
         static::creating(function (Tournament $tournament): void {
@@ -81,11 +85,17 @@ class Tournament extends Model
         'is_payment_enabled' => 'boolean',
     ];
 
+    /**
+     * Define la relación belongsTo con Discipline del modelo Tournament.
+     */
     public function registrationSelectsSlot(): bool
     {
         return $this->registration_selects_slot ?? true;
     }
 
+    /**
+     * Define la relación belongsTo con Discipline del modelo Tournament.
+     */
     public function registrationDefaultStatus(?User $user): string
     {
         return ! $this->is_payment_enabled && $user && ($user->hasRole('super-admin')
@@ -93,82 +103,130 @@ class Tournament extends Model
             ? 'aprobado' : 'pendiente';
     }
 
+    /**
+     * Define la relación belongsTo con Discipline del modelo Tournament.
+     */
     public function discipline()
     {
         return $this->belongsTo(Discipline::class);
     }
 
+    /**
+     * Define la relación belongsTo con TournamentType del modelo Tournament.
+     */
     public function type()
     {
         return $this->belongsTo(TournamentType::class, 'tournament_type_id');
     }
 
+    /**
+     * Define la relación belongsTo con Federation del modelo Tournament.
+     */
     public function federation()
     {
         return $this->belongsTo(Federation::class);
     }
 
+    /**
+     * Define la relación belongsTo con Category del modelo Tournament.
+     */
     public function category()
     {
         return $this->belongsTo(Category::class);
     }
 
+    /**
+     * Define la relación hasMany con TournamentRegistration del modelo Tournament.
+     */
     public function registrations()
     {
         return $this->hasMany(TournamentRegistration::class);
     }
 
+    /**
+     * Define la relación hasMany con TournamentSlot del modelo Tournament.
+     */
     public function slots()
     {
         return $this->hasMany(TournamentSlot::class);
     }
 
+    /**
+     * Define la relación hasMany con TournamentCategoryPrice del modelo Tournament.
+     */
     public function categoryPrices()
     {
         return $this->hasMany(TournamentCategoryPrice::class);
     }
 
+    /**
+     * Define la relación hasMany con TournamentModality del modelo Tournament.
+     */
     public function tournamentModalities()
     {
         return $this->hasMany(TournamentModality::class);
     }
 
+    /**
+     * Define la relación belongsTo con Club del modelo Tournament.
+     */
     public function venue()
     {
         return $this->belongsTo(Club::class, 'venue_id');
     }
 
+    /**
+     * Define la relación belongsTo con Club del modelo Tournament.
+     */
     public function organizerClub(): BelongsTo
     {
         return $this->belongsTo(Club::class, 'organizer_club_id');
     }
 
+    /**
+     * Define la relación hasMany con TournamentContact del modelo Tournament.
+     */
     public function contacts()
     {
         return $this->hasMany(TournamentContact::class)->orderBy('sort_order');
     }
 
+    /**
+     * Define la relación hasOne con FiveQuillasCompetition del modelo Tournament.
+     */
     public function fiveQuillasCompetition(): HasOne
     {
         return $this->hasOne(FiveQuillasCompetition::class);
     }
 
+    /**
+     * Define la relación hasManyThrough con TeamCompetition del modelo Tournament.
+     */
     public function teamCompetitions(): HasManyThrough
     {
         return $this->hasManyThrough(TeamCompetition::class, TournamentModality::class);
     }
 
+    /**
+     * Define la relación belongsTo con State del modelo Tournament.
+     */
     public function publishedCompetition(): FiveQuillasCompetition|TeamCompetition|null
     {
         return $this->fiveQuillasCompetition?->is_public
             ? $this->fiveQuillasCompetition : $this->teamCompetitions->first(fn ($competition) => $competition->is_public);
     }
 
+    /**
+     * Define la relación belongsTo con State del modelo Tournament.
+     */
     public function externalVenueState(): BelongsTo
     {
         return $this->belongsTo(State::class, 'external_venue_state_id');
     }
 
+    /**
+     * Comprueba si el torneo tiene una sede de club o una sede externa válida.
+     */
     public function hasAssignedVenue(): bool
     {
         return $this->venue_type === 'external'
@@ -176,6 +234,9 @@ class Tournament extends Model
             : $this->venue_type === 'club' && filled($this->venue_id);
     }
 
+    /**
+     * Resuelve el nombre público de la sede asignada al torneo.
+     */
     public function venueName(): string
     {
         return $this->venue_type === 'external'
@@ -183,6 +244,9 @@ class Tournament extends Model
             : (string) ($this->venue?->name ?: 'SIN ASIGNAR');
     }
 
+    /**
+     * Obtiene la provincia de la sede para comprobaciones y filtros reglamentarios.
+     */
     public function venueStateId(): ?int
     {
         return $this->venue_type === 'external'
@@ -190,6 +254,9 @@ class Tournament extends Model
             : $this->venue?->city?->state_id;
     }
 
+    /**
+     * Obtiene el nombre de provincia de la sede para su presentación.
+     */
     public function venueStateName(): ?string
     {
         return $this->venue_type === 'external'
@@ -197,6 +264,9 @@ class Tournament extends Model
             : $this->venue?->city?->state?->name;
     }
 
+    /**
+     * Resuelve el domicilio de la sede de club o de la sede externa del torneo.
+     */
     public function venueAddress(): string
     {
         $this->loadMissing(['venue.city.state.country', 'externalVenueState.country']);
@@ -218,6 +288,9 @@ class Tournament extends Model
         ]));
     }
 
+    /**
+     * Define la relación hasMany con TournamentRegulationAudit del modelo Tournament.
+     */
     public function hasCompleteVenueAddress(): bool
     {
         return $this->venue_type === 'external'
@@ -229,11 +302,17 @@ class Tournament extends Model
                 && trim((string) $this->venue?->city?->state?->name) !== '';
     }
 
+    /**
+     * Define la relación hasMany con TournamentRegulationAudit del modelo Tournament.
+     */
     public function regulationAudits()
     {
         return $this->hasMany(TournamentRegulationAudit::class);
     }
 
+    /**
+     * Define la relación hasOne con TournamentRegulationAudit del modelo Tournament.
+     */
     public function latestSuccessfulRegulationAudit(): HasOne
     {
         return $this->hasOne(TournamentRegulationAudit::class)
@@ -241,11 +320,17 @@ class Tournament extends Model
             ->latestOfMany();
     }
 
+    /**
+     * Define la relación belongsTo con User del modelo Tournament.
+     */
     public function regulatoryOverrideUser()
     {
         return $this->belongsTo(User::class, 'regulatory_override_by');
     }
 
+    /**
+     * Resuelve el logo que debe identificar la publicación del torneo.
+     */
     public function publicationLogoPath(): ?string
     {
         $this->loadMissing([
@@ -272,6 +357,9 @@ class Tournament extends Model
         };
     }
 
+    /**
+     * Resuelve el nombre de la organización que debe identificar la publicación del torneo.
+     */
     public function publicationOrganizationName(): string
     {
         $this->loadMissing([
@@ -299,6 +387,9 @@ class Tournament extends Model
         };
     }
 
+    /**
+     * Determina el estado visible del torneo en el calendario público.
+     */
     public function calendarStatus(?\Carbon\CarbonInterface $reference = null): string
     {
         // Las fechas del calendario son días civiles, no instantes UTC.
@@ -313,6 +404,9 @@ class Tournament extends Model
         return $start && $start > $today ? 'Próximo' : 'En curso';
     }
 
+    /**
+     * Define la relación belongsTo con Player del modelo Tournament.
+     */
     public function scopeAvailableForRegistration($query)
     {
         return $query
@@ -322,6 +416,9 @@ class Tournament extends Model
             ->where('start_date', '>', now());
     }
 
+    /**
+     * Define la relación belongsTo con Player del modelo Tournament.
+     */
     public function isRegistrationOpen(): bool
     {
         if (! $this->registration_enabled || ! $this->registration_open_at || ! $this->registration_close_at) {
@@ -334,6 +431,9 @@ class Tournament extends Model
             && $this->registration_close_at->toDateString() >= $today;
     }
 
+    /**
+     * Define la relación belongsTo con Player del modelo Tournament.
+     */
     public function player()
     {
         return $this->belongsTo(Player::class);

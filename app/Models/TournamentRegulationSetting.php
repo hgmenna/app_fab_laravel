@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** Modelo de persistencia TournamentRegulationSetting y sus relaciones de dominio. */
 class TournamentRegulationSetting extends Model
 {
     protected $fillable = [
@@ -33,6 +34,9 @@ class TournamentRegulationSetting extends Model
         'effective_until' => 'date',
     ];
 
+    /**
+     * Define la relación belongsTo con Discipline del modelo TournamentRegulationSetting.
+     */
     public function discipline(): BelongsTo
     {
         return $this->belongsTo(Discipline::class);

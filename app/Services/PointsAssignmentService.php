@@ -16,6 +16,9 @@ class PointsAssignmentService
         private readonly TournamentScoringService $scoringService
     ) {}
 
+    /**
+     * Aplica los puntos deportivos de una inscripción según las reglas de la instancia seleccionada.
+     */
     public function assignPoints(
         TournamentRegistration $registration
     ): void {

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
 
+/** Componente PlayersImport del módulo Imports: encapsula su responsabilidad dentro de la aplicación. */
 class PlayersImport implements ToModel, WithHeadingRow, WithValidation
 {
     /**
@@ -55,6 +56,9 @@ class PlayersImport implements ToModel, WithHeadingRow, WithValidation
         ]);
     }
 
+    /**
+     * Define las reglas de validación aplicables a cada fila importada.
+     */
     public function rules(): array
     {
         return [

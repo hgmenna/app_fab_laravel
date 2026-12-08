@@ -15,8 +15,12 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Validation\ValidationException;
 
+/** Esquema ClubForm: reúne campos y validaciones de presentación del formulario. */
 class ClubForm
 {
+    /**
+     * Define los campos, relaciones y validaciones del formulario del recurso. Contexto: ClubForm.
+     */
     public static function getFormSchema(): array
     {
         return [
@@ -236,6 +240,9 @@ class ClubForm
         ];
     }
 
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: ClubForm.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema->components(self::getFormSchema());

@@ -11,6 +11,9 @@ use Illuminate\Http\JsonResponse;
 /** Actualiza navegación, permisos visibles y opciones de búsqueda sin volver a cargar formularios. */
 class MobileAppStateController extends Controller
 {
+    /**
+     * Atiende la consulta pública después de resolver la competencia publicada para el identificador solicitado.
+     */
     public function __invoke(): JsonResponse
     {
         return response()->json([

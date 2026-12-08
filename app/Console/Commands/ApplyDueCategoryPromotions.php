@@ -6,6 +6,7 @@ use App\Services\PlayerCategoryPromotionService;
 use Illuminate\Console\Command;
 use Throwable;
 
+/** Comando ApplyDueCategoryPromotions: entrada de consola para las operaciones administrativas del módulo. */
 class ApplyDueCategoryPromotions extends Command
 {
     /**

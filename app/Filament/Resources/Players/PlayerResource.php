@@ -51,10 +51,14 @@ use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Excel;
 use UnitEnum;
 
+/** Componente administrativo PlayerResource integrado al ciclo de vida y autorización de Filament. */
 class PlayerResource extends Resource
 {
     use ScopesToUserDisciplines;
 
+    /**
+     * Aplica las restricciones de asignación institucional del usuario a la consulta del recurso.
+     */
     protected static function applyAssignmentScope(Builder $query, $user): Builder
     {
         $assignments = $user->disciplineAssignments()
@@ -87,16 +91,25 @@ class PlayerResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: PlayerResource.
+     */
     public static function form(Schema $schema): Schema
     {
         return PlayerForm::configure($schema);
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: PlayerResource.
+     */
     public static function table(Table $table): Table
     {
         return PlayersTable::configure($table);
     }
 
+    /**
+     * Registra las relaciones administrables desde la ficha del recurso. Contexto: PlayerResource.
+     */
     public static function getRelations(): array
     {
         return [
@@ -104,6 +117,9 @@ class PlayerResource extends Resource
         ];
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: PlayerResource.
+     */
     public static function getPages(): array
     {
         return [
@@ -116,6 +132,9 @@ class PlayerResource extends Resource
         ];
     }
 
+    /**
+     * Resuelve el registro de la ruta dentro de la consulta autorizada del recurso. Contexto: PlayerResource.
+     */
     public static function getRecordRouteBindingEloquentQuery(): Builder
     {
         return static::getEloquentQuery()
@@ -125,6 +144,9 @@ class PlayerResource extends Resource
     }
 
     // Generacion de archivo Pdf
+    /**
+     * Prepara la exportación PDF del listado con el alcance y filtros aplicables.
+     */
     public static function exportToPdf($records, string $title)
     {
         // Aumentar recursos para reportes pesados [2]
@@ -294,6 +316,9 @@ class PlayerResource extends Resource
             });
     }
 
+    /**
+     * Construye el acceso al historial de categorías del jugador seleccionado.
+     */
     public static function viewCategoryHistoryAction(): Action
     {
         return Action::make('viewCategoryHistory')
@@ -314,6 +339,9 @@ class PlayerResource extends Resource
     }
 
     // Accion para almacenar Pago Afilicacion del año corriente
+    /**
+     * Construye el formulario para registrar el pago de afiliación del jugador.
+     */
     public static function payMembershipAction(): Action
     {
         $userAuth = Auth::user();
@@ -329,6 +357,9 @@ class PlayerResource extends Resource
             ->action(fn (Player $record) => static::processPayMembership($record));
     }
 
+    /**
+     * Procesa el pago de afiliación validado y actualiza las notificaciones de la operación.
+     */
     public static function processPayMembership($records): void
     {
         $players = collect(is_iterable($records) ? $records : [$records]);
@@ -371,6 +402,9 @@ class PlayerResource extends Resource
     }
 
     // Accion Exportar registros filtrados en archivo Pdf
+    /**
+     * Prepara la exportación PDF del listado con el alcance y filtros aplicables.
+     */
     public static function exportarPdf(): Action
     {
         return Action::make('descargarPdf')
@@ -388,6 +422,9 @@ class PlayerResource extends Resource
     }
 
     // Accion para importar Jugadores
+    /**
+     * Procesa el archivo de importación de jugadores mediante las reglas de validación del importador.
+     */
     public static function importPlayers(): Action
     {
         $userAuth = Auth::user();
@@ -413,6 +450,9 @@ class PlayerResource extends Resource
                 ->modalSubmitActionLabel('Importar');
     }
 
+    /**
+     * Construye la carga múltiple de jugadores y delega su validación y almacenamiento.
+     */
     public static function bulkCreateAction(): Action
     {
         return Action::make('bulkCreatePlayers')
@@ -671,6 +711,9 @@ class PlayerResource extends Resource
             ->successNotification(null);
     }
 
+    /**
+     * Construye la configuración de afiliación anual que se aplicará al conjunto seleccionado.
+     */
     public static function configureAnnualMembershipAction(): Action
     {
         return Action::make('configureAnnualMembership')
@@ -704,6 +747,9 @@ class PlayerResource extends Resource
             });
     }
 
+    /**
+     * Construye la renovación de afiliaciones de los jugadores del club seleccionado.
+     */
     public static function renewClubMembershipsAction(): Action
     {
         return Action::make('renewClubMemberships')

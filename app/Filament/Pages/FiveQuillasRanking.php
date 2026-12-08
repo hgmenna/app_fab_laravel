@@ -8,6 +8,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use UnitEnum;
 
+/** Componente administrativo FiveQuillasRanking integrado al ciclo de vida y autorización de Filament. */
 class FiveQuillasRanking extends Page
 {
     protected static string|UnitEnum|null $navigationGroup = 'Gestión Deportiva';
@@ -22,11 +23,17 @@ class FiveQuillasRanking extends Page
 
     protected static ?int $navigationSort = 1;
 
+    /**
+     * Selecciona los indicadores que se muestran en el encabezado de la página.
+     */
     protected function getHeaderWidgets(): array
     {
         return [RankingGeneralWidget::class];
     }
 
+    /**
+     * Define la distribución adaptable de los indicadores del encabezado.
+     */
     public function getHeaderWidgetsColumns(): int|array
     {
         return 1;

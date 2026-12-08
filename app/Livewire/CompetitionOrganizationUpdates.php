@@ -24,11 +24,17 @@ class CompetitionOrganizationUpdates extends Component
     #[Locked]
     public ?string $viewVersion = null;
 
+    /**
+     * Construye la clave compartida de revisión del torneo para detectar modificaciones entre pantallas.
+     */
     public static function revisionKey(int $tournamentId): string
     {
         return 'tournament-organization:'.$tournamentId;
     }
 
+    /**
+     * Obtiene la revisión vigente que representa los cambios persistidos de la competencia.
+     */
     public static function revisionFor(int $tournamentId, ?string $viewVersion = null): string
     {
         $competition = FiveQuillasCompetition::query()->where('tournament_id', $tournamentId)->select('id');
@@ -49,6 +55,9 @@ class CompetitionOrganizationUpdates extends Component
         ]));
     }
 
+    /**
+     * Comprueba la revisión compartida y avisa a la pantalla cuando necesita actualizar datos o presentación.
+     */
     public function checkForChanges(): void
     {
         $this->skipRender();
@@ -66,6 +75,9 @@ class CompetitionOrganizationUpdates extends Component
         }
     }
 
+    /**
+     * Entrega la plantilla del componente con su estado de presentación actual.
+     */
     public function render(): string
     {
         return '<span wire:poll.5s.keep-alive="checkForChanges" aria-hidden="true"></span>';

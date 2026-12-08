@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Spatie\Permission\Traits\HasRoles;
 
+/** Modelo de persistencia Club y sus relaciones de dominio. */
 class Club extends Model
 {
     use HasFactory, HasRoles;
@@ -40,6 +41,9 @@ class Club extends Model
         'is_active' => 'boolean',
     ];
 
+    /**
+     * Define la relación belongsTo con City del modelo Club.
+     */
     public static function booted()
     {
         static::addGlobalScope('ordered', function (Builder $query) {
@@ -47,27 +51,42 @@ class Club extends Model
         });
     }
 
+    /**
+     * Define la relación belongsTo con City del modelo Club.
+     */
     public function city()
     {
         return $this->belongsTo(City::class);
     }
 
+    /**
+     * Define la relación hasMany con Player del modelo Club.
+     */
     public function players()
     {
         return $this->hasMany(Player::class);
     }
 
     // Pagos institucionales (el club puede pagar afiliaciones de jugadores)
+    /**
+     * Define la relación morphMany con Payment del modelo Club.
+     */
     public function payments()
     {
         return $this->morphMany(Payment::class, 'payer');
     }
 
+    /**
+     * Define la relación hasMany con Tournament del modelo Club.
+     */
     public function tournaments()
     {
         return $this->hasMany(Tournament::class, 'organizer_club_id');
     }
 
+    /**
+     * Comprueba si la entidad tiene los datos necesarios para recibir transferencias bancarias.
+     */
     public function hasBankTransferData(): bool
     {
         return filled($this->bank_account_holder)

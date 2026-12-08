@@ -12,6 +12,7 @@ use Filament\Resources\Concerns\HasTabs;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Support\Facades\Mail;
 
+/** Componente administrativo EditTournamentRegistration integrado al ciclo de vida y autorización de Filament. */
 class EditTournamentRegistration extends EditRecord
 {
     use HasTabs;
@@ -20,6 +21,9 @@ class EditTournamentRegistration extends EditRecord
 
     protected static ?string $title = 'Inscripción';
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: EditTournamentRegistration.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -48,16 +52,25 @@ class EditTournamentRegistration extends EditRecord
         ];
     }
 
+    /**
+     * Define el destino después de completar la operación conservando el contexto administrativo. Contexto: EditTournamentRegistration.
+     */
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
     }
 
+    /**
+     * Define el destino de la notificación después de guardar el registro.
+     */
     public function getSavedNotificationRedirectUrl(): ?string
     {
         return session('pdf_url') ?? null;
     }
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores a la actualización del registro. Contexto: EditTournamentRegistration.
+     */
     protected function afterSave(): void
     {
         $tournamentName = $this->record->tournament?->name ?? 'el torneo';

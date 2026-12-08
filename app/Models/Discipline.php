@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Validation\ValidationException;
 
+/** Modelo de persistencia Discipline y sus relaciones de dominio. */
 class Discipline extends Model
 {
     use HasFactory;
@@ -28,6 +29,9 @@ class Discipline extends Model
         'active' => 'boolean',
     ];
 
+    /**
+     * Define la relación belongsToMany con Player del modelo Discipline.
+     */
     protected static function booted(): void
     {
         static::saving(function (Discipline $discipline): void {
@@ -43,6 +47,9 @@ class Discipline extends Model
         });
     }
 
+    /**
+     * Define la relación belongsToMany con Player del modelo Discipline.
+     */
     public function players(): BelongsToMany
     {
         return $this->belongsToMany(Player::class, 'player_discipline')
@@ -50,46 +57,73 @@ class Discipline extends Model
             ->withTimestamps();
     }
 
+    /**
+     * Define la relación hasMany con TournamentType del modelo Discipline.
+     */
     public function tournamentTypes(): HasMany
     {
         return $this->hasMany(TournamentType::class);
     }
 
+    /**
+     * Define la relación hasMany con Tournament del modelo Discipline.
+     */
     public function tournaments(): HasMany
     {
         return $this->hasMany(Tournament::class);
     }
 
+    /**
+     * Define la relación hasOne con TournamentRegulationSetting del modelo Discipline.
+     */
     public function tournamentRegulationSetting()
     {
         return $this->hasOne(TournamentRegulationSetting::class);
     }
 
+    /**
+     * Define la relación hasMany con Membership del modelo Discipline.
+     */
     public function memberships(): HasMany
     {
         return $this->hasMany(Membership::class);
     }
 
+    /**
+     * Define la relación hasMany con Category del modelo Discipline.
+     */
     public function categories(): HasMany
     {
         return $this->hasMany(Category::class);
     }
 
+    /**
+     * Define la relación hasMany con DisciplineModality del modelo Discipline.
+     */
     public function modalities(): HasMany
     {
         return $this->hasMany(DisciplineModality::class);
     }
 
+    /**
+     * Define la relación hasMany con Player del modelo Discipline.
+     */
     public function primaryPlayers(): HasMany
     {
         return $this->hasMany(Player::class);
     }
 
+    /**
+     * Define la relación belongsTo con Federation del modelo Discipline.
+     */
     public function directFederation()
     {
         return $this->belongsTo(Federation::class, 'direct_federation_id');
     }
 
+    /**
+     * Resuelve la federación aplicable a un club dentro de la disciplina.
+     */
     public function federationForClub(?Club $club): ?Federation
     {
         if ($this->affiliation_mode === 'direct') {
@@ -99,6 +133,9 @@ class Discipline extends Model
         return $club?->city?->state?->federation;
     }
 
+    /**
+     * Indica si la disciplina admite afiliados sin club según su configuración.
+     */
     public function allowsIndependentAffiliates(): bool
     {
         return collect([$this->code, $this->short_name, $this->name])

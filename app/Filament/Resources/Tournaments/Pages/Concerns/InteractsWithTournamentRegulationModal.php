@@ -6,8 +6,12 @@ use App\Exceptions\TournamentRegulationBlockedException;
 use Filament\Actions\Action;
 use Illuminate\Support\HtmlString;
 
+/** Comportamiento reutilizable InteractsWithTournamentRegulationModal para las clases consumidoras de este módulo. */
 trait InteractsWithTournamentRegulationModal
 {
+    /**
+     * Construye el diálogo de conflictos reglamentarios del torneo sin omitir su validación deportiva.
+     */
     protected function regulatoryConflictAction(): Action
     {
         return Action::make('regulatoryConflict')
@@ -31,6 +35,9 @@ trait InteractsWithTournamentRegulationModal
             ->modalCancelActionLabel('Cerrar');
     }
 
+    /**
+     * Presenta los conflictos detectados por la comprobación reglamentaria del formulario.
+     */
     protected function showRegulatoryConflictModal(TournamentRegulationBlockedException $exception): never
     {
         $this->mountAction('regulatoryConflict', [
@@ -40,6 +47,9 @@ trait InteractsWithTournamentRegulationModal
         $this->halt();
     }
 
+    /**
+     * Prepara los datos y el contenido del diálogo de conflictos y verificaciones de distancia.
+     */
     private function regulatoryModalContent(array $conflicts, bool $isSuperAdmin): HtmlString
     {
         $cards = collect($conflicts)

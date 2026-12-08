@@ -15,8 +15,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
+/** Controlador MobilePlayersController: coordina solicitudes, autorización y respuestas del módulo. */
 class MobilePlayersController extends Controller
 {
+    /**
+     * Entrega el listado autorizado con sus filtros y límites de consulta.
+     */
     public function index(Request $request): Response
     {
         $this->authorizeDirectory($request);
@@ -72,6 +76,9 @@ class MobilePlayersController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
+    /**
+     * Entrega el rendimiento deportivo autorizado del jugador solicitado.
+     */
     public function performance(Request $request, int $player): Response
     {
         $this->authorizeDirectory($request);
@@ -87,6 +94,9 @@ class MobilePlayersController extends Controller
         return response()->view('mobile-player-performance', compact('record', 'rows'))->header('Cache-Control', 'private, no-store');
     }
 
+    /**
+     * Comprueba el permiso para consultar el directorio de jugadores desde el canal móvil.
+     */
     private function authorizeDirectory(Request $request): void
     {
         abort_unless(Gate::forUser($request->user() ?? new GuestUser)->allows('viewAny', Player::class), 403);

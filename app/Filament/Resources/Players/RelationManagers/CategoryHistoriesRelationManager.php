@@ -14,12 +14,16 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Tables\Enums\RecordActionsPosition;
 
+/** Componente administrativo CategoryHistoriesRelationManager integrado al ciclo de vida y autorización de Filament. */
 class CategoryHistoriesRelationManager extends RelationManager
 {
     protected static string $relationship = 'categoryHistories';
 
     protected static ?string $title = 'Historial de categorías';
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: CategoryHistoriesRelationManager.
+     */
     public function form(Schema $schema): Schema
     {
         return $schema
@@ -67,6 +71,9 @@ class CategoryHistoriesRelationManager extends RelationManager
             ]);
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: CategoryHistoriesRelationManager.
+     */
     public function table(Table $table): Table
     {
         return $table

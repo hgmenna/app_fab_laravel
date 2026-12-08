@@ -31,6 +31,15 @@ php artisan test --filter=TournamentScoringServiceTest
 
 Las pruebas actuales cubren, entre otros temas, llaves nacionales, puntuación, reglamentos, disponibilidad, parejas, afiliaciones, membresías, permisos y rankings.
 
+La documentación de declaraciones se verifica para toda la aplicación PHP, independientemente del módulo:
+
+```bash
+php tools/check-documentation.php
+php vendor/bin/pest tests/Unit/ApplicationDocumentationTest.php
+```
+
+La comprobación usa tokens de PHP y admite modificadores y atributos. Detecta documentación ausente; no sustituye revisar que el comentario describa correctamente parámetros, efectos y restricciones. Los callbacks de formularios y las vistas deben explicar sus bloques complejos junto al código consumidor, sin trasladar esas explicaciones a la interfaz.
+
 Una corrección visual reversible no necesita una prueba artificial. Una regla de negocio, cálculo, idempotencia o propagación sí.
 
 ## Flujo de cambio

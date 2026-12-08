@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** Modelo de persistencia RankingHistory y sus relaciones de dominio. */
 class RankingHistory extends Model
 {
     protected $fillable = [
@@ -29,6 +30,9 @@ class RankingHistory extends Model
         'player_id',
     ];
 
+    /**
+     * Define la relación belongsTo con Player del modelo RankingHistory.
+     */
     public function player()
     {
         return $this->belongsTo(Player::class);

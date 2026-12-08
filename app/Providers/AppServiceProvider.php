@@ -13,6 +13,7 @@ use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
 
+/** Proveedor AppServiceProvider: registra dependencias y configuración de la aplicación. */
 class AppServiceProvider extends ServiceProvider
 {
     /**

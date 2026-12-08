@@ -12,6 +12,9 @@ class FiveQuillasPhase extends Model
     protected $fillable = ['competition_id', 'code', 'name', 'phase_type', 'sort_order', 'sets_to_play', 'points_per_set', 'seeding_method', 'split_by_slot', 'is_enabled', 'status', 'is_public', 'settings'];
     protected $casts = ['split_by_slot' => 'boolean', 'is_enabled' => 'boolean', 'is_public' => 'boolean', 'settings' => 'array'];
 
+    /**
+     * Calcula la revisión de programación utilizada para impedir guardar horarios desactualizados.
+     */
     public function scheduleRevision(): string
     {
         return hash('sha256', serialize([
@@ -56,7 +59,16 @@ class FiveQuillasPhase extends Model
         return $hasLaterPhase ? null : $round;
     }
 
+    /**
+     * Define la relación belongsTo con FiveQuillasCompetition del modelo FiveQuillasPhase.
+     */
     public function competition() { return $this->belongsTo(FiveQuillasCompetition::class, 'competition_id'); }
+    /**
+     * Define la relación hasMany con FiveQuillasGroup del modelo FiveQuillasPhase.
+     */
     public function groups() { return $this->hasMany(FiveQuillasGroup::class, 'phase_id')->orderBy('sort_order'); }
+    /**
+     * Define la relación hasMany con FiveQuillasMatch del modelo FiveQuillasPhase.
+     */
     public function matches() { return $this->hasMany(FiveQuillasMatch::class, 'phase_id')->orderBy('round_number')->orderBy('bracket_order'); }
 }

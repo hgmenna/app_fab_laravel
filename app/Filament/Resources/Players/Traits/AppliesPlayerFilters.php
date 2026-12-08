@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Players\Traits;
 
 use Illuminate\Database\Eloquent\Builder;
 
+/** Comportamiento reutilizable AppliesPlayerFilters para las clases consumidoras de este módulo. */
 trait AppliesPlayerFilters
 {
     /**

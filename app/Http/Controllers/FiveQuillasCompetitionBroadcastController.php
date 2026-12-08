@@ -11,6 +11,9 @@ use Illuminate\Http\Response;
  */
 class FiveQuillasCompetitionBroadcastController extends Controller
 {
+    /**
+     * Atiende la consulta pública después de resolver la competencia publicada para el identificador solicitado.
+     */
     public function __invoke(string $slug): Response
     {
         $competition = FiveQuillasCompetition::query()

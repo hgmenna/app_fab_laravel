@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Validation\ValidationException;
 
+/** Modelo de persistencia Membership y sus relaciones de dominio. */
 class Membership extends Model
 {
     use HasFactory;
@@ -28,6 +29,9 @@ class Membership extends Model
         'active' => 'boolean',
     ];
 
+    /**
+     * Define la relación belongsTo con Discipline del modelo Membership.
+     */
     protected static function booted(): void
     {
         static::saving(function (Membership $membership): void {
@@ -45,11 +49,17 @@ class Membership extends Model
         });
     }
 
+    /**
+     * Define la relación belongsTo con Discipline del modelo Membership.
+     */
     public function discipline()
     {
         return $this->belongsTo(Discipline::class);
     }
 
+    /**
+     * Define la relación hasMany con PlayerMembership del modelo Membership.
+     */
     public function playerMemberships()
     {
         return $this->hasMany(PlayerMembership::class);

@@ -11,8 +11,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Response;
 
+/** Controlador MobileAppController: coordina solicitudes, autorización y respuestas del módulo. */
 class MobileAppController extends Controller
 {
+    /**
+     * Atiende la consulta pública después de resolver la competencia publicada para el identificador solicitado.
+     */
     public function __invoke(Request $request): Response
     {
         $panel = Filament::getPanel('admin');

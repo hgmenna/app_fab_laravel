@@ -42,10 +42,14 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 
+/** Presentación TournamentRegistrationsTable: reúne columnas, filtros y controles del listado. */
 class TournamentRegistrationsTable
 {
     protected static string $resource = TournamentRegistrationResource::class;
 
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: TournamentRegistrationsTable.
+     */
     public static function configure(Table $table, $tournament): Table
     {
         return $table
@@ -487,6 +491,9 @@ class TournamentRegistrationsTable
             );
     }
 
+    /**
+     * Construye la asignación de horario a varias inscripciones en una sola operación.
+     */
     private static function bulkSlotAssignmentAction($tournament): Action
     {
         return Action::make('asignarHorariosMasivos')
@@ -637,6 +644,9 @@ class TournamentRegistrationsTable
             ->successNotificationTitle('Horario asignado correctamente');
     }
 
+    /**
+     * Construye la asignación de puntuación deportiva a las inscripciones seleccionadas.
+     */
     private static function bulkScoringAction($tournament): Action
     {
         return Action::make('asignarPuntajesMasivos')
@@ -870,6 +880,9 @@ class TournamentRegistrationsTable
             ->successNotificationTitle('Puntajes asignados correctamente');
     }
 
+    /**
+     * Identifica el formato por equipos a partir de la modalidad configurada para adaptar la presentación.
+     */
     private static function isTeamTournament($tournament, $livewire): bool
     {
         $tournament ??= method_exists($livewire, 'getOwnerRecord') ? $livewire->getOwnerRecord() : null;
@@ -882,6 +895,9 @@ class TournamentRegistrationsTable
             && $modalities->every(fn ($configuration): bool => (int) $configuration->modality?->players_per_registration === 4);
     }
 
+    /**
+     * Resuelve el torneo del contexto anidado o de la selección del formulario.
+     */
     private static function resolveTournament($tournament, $livewire)
     {
         $resolvedTournament = $tournament
@@ -896,6 +912,9 @@ class TournamentRegistrationsTable
         return $resolvedTournament;
     }
 
+    /**
+     * Obtiene las reglas de puntuación aplicables a la configuración deportiva de la inscripción.
+     */
     private static function scoringRuleOptions($tournament, bool $officialInstances): array
     {
         return collect(app(\App\Services\TournamentScoringService::class)->getRules($tournament))
@@ -914,6 +933,9 @@ class TournamentRegistrationsTable
             ->all();
     }
 
+    /**
+     * Indica si el tipo de torneo utiliza instancias oficiales para asignar resultados o puntuación.
+     */
     private static function usesOfficialInstances($tournament): bool
     {
         return $tournament
@@ -921,6 +943,9 @@ class TournamentRegistrationsTable
             : false;
     }
 
+    /**
+     * Obtiene las opciones de horarios del torneo para filtrar y asignar inscripciones.
+     */
     private static function slotOptions($tournament): array
     {
         if (! $tournament) {
@@ -943,6 +968,9 @@ class TournamentRegistrationsTable
             ->all();
     }
 
+    /**
+     * Obtiene horarios que admiten nuevas inscripciones y excluye las reservas no asignables.
+     */
     private static function assignableSlotOptions($tournament): array
     {
         if (! $tournament) {
@@ -969,6 +997,9 @@ class TournamentRegistrationsTable
             ->all();
     }
 
+    /**
+     * Obtiene inscripciones todavía sin horario para la asignación conjunta.
+     */
     private static function unassignedRegistrationOptions($tournament, ?int $targetSlotId): array
     {
         if (! $tournament || ! $targetSlotId) {
@@ -1029,11 +1060,17 @@ class TournamentRegistrationsTable
             ->all();
     }
 
+    /**
+     * Reconoce la etiqueta reservada para inscripciones que todavía no tienen horario.
+     */
     private static function isUnassignedSlotName(?string $name): bool
     {
         return mb_strtolower(trim((string) $name)) === 'sin asignar';
     }
 
+    /**
+     * Construye las opciones de inscripciones elegibles para la operación seleccionada.
+     */
     private static function registrationOptions($tournament, ?int $slotId = null): array
     {
         if (! $tournament) {
@@ -1073,6 +1110,9 @@ class TournamentRegistrationsTable
             ->all();
     }
 
+    /**
+     * Prepara las filas de puntuación de participantes individuales sin interpretar al equipo como un solo jugador.
+     */
     private static function individualScoringRows($tournament, ?int $slotId): array
     {
         if (! $tournament || ! $slotId) {

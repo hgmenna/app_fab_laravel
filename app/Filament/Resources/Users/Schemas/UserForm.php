@@ -11,8 +11,12 @@ use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
+/** Esquema UserForm: reúne campos y validaciones de presentación del formulario. */
 class UserForm
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: UserForm.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema

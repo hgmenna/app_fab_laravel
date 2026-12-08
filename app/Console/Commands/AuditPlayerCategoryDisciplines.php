@@ -17,6 +17,9 @@ class AuditPlayerCategoryDisciplines extends Command
     protected $signature = 'player-categories:audit-disciplines {--repair-ranking : Corrige únicamente registros de ranking con equivalencia única por código y disciplina}';
     protected $description = 'Detecta categorías de otra disciplina en el historial y permite reparar los cruces automáticos de ranking';
 
+    /**
+     * Ejecuta el comando AuditPlayerCategoryDisciplines y comunica su resultado por la consola.
+     */
     public function handle(): int
     {
         $invalid = PlayerCategoryHistory::query()->with(['player.discipline', 'previousCategory.discipline', 'category.discipline'])->orderBy('id')->get()

@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
+/** Comando ImportRankingHistoryCommand: entrada de consola para las operaciones administrativas del módulo. */
 class ImportRankingHistoryCommand extends Command
 {
     protected $signature = 'ranking:import-history
@@ -17,6 +18,9 @@ class ImportRankingHistoryCommand extends Command
 
     protected $description = 'Importa un Ranking Histórico desde Excel';
 
+    /**
+     * Ejecuta el comando ImportRankingHistoryCommand y comunica su resultado por la consola.
+     */
     public function handle()
     {
         $file = storage_path('app/' . $this->argument('file'));
@@ -624,6 +628,7 @@ class ImportRankingHistoryCommand extends Command
     |--------------------------------------------------------------------------
     */
 
+    /** Guarda los valores de una fila importada como historial de ranking del jugador y temporada indicados. */
     private function guardarHistorial(
         Player $player,
         array $row,
@@ -735,6 +740,7 @@ class ImportRankingHistoryCommand extends Command
     |--------------------------------------------------------------------------
     */
 
+    /** Convierte números de Excel o cadenas con coma decimal y devuelve null para celdas sin valor numérico. */
     private function numero($value)
     {
         if (
@@ -765,6 +771,7 @@ class ImportRankingHistoryCommand extends Command
     |--------------------------------------------------------------------------
     */
 
+    /** Normaliza mayúsculas, espacios y acentos de nombres o clubes para comparar filas importadas. */
     private function normalize(
         string $text
     ): string {

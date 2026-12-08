@@ -12,8 +12,14 @@ use Illuminate\Validation\ValidationException;
 /** Cada partida conserva su envío, formación e identificador para permitir reintentos seguros. */
 class TeamMarkerService
 {
+    /**
+     * Recibe las dependencias del contenedor; no consulta ni modifica la competencia al construir el servicio.
+     */
     public function __construct(private MarkerApi $api, private TeamCompetitionService $competition) {}
 
+    /**
+     * Coordina la reserva local de una partida y su envío al servidor de marcadores cuando existe vínculo.
+     */
     public function call(TournamentModality $modality, string $matchId, string $rubber, int $table, string $startsAt, string $revision): void
     {
         $link = MarkerTournamentLink::where('tournament_id', $modality->tournament_id)->first();
@@ -35,6 +41,11 @@ class TeamMarkerService
         }
     }
 
+    /**
+     * Recupera los puntajes temporales de asignaciones vigentes sin exponer partidas canceladas o importadas.
+     *
+     * @param array $state Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
+     */
     public static function liveScores(array $state): array
     {
         $scores = [];
@@ -53,6 +64,9 @@ class TeamMarkerService
         return $scores;
     }
 
+    /**
+     * Resuelve el vínculo vigente del club y rechaza accesos vencidos antes de consultar el marcador.
+     */
     private function link(TournamentModality $modality): MarkerTournamentLink
     {
         $link = MarkerTournamentLink::where('tournament_id', $modality->tournament_id)->first();
@@ -63,6 +77,9 @@ class TeamMarkerService
         return $link;
     }
 
+    /**
+     * Envía una asignación al marcador preservando su identificador para que el reintento no duplique la partida.
+     */
     public function send(TournamentModality $modality, string $matchId, string $rubber): void
     {
         if (! in_array($rubber, TeamFivePinsRules::RUBBERS, true)) {
@@ -134,11 +151,17 @@ class TeamMarkerService
         });
     }
 
+    /**
+     * Sincroniza partidas pendientes evitando importaciones simultáneas sobre la misma competencia.
+     */
     public function refresh(TournamentModality $modality): int
     {
         return (int) \Illuminate\Support\Facades\Cache::lock('team-marker-sync:'.$modality->id, 60)->get(fn () => $this->refreshUnlocked($modality));
     }
 
+    /**
+     * Lee el protocolo común del marcador, actualiza puntajes temporales e importa resultados terminados.
+     */
     private function refreshUnlocked(TournamentModality $modality): int
     {
         $state = TeamCompetition::where('tournament_modality_id', $modality->id)->first()?->state;
@@ -158,7 +181,7 @@ class TeamMarkerService
         }
         $link = $this->link($modality);
         $count = 0;
-        foreach (app(TournamentMarkerService::class)->readMatches($link, array_keys($pending)) as $result) {
+        foreach ($this->api->matches(array_keys($pending), $link->token) as $result) {
             [$matchId, $rubber, $assignment] = $pending[$result['id'] ?? ''] ?? [null, null, null];
             if (! $assignment || $assignment['link'] !== $link->external_id || ($result['table'] ?? null) !== $assignment['payload']['table']) {
                 continue;
@@ -181,12 +204,16 @@ class TeamMarkerService
         return $count;
     }
 
-    public function cancel(TournamentModality $modality, string $matchId, string $rubber): void
+    /**
+     * Solicita la cancelación al marcador antes de liberar la asignación local de la partida.
+     */
+    public function cancel(TournamentModality $modality, string $matchId, string $rubber, ?string $revision = null): void
     {
         $link = $this->link($modality);
         // Mantenemos el bloqueo hasta confirmar la cancelación; ante un timeout se puede repetir.
-        $this->competition->change($modality, function (&$state) use ($matchId, $rubber, $link) {
+        $this->competition->change($modality, function (&$state) use ($matchId, $rubber, $link, $revision) {
             [$stage, $index] = $this->locate($state, $matchId);
+            $this->competition->checkRevision($state[$stage][$index], $revision);
             $assignment = $state[$stage][$index]['markers'][$rubber] ?? null;
             if (! $assignment || ! in_array($assignment['status'], ['pending', 'sent'], true) || $assignment['link'] !== $link->external_id) {
                 $this->fail('No hay un envío pendiente de ese club.');
@@ -196,6 +223,11 @@ class TeamMarkerService
         });
     }
 
+    /**
+     * Localiza la fase y posición de un enfrentamiento dentro del estado de competencia.
+     *
+     * @param array $state Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
+     */
     private function locate(array $state, string $id): array
     {
         foreach (['matches', 'knockout'] as $stage) {
@@ -208,6 +240,9 @@ class TeamMarkerService
         $this->fail('El enfrentamiento ya no existe.');
     }
 
+    /**
+     * Interrumpe la operación con un error de validación que puede presentar el formulario consumidor.
+     */
     private function fail(string $message): never
     {
         throw ValidationException::withMessages(['marker' => $message]);

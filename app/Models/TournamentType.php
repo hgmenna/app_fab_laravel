@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** Modelo de persistencia TournamentType y sus relaciones de dominio. */
 class TournamentType extends Model
 {
     use HasFactory;
@@ -38,6 +39,9 @@ class TournamentType extends Model
         'is_active' => 'boolean',
     ];
 
+    /**
+     * Define la relación belongsTo con Discipline del modelo TournamentType.
+     */
     protected static function booted(): void
     {
         static::updated(function (self $type): void {
@@ -48,21 +52,33 @@ class TournamentType extends Model
         });
     }
 
+    /**
+     * Define la relación belongsTo con Discipline del modelo TournamentType.
+     */
     public function discipline(): BelongsTo
     {
         return $this->belongsTo(Discipline::class);
     }
 
+    /**
+     * Define la relación hasMany con Tournament del modelo TournamentType.
+     */
     public function tournaments(): HasMany
     {
         return $this->hasMany(Tournament::class);
     }
 
+    /**
+     * Define la relación belongsTo con Federation del modelo TournamentType.
+     */
     public function publicationFederation(): BelongsTo
     {
         return $this->belongsTo(Federation::class, 'publication_federation_id');
     }
 
+    /**
+     * Indica si el tipo de torneo utiliza el esquema de etapas de cinco quillas.
+     */
     public function usesFiveQuillasStages(): bool
     {
         if (! $this->relationLoaded('discipline')) {

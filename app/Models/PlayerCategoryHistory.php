@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/** Modelo de persistencia PlayerCategoryHistory y sus relaciones de dominio. */
 class PlayerCategoryHistory extends Model
 {
     /** Impide registrar cruces de disciplinas desde cualquier formulario, importación o proceso automático. */
@@ -34,26 +35,41 @@ class PlayerCategoryHistory extends Model
         'applied_at' => 'datetime',
     ];
 
+    /**
+     * Define la relación belongsTo con Player del modelo PlayerCategoryHistory.
+     */
     public function player()
     {
         return $this->belongsTo(Player::class);
     }
 
+    /**
+     * Define la relación belongsTo con Category del modelo PlayerCategoryHistory.
+     */
     public function category()
     {
         return $this->belongsTo(Category::class);
     }
 
+    /**
+     * Define la relación belongsTo con Category del modelo PlayerCategoryHistory.
+     */
     public function previousCategory()
     {
         return $this->belongsTo(Category::class, 'previous_category_id');
     }
 
+    /**
+     * Define la relación belongsTo con Tournament del modelo PlayerCategoryHistory.
+     */
     public function tournament()
     {
         return $this->belongsTo(Tournament::class);
     }
 
+    /**
+     * Define la relación belongsTo con Ranking5Quillas del modelo PlayerCategoryHistory.
+     */
     public function ranking()
     {
         return $this->belongsTo(Ranking5Quillas::class, 'ranking_id');

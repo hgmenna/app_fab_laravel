@@ -1,8 +1,10 @@
+/** Navegación de fases y zonas públicas; las páginas de Organización conservan su navegación administrada por Livewire. */
 (() => {
     if (window.fabTeamCompetitionTabs) return;
     window.fabTeamCompetitionTabs = true;
     const selections = new Map();
     const storageKey = root => 'fab-team-tabs:' + root.dataset.teamCompetitionTabs;
+    /** Recupera la selección persistida del contenedor identificado por root. */
     function state(root) {
         const key = storageKey(root);
         if (!selections.has(key)) {
@@ -12,6 +14,7 @@
         }
         return selections.get(key);
     }
+    /** Aplica una selección válida al contenedor y actualiza paneles y atributos de accesibilidad. */
     function render(root) {
         const selected = state(root);
         const phases = [...root.querySelectorAll('[data-team-phase]')];
@@ -29,6 +32,7 @@
         for (const panel of root.querySelectorAll('[data-team-phase-panel]')) panel.hidden = panel.dataset.teamPhasePanel !== selected.phase;
         for (const panel of root.querySelectorAll('[data-team-zone-panel]')) panel.hidden = panel.dataset.teamZonePanel !== selected.zone;
     }
+    /** Activa la fase o zona del botón y conserva la selección para el próximo refresco de la publicación. */
     function activate(button) {
         const root = button.closest('[data-team-competition-tabs]');
         if (!root || root.dataset.teamNavigation === 'server') return;
@@ -54,6 +58,7 @@
         event.preventDefault(); activate(buttons[next]); buttons[next].focus();
     });
     let hooked = false;
+    /** Restaura la navegación pública después de cambios de documento, sin reemplazar el estado del servidor. */
     function hookLivewire() {
         if (hooked || !window.Livewire?.hook) return;
         hooked = true; window.Livewire.hook('morphed', initialize);

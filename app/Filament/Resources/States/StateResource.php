@@ -15,6 +15,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use UnitEnum;
 
+/** Componente administrativo StateResource integrado al ciclo de vida y autorización de Filament. */
 class StateResource extends Resource
 {
     protected static ?string $model = State::class;
@@ -24,16 +25,25 @@ class StateResource extends Resource
     protected static ?int $navigationSort = 22;
     protected static ?string $navigationLabel = 'Provincias';
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: StateResource.
+     */
     public static function form(Schema $schema): Schema
     {
         return StateForm::configure($schema);
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: StateResource.
+     */
     public static function table(Table $table): Table
     {
         return StatesTable::configure($table);
     }
 
+    /**
+     * Registra las relaciones administrables desde la ficha del recurso. Contexto: StateResource.
+     */
     public static function getRelations(): array
     {
         return [
@@ -41,6 +51,9 @@ class StateResource extends Resource
         ];
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: StateResource.
+     */
     public static function getPages(): array
     {
         return [

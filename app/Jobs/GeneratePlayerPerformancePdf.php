@@ -7,11 +7,18 @@ use App\Helpers\FabPath;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 
+/** Componente GeneratePlayerPerformancePdf del módulo Jobs: encapsula su responsabilidad dentro de la aplicación. */
 class GeneratePlayerPerformancePdf
 {
 
+    /**
+     * Recibe las dependencias del contenedor; no consulta ni modifica la competencia al construir el servicio.
+     */
     public function __construct(public string $token, public array $filters) {}
 
+    /**
+     * Ejecuta el comando GeneratePlayerPerformancePdf y comunica su resultado por la consola.
+     */
     public function handle(): void
     {
         ini_set('memory_limit', '512M');

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\URL;
 use UnitEnum;
 
+/** Componente administrativo MembershipAccountResource integrado al ciclo de vida y autorización de Filament. */
 class MembershipAccountResource extends Resource
 {
     protected static ?string $model = PlayerMembership::class;
@@ -27,15 +28,30 @@ class MembershipAccountResource extends Resource
     protected static ?string $pluralModelLabel = 'cuentas corrientes de membresías';
     protected static ?int $navigationSort = 2;
 
+    /**
+     * Comprueba si el usuario puede consultar el listado en MembershipAccountResource.
+     */
     public static function canViewAny(): bool
     {
         return Auth::user()?->canGloballyOrInAnyDiscipline('RenewClubMemberships') ?? false;
     }
 
+    /**
+     * Comprueba si el usuario puede crear registros en MembershipAccountResource.
+     */
     public static function canCreate(): bool { return false; }
+    /**
+     * Comprueba si el usuario puede editar el registro en MembershipAccountResource.
+     */
     public static function canEdit($record): bool { return false; }
+    /**
+     * Comprueba si el usuario puede eliminar el registro en MembershipAccountResource.
+     */
     public static function canDelete($record): bool { return false; }
 
+    /**
+     * Construye la consulta del recurso aplicando sus relaciones y restricciones de acceso. Contexto: MembershipAccountResource.
+     */
     public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery()->with([
@@ -51,6 +67,9 @@ class MembershipAccountResource extends Resource
             ->whereIn('discipline_id', $user->allowedDisciplineIds('RenewClubMemberships') ?: [-1]));
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: MembershipAccountResource.
+     */
     public static function table(Table $table): Table
     {
         return $table
@@ -115,6 +134,9 @@ class MembershipAccountResource extends Resource
             ]);
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: MembershipAccountResource.
+     */
     public static function getPages(): array
     {
         return ['index' => ListMembershipAccounts::route('/')];

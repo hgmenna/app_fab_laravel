@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Services\PlayerCategoryChangeService;
 use Illuminate\Console\Command;
 
+/** Comando ApplyDuePlayerCategoryChanges: entrada de consola para las operaciones administrativas del módulo. */
 class ApplyDuePlayerCategoryChanges extends Command
 {
     /**

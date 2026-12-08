@@ -7,10 +7,14 @@ use App\Services\AdminNotifier;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
+/** Componente administrativo EditUser integrado al ciclo de vida y autorización de Filament. */
 class EditUser extends EditRecord
 {
     protected static string $resource = UserResource::class;
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: EditUser.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -18,6 +22,9 @@ class EditUser extends EditRecord
         ];
     }
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores a la actualización del registro. Contexto: EditUser.
+     */
     protected function afterSave(): void
     {
         // $this->record es el modelo recién creado

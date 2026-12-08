@@ -25,6 +25,7 @@ use Filament\Tables\Table;
 use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
+/** Componente administrativo DisciplineModalityResource integrado al ciclo de vida y autorización de Filament. */
 class DisciplineModalityResource extends Resource
 {
     use ScopesToUserDisciplines;
@@ -41,6 +42,9 @@ class DisciplineModalityResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: DisciplineModalityResource.
+     */
     public static function form(Schema $schema): Schema
     {
         return $schema->columns(2)->components([
@@ -62,6 +66,9 @@ class DisciplineModalityResource extends Resource
         ]);
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: DisciplineModalityResource.
+     */
     public static function table(Table $table): Table
     {
         return $table->columns([
@@ -82,6 +89,9 @@ class DisciplineModalityResource extends Resource
         ]);
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: DisciplineModalityResource.
+     */
     public static function getPages(): array
     {
         return [

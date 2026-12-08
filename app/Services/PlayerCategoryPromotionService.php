@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
+/** Servicio PlayerCategoryPromotionService: concentra las operaciones reutilizables de su responsabilidad de dominio. */
 class PlayerCategoryPromotionService
 {
     /**

@@ -510,6 +510,82 @@ it('cancels a called rubber clearing its table and time even after a repeated ca
     expect($service::rubberSchedule($competition->fresh()->state['matches'][0], 'single_1')['starts_at'])->toBe('2027-04-17 11:00:00');
 });
 
+it('uses the common operator to reset a team result and withdraw only unplayed qualification', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(4);
+    $service = app(\App\Services\TeamCompetitionService::class);
+    $competition = $service->saveGroups($modality, $teams->chunk(2)->map(fn ($pair, $i) => ['name' => 'Zona '.($i + 1), 'teams' => $pair->pluck('id')->all()])->values()->all());
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    foreach ($competition->state['matches'] as $match) saveTeamMatch($modality, $match);
+    $before = $competition->fresh()->state;
+    $match = $before['matches'][0];
+    $operator = new \App\Services\Competition\TeamMatchOperator($modality, $match['id'], 'relay', $service::revision($match));
+    expect($operator)->toBeInstanceOf(\App\Contracts\CompetitionMatchOperator::class);
+    $operator->reset();
+    $after = $competition->fresh()->state;
+    expect($after['matches'][0]['result']['scores']['relay'])->toBe([null, null])
+        ->and($after['matches'][0]['result']['scores']['single_1'])->toBe($match['result']['scores']['single_1'])
+        ->and($after['matches'][0]['result']['complete'])->toBeFalse()
+        ->and($after['knockout'])->toBe([])
+        ->and($service->knockoutDisplay($after)[0]['id'])->toBe($before['knockout'][0]['id']);
+    expect(fn () => $operator->reset())->toThrow(ValidationException::class);
+});
+
+it('preserves played downstream matches when a team operator tries to reset their source', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(4);
+    $service = app(\App\Services\TeamCompetitionService::class);
+    $competition = $service->saveGroups($modality, $teams->chunk(2)->map(fn ($pair, $i) => ['name' => 'Zona '.($i + 1), 'teams' => $pair->pluck('id')->all()])->values()->all());
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    foreach ($competition->state['matches'] as $match) saveTeamMatch($modality, $match);
+    saveTeamMatch($modality, $competition->fresh()->state['knockout'][0], true);
+    $before = $competition->fresh()->state;
+    $operator = new \App\Services\Competition\TeamMatchOperator($modality, $before['matches'][0]['id'], 'relay', $service::revision($before['matches'][0]));
+    expect(fn () => $operator->reset())->toThrow(ValidationException::class);
+    expect($competition->fresh()->state)->toBe($before);
+});
+
+it('cancels a linked team match through the common contract and rolls back when the marker fails', function () {
+    [$modality, $competition, $match] = teamMarkerFixture();
+    $rejectCancel = true;
+    \Illuminate\Support\Facades\Http::fake(function ($request) use (&$rejectCancel) {
+        if (str_contains($request->url(), '/tables')) return \Illuminate\Support\Facades\Http::response(['tables' => [['number' => 1, 'linked' => true, 'available' => true]]]);
+        if (str_ends_with($request->url(), '/cancel') && $rejectCancel) return \Illuminate\Support\Facades\Http::response(['error' => 'Sin conexión'], 503);
+        return \Illuminate\Support\Facades\Http::response([]);
+    });
+    $service = app(\App\Services\TeamCompetitionService::class);
+    app(\App\Services\TeamMarkerService::class)->call($modality, $match['id'], 'single_1', 1, '2027-04-17 10:00:00', $service::revision($competition->fresh()->state['matches'][0]));
+    $before = $competition->fresh()->state;
+    $operator = new \App\Services\Competition\TeamMatchOperator($modality, $match['id'], 'single_1', $service::revision($before['matches'][0]));
+    expect(fn () => $operator->cancel())->toThrow(\RuntimeException::class);
+    expect($competition->fresh()->state)->toBe($before);
+    $rejectCancel = false;
+    $operator->cancel();
+    $cancelled = $competition->fresh()->state['matches'][0];
+    expect($cancelled['markers']['single_1']['status'])->toBe('cancelled')
+        ->and($cancelled['calls']['single_1']['status'])->toBe('cancelled')
+        ->and(isset($cancelled['schedule']['single_1']))->toBeFalse();
+});
+
+it('exposes and executes the same cancel and reset controls in team organization', function () {
+    [$modality, $competition, $match] = teamMarkerFixture();
+    Schema::withoutForeignKeyConstraints(fn () => \App\Models\MarkerTournamentLink::query()->delete());
+    $service = app(\App\Services\TeamCompetitionService::class);
+    $service->callRubber($modality, $match['id'], 'single_1', 1, '2027-04-17 10:00:00');
+    \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+    $user = Mockery::mock(\App\Models\User::class)->makePartial();
+    $user->forceFill(['id' => 12]);
+    $user->shouldReceive('canAccessTournament')->andReturn(true);
+    $this->actingAs($user);
+    $page = \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])->assertOk()->assertSee('Cancelar llamado');
+    $page->call('mountAction', 'cancelTeamMarker', ['match' => $match['id'], 'rubber' => 'single_1'])->assertOk()
+        ->call('callMountedAction')->assertOk();
+    expect($competition->fresh()->state['matches'][0]['calls']['single_1']['status'])->toBe('cancelled');
+    saveTeamMatch($modality, $competition->fresh()->state['matches'][0]);
+    $page->call('refreshTeamResults', $modality->id)->assertOk()->assertSee('Reiniciar partido');
+    $page->call('mountAction', 'resetTeamRubber', ['match' => $match['id'], 'rubber' => 'relay'])->assertOk()
+        ->call('callMountedAction')->assertOk();
+    expect($competition->fresh()->state['matches'][0]['result']['scores']['relay'])->toBe([null, null]);
+});
+
 it('polls team live scores independently and refreshes organization only when stored results change', function () {
     [$modality, $competition, $match] = teamMarkerFixture();
     $assignment = null; $points = [12, 7]; $mode = 'in_progress';

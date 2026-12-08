@@ -6,12 +6,16 @@ use DateTimeZone;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
+/** Comando VerifyClientConfiguration: entrada de consola para las operaciones administrativas del módulo. */
 class VerifyClientConfiguration extends Command
 {
     protected $signature = 'cliente:verificar {--database : Verificar también la conexión a la base de datos}';
 
     protected $description = 'Verifica la identidad y los archivos de esta instalación sin modificar datos ni mostrar credenciales';
 
+    /**
+     * Ejecuta el comando VerifyClientConfiguration y comunica su resultado por la consola.
+     */
     public function handle(): int
     {
         $errors = [];

@@ -216,6 +216,9 @@ class FiveQuillasCompetitionPublicController extends Controller
         ])->withHeaders(['Cache-Control' => 'no-store', 'Access-Control-Allow-Origin' => '*']);
     }
 
+    /**
+     * Formatea el intervalo de fechas del torneo para su publicación.
+     */
     private function dateLabel($start, $end): string
     {
         if (! $start) {
@@ -227,6 +230,9 @@ class FiveQuillasCompetitionPublicController extends Controller
             : $start->format(config('cliente.formato_fecha'));
     }
 
+    /**
+     * Resuelve el texto de un lugar de la grilla que todavía no tiene participante confirmado.
+     */
     private function bracketSlotPlaceholder($phase, $match, int $side): string
     {
         if ($phase->phase_type !== 'bracket' || (int) $match->round_number !== 1) {
@@ -242,16 +248,25 @@ class FiveQuillasCompetitionPublicController extends Controller
         return $expected > 0 && $seed <= $expected ? 'A designar' : 'LIBRE';
     }
 
+    /**
+     * Formatea una fecha y hora para presentación y conserva null cuando no existe programación.
+     */
     private function dateTimeLabel($dateTime): ?string
     {
         return $dateTime?->format('d/m/Y · H:i');
     }
 
+    /**
+     * Determina la instancia final alcanzada por una inscripción para presentar su rendimiento.
+     */
     private function finalInstance(FiveQuillasCompetition $competition, $entry): string
     {
         return app(FiveQuillasCompetitionService::class)->finalInstanceForEntry($competition, $entry);
     }
 
+    /**
+     * Prepara los resultados y estadísticas deportivos de una inscripción dentro de la competencia.
+     */
     private function entryPerformance(FiveQuillasCompetition $competition, int $entryId): array
     {
         $setsFor = 0; $setsAgainst = 0; $pointsFor = 0; $pointsAgainst = 0;

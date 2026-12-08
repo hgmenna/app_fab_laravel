@@ -9,6 +9,7 @@ use App\Models\ThreeCushionRanking;
 use Filament\Facades\Filament;
 use Filament\Widgets\Widget;
 
+/** Componente administrativo RankingsOverviewWidget integrado al ciclo de vida y autorización de Filament. */
 class RankingsOverviewWidget extends Widget
 {
     protected static bool $isLazy = false;
@@ -19,6 +20,9 @@ class RankingsOverviewWidget extends Widget
 
     protected int|string|array $columnSpan = 'full';
 
+    /**
+     * Prepara los datos de presentación sin recalcular reglas deportivas dentro de las plantillas.
+     */
     protected function getViewData(): array
     {
         $panelId = Filament::getCurrentPanel()?->getId();

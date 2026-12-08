@@ -10,6 +10,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
+/** Servicio PlayerCategoryChangeService: concentra las operaciones reutilizables de su responsabilidad de dominio. */
 class PlayerCategoryChangeService
 {
     /**

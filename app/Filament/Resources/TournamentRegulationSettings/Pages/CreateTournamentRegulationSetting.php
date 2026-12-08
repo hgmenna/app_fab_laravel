@@ -6,10 +6,14 @@ use App\Filament\Resources\TournamentRegulationSettings\TournamentRegulationSett
 use App\Services\AdminNotifier;
 use Filament\Resources\Pages\CreateRecord;
 
+/** Componente administrativo CreateTournamentRegulationSetting integrado al ciclo de vida y autorización de Filament. */
 class CreateTournamentRegulationSetting extends CreateRecord
 {
     protected static string $resource = TournamentRegulationSettingResource::class;
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores al alta del registro. Contexto: CreateTournamentRegulationSetting.
+     */
     protected function afterCreate(): void
     {
         AdminNotifier::send($this, $this->record, 'creó', ['discipline.name'], 'Configuración reglamentaria');

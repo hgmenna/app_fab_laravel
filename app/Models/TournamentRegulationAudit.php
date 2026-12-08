@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** Modelo de persistencia TournamentRegulationAudit y sus relaciones de dominio. */
 class TournamentRegulationAudit extends Model
 {
     protected $fillable = [
@@ -26,11 +27,17 @@ class TournamentRegulationAudit extends Model
         'technical_details' => 'array',
     ];
 
+    /**
+     * Define la relación belongsTo con Tournament del modelo TournamentRegulationAudit.
+     */
     public function tournament(): BelongsTo
     {
         return $this->belongsTo(Tournament::class);
     }
 
+    /**
+     * Define la relación belongsTo con User del modelo TournamentRegulationAudit.
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

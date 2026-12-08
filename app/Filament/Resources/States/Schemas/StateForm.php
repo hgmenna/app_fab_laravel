@@ -7,8 +7,12 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
 
+/** Esquema StateForm: reúne campos y validaciones de presentación del formulario. */
 class StateForm
 {
+    /**
+     * Configura los campos o columnas del esquema recibido y conserva sus reglas de presentación. Contexto: StateForm.
+     */
     public static function configure(Schema $schema): Schema
     {
         return $schema

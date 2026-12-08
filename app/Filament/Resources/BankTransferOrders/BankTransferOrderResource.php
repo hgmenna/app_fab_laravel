@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
 use UnitEnum;
 
+/** Componente administrativo BankTransferOrderResource integrado al ciclo de vida y autorización de Filament. */
 class BankTransferOrderResource extends Resource
 {
     protected static ?string $model = BankTransferOrder::class;
@@ -41,6 +42,9 @@ class BankTransferOrderResource extends Resource
     protected static ?string $pluralModelLabel = 'pagos por transferencia';
     protected static ?int $navigationSort = 4;
 
+    /**
+     * Construye la consulta del recurso aplicando sus relaciones y restricciones de acceso. Contexto: BankTransferOrderResource.
+     */
     public static function getEloquentQuery(): Builder
     {
         $query = parent::getEloquentQuery()->with(['club', 'discipline', 'user']);
@@ -48,21 +52,33 @@ class BankTransferOrderResource extends Resource
         return Auth::user()?->hasRole('super-admin') ? $query : $query->where('user_id', Auth::id());
     }
 
+    /**
+     * Comprueba si el usuario puede crear registros en BankTransferOrderResource.
+     */
     public static function canCreate(): bool
     {
         return false;
     }
 
+    /**
+     * Comprueba si el usuario puede consultar el listado en BankTransferOrderResource.
+     */
     public static function canViewAny(): bool
     {
         return Auth::check();
     }
 
+    /**
+     * Comprueba si el usuario puede consultar el registro en BankTransferOrderResource.
+     */
     public static function canView($record): bool
     {
         return (Auth::user()?->hasRole('super-admin') ?? false) || (int) $record->user_id === (int) Auth::id();
     }
 
+    /**
+     * Comprueba si el usuario puede editar el registro en BankTransferOrderResource.
+     */
     public static function canEdit($record): bool
     {
         if (Auth::user()?->hasRole('super-admin')) {
@@ -73,11 +89,17 @@ class BankTransferOrderResource extends Resource
             && in_array($record->status, ['pending', 'observed'], true);
     }
 
+    /**
+     * Comprueba si el usuario puede eliminar el registro en BankTransferOrderResource.
+     */
     public static function canDelete($record): bool
     {
         return false;
     }
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: BankTransferOrderResource.
+     */
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -131,6 +153,9 @@ class BankTransferOrderResource extends Resource
         ]);
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: BankTransferOrderResource.
+     */
     public static function table(Table $table): Table
     {
         return $table->defaultSort('created_at', 'desc')->columns([
@@ -218,6 +243,9 @@ class BankTransferOrderResource extends Resource
         ]);
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: BankTransferOrderResource.
+     */
     public static function getPages(): array
     {
         return [
@@ -226,6 +254,9 @@ class BankTransferOrderResource extends Resource
         ];
     }
 
+    /**
+     * Relaciona los estados almacenados con sus etiquetas visibles en formularios y listados.
+     */
     public static function statusLabels(): array
     {
         return [
@@ -235,6 +266,9 @@ class BankTransferOrderResource extends Resource
         ];
     }
 
+    /**
+     * Construye el acceso para compartir la información mediante WhatsApp; no envía mensajes automáticamente.
+     */
     public static function shareByWhatsAppAction(): Action
     {
         return Action::make('shareWhatsApp')
@@ -251,6 +285,9 @@ class BankTransferOrderResource extends Resource
             ->openUrlInNewTab();
     }
 
+    /**
+     * Genera el enlace de WhatsApp con el destinatario y contenido de la operación seleccionada.
+     */
     public static function whatsAppShareUrl(BankTransferOrder $order): string
     {
         $order->loadMissing('items.payable');

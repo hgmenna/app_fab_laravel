@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 
+/** Componente administrativo FilteredPlayerPerformance integrado al ciclo de vida y autorización de Filament. */
 class FilteredPlayerPerformance extends Page
 {
     protected static string $resource = PlayerResource::class;
@@ -53,6 +54,9 @@ class FilteredPlayerPerformance extends Page
     #[Locked]
     public ?string $pdfExportToken = null;
 
+    /**
+     * Resuelve el registro solicitado y prepara el estado inicial del componente antes de mostrarlo.
+     */
     public function mount(string $report): void
     {
         $selection = session("player-performance-reports.{$report}");
@@ -69,11 +73,17 @@ class FilteredPlayerPerformance extends Page
         $this->playerIds = array_map('intval', $selection['player_ids']);
     }
 
+    /**
+     * Obtiene las disciplinas permitidas para el filtro de la pantalla.
+     */
     public function disciplineOptions(): array
     {
         return Discipline::query()->orderBy('name')->pluck('name', 'id')->all();
     }
 
+    /**
+     * Obtiene los tipos de torneo compatibles con los filtros de rendimiento actuales.
+     */
     public function typeOptions(): array
     {
         return TournamentType::query()
@@ -84,11 +94,17 @@ class FilteredPlayerPerformance extends Page
             ->all();
     }
 
+    /**
+     * Obtiene las federaciones disponibles para los filtros y permisos actuales.
+     */
     public function federationOptions(): array
     {
         return Federation::query()->orderBy('name')->pluck('name', 'id')->all();
     }
 
+    /**
+     * Obtiene las categorías compatibles con la disciplina y los filtros seleccionados.
+     */
     public function categoryOptions(): array
     {
         return Category::query()
@@ -96,6 +112,9 @@ class FilteredPlayerPerformance extends Page
             ->orderBy('name')->pluck('name', 'id')->all();
     }
 
+    /**
+     * Actualiza los filtros dependientes cuando cambia la disciplina seleccionada.
+     */
     public function updatedDisciplineId(): void
     {
         $this->typeIds = [];
@@ -205,6 +224,9 @@ class FilteredPlayerPerformance extends Page
         ];
     }
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: FilteredPlayerPerformance.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -216,6 +238,9 @@ class FilteredPlayerPerformance extends Page
         ];
     }
 
+    /**
+     * Inicia la exportación del rendimiento con los filtros actuales y prepara su estado de descarga.
+     */
     public function startPdfExport(): void
     {
         if ($this->pdfExportToken !== null) return;
@@ -231,6 +256,9 @@ class FilteredPlayerPerformance extends Page
             token: $token, filename: 'desempeno-jugadores-'.now()->format('Y-m-d').'.pdf');
     }
 
+    /**
+     * Finaliza el estado de exportación y permite una nueva solicitud del documento.
+     */
     public function finishPdfExport(string $token, bool $successful): void
     {
         if ($token !== $this->pdfExportToken) return;

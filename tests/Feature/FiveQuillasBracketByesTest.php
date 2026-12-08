@@ -318,7 +318,21 @@ it('rejects a stale result or reset after another operator saves the match', fun
     expect($this->played->fresh()->getAttributes())->toBe($saved->getAttributes());
 
     $current = $this->played->fresh();
-    expect($service->resetMatchResult($current, $current->editRevision())->status)->toBe('pending');
+    $operator = new \App\Services\Competition\IndividualMatchOperator($current, $current->editRevision());
+    expect($operator)->toBeInstanceOf(\App\Contracts\CompetitionMatchOperator::class);
+    $operator->reset();
+    expect($current->fresh()->status)->toBe('pending');
+});
+
+it('cancels an individual called match through the shared transaction operator', function () {
+    $this->phase->update(['settings' => ['tables' => 2]]);
+    $service = app(FiveQuillasCompetitionService::class);
+    $current = $this->played->fresh();
+    $service->callMatch($current, 1, $current->editRevision());
+    $called = $current->fresh();
+    $operator = new \App\Services\Competition\IndividualMatchOperator($called, $called->editRevision());
+    $operator->cancel();
+    expect($called->fresh()->table_number)->toBeNull()->and($called->fresh()->status)->toBe('pending');
 });
 
 it('keeps a table reserved when a second match tries to claim it', function () {

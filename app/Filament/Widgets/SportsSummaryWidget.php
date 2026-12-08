@@ -8,6 +8,7 @@ use App\Models\TournamentRegistration;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
+/** Componente administrativo SportsSummaryWidget integrado al ciclo de vida y autorización de Filament. */
 class SportsSummaryWidget extends StatsOverviewWidget
 {
     protected static bool $isLazy = false;
@@ -22,6 +23,9 @@ class SportsSummaryWidget extends StatsOverviewWidget
         'xl' => 3,
     ];
 
+    /**
+     * Prepara los indicadores de resumen con el alcance institucional del usuario.
+     */
     protected function getStats(): array
     {
         return [

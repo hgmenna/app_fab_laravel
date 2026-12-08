@@ -11,10 +11,14 @@ use Filament\Resources\Pages\EditRecord;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
+/** Componente administrativo EditPlayer integrado al ciclo de vida y autorización de Filament. */
 class EditPlayer extends EditRecord
 {
     protected static string $resource = PlayerResource::class;
 
+    /**
+     * Normaliza los datos del formulario antes de actualizar el registro. Contexto: EditPlayer.
+     */
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $user = Auth::user();
@@ -30,6 +34,9 @@ class EditPlayer extends EditRecord
         return $data;
     }
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: EditPlayer.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -39,6 +46,9 @@ class EditPlayer extends EditRecord
         ];
     }
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores a la actualización del registro. Contexto: EditPlayer.
+     */
     protected function afterSave(): void
     {
         // $this->record es el modelo recién creado

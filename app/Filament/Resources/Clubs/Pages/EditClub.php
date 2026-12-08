@@ -9,10 +9,14 @@ use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 
+/** Componente administrativo EditClub integrado al ciclo de vida y autorización de Filament. */
 class EditClub extends EditRecord
 {
     protected static string $resource = ClubResource::class;
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: EditClub.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -22,16 +26,25 @@ class EditClub extends EditRecord
         ];
     }
 
+    /**
+     * Entrega el título usado por el panel para identificar la página de competencia.
+     */
     public function getTitle(): string
     {
         return 'Actualizar: '.$this->record->name;
     }
 
+    /**
+     * Define el destino después de completar la operación conservando el contexto administrativo. Contexto: EditClub.
+     */
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');
     }
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores a la actualización del registro. Contexto: EditClub.
+     */
     protected function afterSave(): void
     {
         AdminNotifier::send($this, $this->record, 'actualizó', ['name']);

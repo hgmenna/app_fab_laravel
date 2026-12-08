@@ -60,11 +60,17 @@ class ManageTournamentCompetition extends CompetitionPage
     #[Locked]
     public ?string $competitionLayoutVersion = null;
 
+    /**
+     * Construye la clave compartida para detectar cambios deportivos publicados en Organización.
+     */
     private function competitionViewRevisionKey(): string
     {
         return CompetitionOrganizationUpdates::revisionKey((int) $this->record->getKey());
     }
 
+    /**
+     * Notifica las modificaciones persistidas después de ejecutar una acción de Organización.
+     */
     protected function afterActionCalled(): void
     {
         $key = $this->competitionViewRevisionKey();
@@ -73,6 +79,9 @@ class ManageTournamentCompetition extends CompetitionPage
         $this->publishCompetitionChange($key);
     }
 
+    /**
+     * Invalida la revisión compartida para que las otras vistas detecten una modificación del torneo.
+     */
     private function publishCompetitionChange(string $key): void
     {
         $notify = static fn () => Cache::put($key, (string) Str::uuid(), now()->addDay());
@@ -83,11 +92,17 @@ class ManageTournamentCompetition extends CompetitionPage
         }
     }
 
+    /**
+     * Solicita la actualización de las pantallas de Organización que muestran el mismo torneo.
+     */
     public function refreshOrganizationForEveryone(): void
     {
         $this->publishCompetitionChange($this->competitionViewRevisionKey());
     }
 
+    /**
+     * Actualiza la vista operativa al recibir una revisión publicada por otro organizador.
+     */
     #[On('competition-organization-changed')]
     public function refreshCompetitionView(): void
     {
@@ -138,6 +153,9 @@ class ManageTournamentCompetition extends CompetitionPage
         return 'Organización · '.$this->record->name;
     }
 
+    /**
+     * Reutiliza el encabezado común del torneo en la página de Organización.
+     */
     public function getHeading(): \Illuminate\View\View
     {
         return view('filament.resources.tournaments.pages.partials.competition-heading', ['title' => $this->getTitle()]);
@@ -1076,6 +1094,9 @@ class ManageTournamentCompetition extends CompetitionPage
             });
     }
 
+    /**
+     * Calcula la revisión de configuración de zonas para impedir guardar formularios desactualizados.
+     */
     private function zoneConfigurationRevision(int $slotId): ?string
     {
         $phase = $this->competition()?->phases()->where('phase_type', 'zones')->where('is_enabled', true)->first();
@@ -1120,6 +1141,9 @@ class ManageTournamentCompetition extends CompetitionPage
             });
     }
 
+    /**
+     * Construye la carga de inscripciones habilitadas para la fase de maestros.
+     */
     public function loadRegisteredMastersAction(): Action
     {
         return Action::make('loadRegisteredMasters')
@@ -1525,13 +1549,7 @@ class ManageTournamentCompetition extends CompetitionPage
      */
     public function scheduleWaitingMatchAction(): Action
     {
-        return Action::make('scheduleWaitingMatch')
-            ->label('Informar horario')
-            ->icon('heroicon-o-clock')
-            ->color('primary')
-            ->size('xs')
-            ->iconButton()
-            ->tooltip('Informar o modificar el horario de esta partida')
+        return \App\Filament\Support\CompetitionMatchActions::schedule('scheduleWaitingMatch')
             ->fillForm(function (array $arguments): array {
                 $match = $this->competitionMatch((int) ($arguments['matchId'] ?? 0));
 
@@ -1542,11 +1560,7 @@ class ManageTournamentCompetition extends CompetitionPage
             })
             ->schema([
                 Hidden::make('match_revision'),
-                DateTimePicker::make('scheduled_at')
-                    ->label('Fecha y hora de la partida')
-                    ->seconds(false)
-                    ->native(false)
-                    ->required(),
+                \App\Filament\Support\CompetitionMatchFields::startsAt('scheduled_at', 'Fecha y hora de la partida', required: true),
             ])
             ->modalHeading('Informar horario de la partida')
             ->modalDescription('El horario quedará asociado a esta partida y se conservará cuando se definan sus jugadores. La mesa se asignará recién al llamar la partida.')
@@ -1845,6 +1859,9 @@ class ManageTournamentCompetition extends CompetitionPage
             });
     }
 
+    /**
+     * Abre el sorteo de número del clasificado cuando la fase requiere asignación por extracción.
+     */
     private function promptQualifiedDraw(FiveQuillasMatch $match): void
     {
         if ($match->status !== 'completed' || ! $match->winner_entry_id
@@ -1864,27 +1881,19 @@ class ManageTournamentCompetition extends CompetitionPage
      */
     public function resetResultAction(): Action
     {
-        return Action::make('resetResult')
-            ->label('Reiniciar partido')
-            ->icon('heroicon-o-arrow-path')
-            ->color('danger')
-            ->size('xs')
-            ->iconButton()
-            ->tooltip('Reiniciar partido')
+        return \App\Filament\Support\CompetitionMatchActions::reset('resetResult')
             ->fillForm(fn (array $arguments): array => [
                 'match_revision' => $this->competitionMatch((int) ($arguments['matchId'] ?? 0))?->editRevision(),
             ])
             ->schema([Hidden::make('match_revision')])
-            ->requiresConfirmation()
-            ->modalHeading('Reiniciar partido')
-            ->modalDescription('Se eliminará el resultado y el partido volverá al estado No jugado. Esta acción también retira a los jugadores de los cruces posteriores que todavía no comenzaron.')
             ->action(function (array $data, array $arguments): void {
                 $match = FiveQuillasMatch::query()
                     ->whereHas('phase', fn ($query) => $query->where('competition_id', $this->competition()->id))
                     ->findOrFail((int) $arguments['matchId']);
 
                 try {
-                    $resetMatch = app(FiveQuillasCompetitionService::class)->resetMatchResult($match, (string) ($data['match_revision'] ?? ''));
+                    $this->executeMatchOperation(new \App\Services\Competition\IndividualMatchOperator($match, (string) ($data['match_revision'] ?? '')), 'reset');
+                    $resetMatch = $match->fresh();
                 } catch (ValidationException $exception) {
                     Notification::make()->danger()->title('No se puede reiniciar el partido')
                         ->body(collect($exception->errors())->flatten()->first() ?? $exception->getMessage())
@@ -1981,6 +1990,9 @@ class ManageTournamentCompetition extends CompetitionPage
             .($match?->playerTwo?->player?->full_name ?? 'A definir');
     }
 
+    /**
+     * Obtiene el vínculo del torneo con el club de marcadores para las acciones de Organización.
+     */
     #[Computed]
     public function markerLink(): ?MarkerTournamentLink
     {
@@ -1989,6 +2001,9 @@ class ManageTournamentCompetition extends CompetitionPage
             : null;
     }
 
+    /**
+     * Identifica las partidas ya enviadas para evitar ofrecer reintentos innecesarios.
+     */
     #[Computed]
     public function sentMarkerMatchIds(): array
     {
@@ -2010,6 +2025,9 @@ class ManageTournamentCompetition extends CompetitionPage
         }
     }
 
+    /**
+     * Comprueba el permiso de competencia antes de operar sobre vínculos o partidas remotas.
+     */
     private function authorizeMarkerAccess(): void
     {
         $user = Auth::user();
@@ -2017,6 +2035,9 @@ class ManageTournamentCompetition extends CompetitionPage
             && $user instanceof User && $user->canAccessTournament('ManageTournamentCompetition', $this->record), 403);
     }
 
+    /**
+     * Construye el formulario común de vinculación del club y delega la autenticación al servicio de marcadores.
+     */
     public function connectMarkersAction(): Action
     {
         return Action::make('connectMarkers')
@@ -2081,6 +2102,9 @@ class ManageTournamentCompetition extends CompetitionPage
             });
     }
 
+    /**
+     * Resuelve las opciones de usuarios del club seleccionado durante la vinculación del piloto.
+     */
     private function markerPilotUserOptions(string $club): array
     {
         try {
@@ -2092,6 +2116,9 @@ class ManageTournamentCompetition extends CompetitionPage
         }
     }
 
+    /**
+     * Reutiliza el control de reintento para enviar una asignación pendiente sin duplicar la partida.
+     */
     public function sendMarkerMatchAction(): Action
     {
         return \App\Filament\Support\CompetitionMatchActions::retry('sendMarkerMatch')
@@ -2219,12 +2246,7 @@ class ManageTournamentCompetition extends CompetitionPage
                 abort_unless($match, 404);
 
                 try {
-                    DB::transaction(function () use ($match, $data): void {
-                        app(FiveQuillasCompetitionService::class)->cancelMatchCall($match, (string) ($data['match_revision'] ?? ''));
-                        if ($this->markerLink) {
-                            app(TournamentMarkerService::class)->cancel($this->markerLink, $match);
-                        }
-                    });
+                    $this->executeMatchOperation(new \App\Services\Competition\IndividualMatchOperator($match, (string) ($data['match_revision'] ?? ''), $this->markerLink), 'cancel');
                 } catch (ValidationException|RuntimeException $exception) {
                     $message = $exception instanceof ValidationException ? collect($exception->errors())->flatten()->first() : $exception->getMessage();
                     Notification::make()->danger()->title('No se pudo actualizar el partido')

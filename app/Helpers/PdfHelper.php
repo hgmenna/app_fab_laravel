@@ -4,8 +4,12 @@ namespace App\Helpers;
 
 use Illuminate\Support\Facades\Http;
 
+/** Componente PdfHelper del módulo Helpers: encapsula su responsabilidad dentro de la aplicación. */
 class PdfHelper
 {
+    /**
+     * Convierte un documento PDF a imágenes para los consumidores que necesitan una representación gráfica.
+     */
     public static function pdfToPng(string $pdfPath, string $pngPath): bool
     {
         if (!file_exists($pdfPath)) {

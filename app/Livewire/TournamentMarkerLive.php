@@ -13,6 +13,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 use RuntimeException;
 
+/** Sincroniza el adaptador individual desde un componente aislado, conservando controles y autorización de Organización. */
 #[Isolate]
 class TournamentMarkerLive extends Component
 {
@@ -25,12 +26,18 @@ class TournamentMarkerLive extends Component
     #[Locked]
     public int $conflicts = 0;
 
+    /**
+     * Resuelve el registro solicitado y prepara el estado inicial del componente antes de mostrarlo.
+     */
     public function mount(int $tournamentId): void
     {
         $this->tournamentId = $tournamentId;
         $this->pollScores();
     }
 
+    /**
+     * Autoriza la consulta, sincroniza puntajes y notifica cambios sin reconstruir toda la página operativa.
+     */
     public function pollScores(): void
     {
         $user = Auth::user();
@@ -71,6 +78,9 @@ class TournamentMarkerLive extends Component
         $this->dispatch('marker-live', scores: (object) $scores);
     }
 
+    /**
+     * Entrega la plantilla del componente con su estado de presentación actual.
+     */
     public function render()
     {
         return view('livewire.tournament-marker-live');

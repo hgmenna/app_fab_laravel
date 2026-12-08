@@ -7,6 +7,7 @@ use App\Services\ThreeCushionRankingService;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 
+/** Componente administrativo ThreeCushionRankingWidget integrado al ciclo de vida y autorización de Filament. */
 class ThreeCushionRankingWidget extends TableWidget
 {
     protected static bool $isLazy = false;
@@ -19,6 +20,9 @@ class ThreeCushionRankingWidget extends TableWidget
 
     protected int|string|array $columnSpan = 'full';
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: ThreeCushionRankingWidget.
+     */
     public function table(Table $table): Table
     {
         $service = app(ThreeCushionRankingService::class);

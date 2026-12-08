@@ -10,12 +10,16 @@ use App\Filament\Resources\TournamentRegistrations\Tables\TournamentRegistration
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Contracts\Support\Htmlable;
 
+/** Componente administrativo RegistrationsRelationManager integrado al ciclo de vida y autorización de Filament. */
 class RegistrationsRelationManager extends RelationManager
 {
     protected static string $relationship = 'registrations';
     protected static ?string $navigationLabel = 'Inscripciones';
 
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: RegistrationsRelationManager.
+     */
     public function form(Schema $schema): Schema
     {
 
@@ -23,6 +27,9 @@ class RegistrationsRelationManager extends RelationManager
 
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: RegistrationsRelationManager.
+     */
     public function table(Table $table): Table
     {
         $tournament = $table->getLivewire()->ownerRecord;
@@ -31,6 +38,9 @@ class RegistrationsRelationManager extends RelationManager
     }
     
 
+    /**
+     * Construye las pestañas de consulta a partir del contexto y los filtros de la pantalla.
+     */
     public function getTabs(): array
     {
         $tournament = $this->ownerRecord;
@@ -61,6 +71,9 @@ class RegistrationsRelationManager extends RelationManager
         return array_merge($tabs, $slotTabs);
     }
 
+   /**
+    * Entrega el encabezado del listado relacionado con el registro padre.
+    */
    public function getTableHeading(): string|Htmlable|null
    {
         return 'Inscripciones';

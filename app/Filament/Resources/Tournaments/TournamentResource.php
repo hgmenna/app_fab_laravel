@@ -24,10 +24,14 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
+/** Componente administrativo TournamentResource integrado al ciclo de vida y autorización de Filament. */
 class TournamentResource extends Resource
 {
     use ScopesToUserDisciplines;
 
+    /**
+     * Aplica las restricciones de asignación institucional del usuario a la consulta del recurso.
+     */
     protected static function applyAssignmentScope(Builder $query, $user): Builder
     {
         $assignments = $user->disciplineAssignments()
@@ -64,16 +68,25 @@ class TournamentResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    /**
+     * Configura los campos y validaciones de entrada del formulario. Contexto: TournamentResource.
+     */
     public static function form(Schema $schema): Schema
     {
         return TournamentForm::configure($schema);
     }
 
+    /**
+     * Configura columnas, filtros y acciones del listado del recurso. Contexto: TournamentResource.
+     */
     public static function table(Table $table): Table
     {
         return TournamentsTable::configure($table);
     }
 
+    /**
+     * Registra las relaciones administrables desde la ficha del recurso. Contexto: TournamentResource.
+     */
     public static function getRelations(): array
     {
         return [
@@ -81,6 +94,9 @@ class TournamentResource extends Resource
         ];
     }
 
+    /**
+     * Registra las rutas y páginas del recurso en el panel. Contexto: TournamentResource.
+     */
     public static function getPages(): array
     {
         return [
@@ -95,6 +111,9 @@ class TournamentResource extends Resource
         ];
     }
 
+    /**
+     * Construye la navegación entre las páginas relacionadas del mismo torneo.
+     */
     public static function getRecordSubNavigation(Page $page): array
     {
         $pages = [
@@ -119,6 +138,9 @@ class TournamentResource extends Resource
     }
 
     // Accion para inscripciones al torneo
+    /**
+     * Construye el acceso a las inscripciones del torneo seleccionado.
+     */
     public static function inscriptionsAction(): Action
     {
         return
@@ -134,6 +156,9 @@ class TournamentResource extends Resource
                 );
     }
 
+    /**
+     * Construye el acceso al resumen administrativo o deportivo del torneo seleccionado.
+     */
     public static function resumenAction(): Action
     {
         return Action::make('resumenTorneo')

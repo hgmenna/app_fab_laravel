@@ -12,6 +12,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
+/** Modelo de persistencia User y sus relaciones de dominio. */
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
@@ -51,6 +52,9 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    /**
+     * Define la relación hasMany con DisciplineUserRole del modelo User.
+     */
     public function canAccessPanel(Panel $panel): bool
     {
         $allRoles = Role::pluck('name')->toArray();
@@ -70,17 +74,26 @@ class User extends Authenticatable implements MustVerifyEmail
         ])->contains(fn (string $permission): bool => $this->hasPermissionInAnyDiscipline($permission));
     }
 
+    /**
+     * Define la relación hasMany con DisciplineUserRole del modelo User.
+     */
     public function disciplineAssignments()
     {
         // El invitado hereda esta relación; la tabla siempre referencia users mediante user_id.
         return $this->hasMany(DisciplineUserRole::class, 'user_id');
     }
 
+    /**
+     * Indica si el usuario tiene asignaciones institucionales vigentes por disciplina.
+     */
     public function hasActiveDisciplineAssignments(): bool
     {
         return $this->disciplineAssignments()->where('is_active', true)->exists();
     }
 
+    /**
+     * Obtiene las disciplinas permitidas para el usuario y la operación solicitada.
+     */
     public function allowedDisciplineIds(?string $permission = null): array
     {
         return $this->disciplineAssignments()
@@ -96,6 +109,9 @@ class User extends Authenticatable implements MustVerifyEmail
             ->all();
     }
 
+    /**
+     * Comprueba el permiso en al menos una de las disciplinas asignadas al usuario.
+     */
     public function hasPermissionInAnyDiscipline(string $permission): bool
     {
         return $this->disciplineAssignments()
@@ -104,6 +120,9 @@ class User extends Authenticatable implements MustVerifyEmail
             ->exists();
     }
 
+    /**
+     * Resuelve el permiso global o, en su ausencia, el permiso en una disciplina asignada.
+     */
     public function canGloballyOrInAnyDiscipline(string $permission): bool
     {
         return $this->hasActiveDisciplineAssignments()
@@ -111,6 +130,9 @@ class User extends Authenticatable implements MustVerifyEmail
             : $this->can($permission);
     }
 
+    /**
+     * Resuelve el permiso global o el permiso limitado a la disciplina de la operación.
+     */
     public function canGloballyOrForDiscipline(string $permission, int|string|null $disciplineId): bool
     {
         if ($this->hasRole('super-admin')) {
@@ -122,6 +144,9 @@ class User extends Authenticatable implements MustVerifyEmail
             : $this->can($permission);
     }
 
+    /**
+     * Comprueba un permiso dentro de la asignación de disciplina indicada.
+     */
     public function hasDisciplinePermission(string $permission, int|string|null $disciplineId): bool
     {
         return filled($disciplineId) && $this->disciplineAssignments()
@@ -131,6 +156,9 @@ class User extends Authenticatable implements MustVerifyEmail
             ->exists();
     }
 
+    /**
+     * Obtiene una disciplina inicial válida dentro de las asignaciones permitidas al usuario.
+     */
     public function defaultDisciplineId(?string $permission = null): ?int
     {
         $ids = $this->allowedDisciplineIds($permission);
@@ -138,6 +166,9 @@ class User extends Authenticatable implements MustVerifyEmail
         return count($ids) === 1 ? $ids[0] : null;
     }
 
+    /**
+     * Obtiene los clubes autorizados al usuario en el contexto deportivo solicitado.
+     */
     public function allowedClubIds(string $permission, int|string|null $disciplineId = null): array
     {
         return $this->disciplineAssignments()
@@ -152,6 +183,9 @@ class User extends Authenticatable implements MustVerifyEmail
             ->all();
     }
 
+    /**
+     * Indica si una disciplina tiene un alcance de clubes limitado para el usuario.
+     */
     public function hasClubScopeForDiscipline(int|string|null $disciplineId, string $permission): bool
     {
         if (! filled($disciplineId) || $this->hasRole('super-admin') || ! $this->hasActiveDisciplineAssignments()) {
@@ -167,6 +201,9 @@ class User extends Authenticatable implements MustVerifyEmail
         return $assignment !== null && filled($assignment->club_id);
     }
 
+    /**
+     * Comprueba acceso al club dentro de la disciplina y permiso solicitados.
+     */
     public function canAccessClubInDiscipline(
         string $permission,
         int|string|null $disciplineId,
@@ -198,6 +235,9 @@ class User extends Authenticatable implements MustVerifyEmail
             ->exists();
     }
 
+    /**
+     * Obtiene un club inicial válido dentro del alcance institucional del usuario.
+     */
     public function defaultClubId(string $permission, int|string|null $disciplineId = null): ?int
     {
         $ids = $this->allowedClubIds($permission, $disciplineId);
@@ -205,6 +245,9 @@ class User extends Authenticatable implements MustVerifyEmail
         return count($ids) === 1 ? $ids[0] : null;
     }
 
+    /**
+     * Comprueba permiso y alcance deportivo o institucional sobre el torneo solicitado.
+     */
     public function canAccessTournament(string $permission, ?Tournament $tournament): bool
     {
         if (! $tournament) {
@@ -218,6 +261,9 @@ class User extends Authenticatable implements MustVerifyEmail
         );
     }
 
+    /**
+     * Aplica a una consulta los límites de disciplinas permitidos al usuario.
+     */
     public function scopeDisciplineQuery($query, string $permission)
     {
         if ($this->hasRole('super-admin') || ! $this->hasActiveDisciplineAssignments()) {

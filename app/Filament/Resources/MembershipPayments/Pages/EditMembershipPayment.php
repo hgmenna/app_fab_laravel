@@ -8,11 +8,15 @@ use Filament\Actions\Action;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Support\Facades\URL;
 
+/** Componente administrativo EditMembershipPayment integrado al ciclo de vida y autorización de Filament. */
 class EditMembershipPayment extends EditRecord
 {
     protected static string $resource = MembershipPaymentResource::class;
     protected static ?string $title = 'Detalle del movimiento';
 
+    /**
+     * Construye las acciones disponibles en el encabezado de la página. Contexto: EditMembershipPayment.
+     */
     protected function getHeaderActions(): array
     {
         return [
@@ -22,11 +26,17 @@ class EditMembershipPayment extends EditRecord
         ];
     }
 
+    /**
+     * Ejecuta las notificaciones y tareas posteriores a la actualización del registro. Contexto: EditMembershipPayment.
+     */
     protected function afterSave(): void
     {
         AdminNotifier::send($this, $this->record, 'actualizó la observación del movimiento', 'id', 'Tesorería');
     }
 
+    /**
+     * Define el destino después de completar la operación conservando el contexto administrativo. Contexto: EditMembershipPayment.
+     */
     protected function getRedirectUrl(): string
     {
         return static::getResource()::getUrl('index');

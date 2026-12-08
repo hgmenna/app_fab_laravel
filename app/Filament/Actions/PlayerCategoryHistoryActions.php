@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Gate;
 /** Acciones compartidas por el informe de cambios y la ficha del jugador. Nunca borran el historial en bruto. */
 class PlayerCategoryHistoryActions
 {
+    /**
+     * Construye la acción create de PlayerCategoryHistoryActions con sus formularios, permisos y ejecución correspondientes.
+     */
     public static function create(?Player $owner = null): Action
     {
         return Action::make('createCategoryChange')->label('Nuevo cambio de categoría')->icon('heroicon-o-plus')
@@ -33,6 +36,9 @@ class PlayerCategoryHistoryActions
             });
     }
 
+    /**
+     * Construye la acción edit de PlayerCategoryHistoryActions con sus formularios, permisos y ejecución correspondientes.
+     */
     public static function edit(): Action
     {
         return Action::make('editCategoryChange')->label('Editar')->icon('heroicon-o-pencil-square')
@@ -48,6 +54,9 @@ class PlayerCategoryHistoryActions
             });
     }
 
+    /**
+     * Construye la acción delete de PlayerCategoryHistoryActions con sus formularios, permisos y ejecución correspondientes.
+     */
     public static function delete(): Action
     {
         return Action::make('deleteCategoryChange')->label('Eliminar')->icon('heroicon-o-trash')->color('danger')
@@ -60,6 +69,9 @@ class PlayerCategoryHistoryActions
             });
     }
 
+    /**
+     * Construye la acción view de PlayerCategoryHistoryActions con sus formularios, permisos y ejecución correspondientes.
+     */
     public static function view(): ViewAction
     {
         return ViewAction::make()->label('Ver')->visible(fn(PlayerCategoryHistory $record) => Gate::allows('view', $record))
@@ -72,6 +84,9 @@ class PlayerCategoryHistoryActions
             ]);
     }
 
+    /**
+     * Construye los campos compartidos de PlayerCategoryHistoryActions para sus operaciones de formulario.
+     */
     private static function fields(?Player $owner = null): array
     {
         return [
