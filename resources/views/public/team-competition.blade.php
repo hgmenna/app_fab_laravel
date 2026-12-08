@@ -14,6 +14,7 @@
 @endsection
 
 @section('scripts')
+    @include('partials.competition-bracket-fit-script')
     <script>{!! file_get_contents(public_path('fab-team-competition.js')) !!}</script>
     <script>{!! file_get_contents(public_path('fab-team-public.js')) !!}</script>
 @endsection

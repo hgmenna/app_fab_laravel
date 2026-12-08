@@ -24,12 +24,16 @@ final class CompetitionViewVersion
             'partials/competition-finalists-script.blade.php',
         ];
         $files = array_merge($files, [
+            'components/competition/bracket.blade.php',
+            'partials/competition-score-style.blade.php',
+            'partials/competition-bracket-fit-script.blade.php',
             'partials/competition-finalists-style.blade.php',
             'partials/competition-pdf-script.blade.php',
             'partials/competition-view-refresh.blade.php',
         ]);
 
-        return substr(hash('sha256', implode('', array_map(
+        // Los scripts embebidos también forman parte del diseño que debe renovar un visor ya abierto.
+        return substr(hash('sha256', hash_file('sha256', public_path('fab-competition-bracket-fit.js')).implode('', array_map(
             fn (string $file): string => hash_file('sha256', resource_path('views/'.$file)),
             $files,
         ))), 0, 20);

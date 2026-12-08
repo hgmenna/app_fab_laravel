@@ -6,4 +6,5 @@
         @include('partials.team-competition', ['editable' => true])
     </div>
     @include('partials.team-marker-live-script')
+    @include('partials.competition-bracket-fit-script')
 </x-filament-panels::page>

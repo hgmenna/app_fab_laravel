@@ -434,4 +434,5 @@
         }
     </script>
     @endscript
+    @include('partials.competition-bracket-fit-script')
 </x-filament-panels::page>

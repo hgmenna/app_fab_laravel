@@ -22,12 +22,27 @@
 .competition-results-table tbody tr:nth-child(even){background:rgba(127,127,127,.035)}
 .competition-results-table tbody td:nth-child(2){font-weight:750;min-width:8rem}
 /* La cantidad de rondas es un parámetro; ninguna modalidad reserva columnas de ancho fijo. */
+.competition-bracket-viewport{position:relative;width:100%;max-width:100%;min-width:0}
+.competition-bracket-viewport.is-fitted{height:var(--competition-fitted-height);overflow:clip}
+.competition-bracket-viewport.is-fitted>.competition-bracket-canvas{position:absolute;inset:0 auto auto 0;width:calc(100% / var(--competition-scale,1));transform:scale(var(--competition-scale,1));transform-origin:top left}
+.competition-bracket-canvas{width:100%;min-width:0}
+@media print{.competition-bracket-viewport.is-fitted{height:auto}.competition-bracket-viewport.is-fitted>.competition-bracket-canvas{position:static;width:100%;transform:none}}
 .competition-bracket.competition-bracket{--competition-round-gap:clamp(.35rem,1vw,1.25rem);display:grid;grid-template-columns:repeat(var(--competition-rounds,1),minmax(0,1fr));gap:var(--competition-round-gap);width:100%;min-width:0;max-width:100%;align-items:stretch;box-sizing:border-box}
 .competition-bracket>section{min-width:0;max-width:100%;width:auto;container-type:inline-size}
 .competition-bracket :is(.tc-match,.fq-match,.match,.tc-ko-shell,.fq-match-shell){min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
 .competition-bracket :is(.fq-match-player,.line){min-width:0;flex-wrap:wrap}
 .competition-bracket :is(.fq-match-player,.line)>span{min-width:0;overflow-wrap:anywhere}
 .competition-bracket .tc-round:not(:last-child) .tc-ko-shell:after{right:calc(-1 * var(--competition-round-gap));width:var(--competition-round-gap)}
-@container(max-width:240px){.competition-bracket .tc-ko-shell .tc-versus,.competition-bracket .tc-players{display:flex;flex-direction:column;gap:.3rem;text-align:center}.competition-bracket .tc-ko-shell .tc-versus strong:last-child,.competition-bracket .tc-players>span:last-child{text-align:center}.competition-bracket .tc-rubber{padding:.5rem}.competition-bracket .tc-rubber-head{flex-wrap:wrap}.competition-bracket .tc-rubber-foot{justify-content:center}.competition-bracket .tc-rubber-target{white-space:nowrap}}
+/* La llave usa filas compactas; conserva nombres, resultados, horarios y controles sin repetir tarjetas altas de la fase de zonas. */
+.competition-bracket.competition-bracket .tc-match-top{padding:.35rem .5rem}
+.competition-bracket.competition-bracket .tc-match-meta{margin-bottom:.15rem}
+.competition-bracket.competition-bracket .tc-match-tools{padding:.2rem .5rem}
+.competition-bracket.competition-bracket .tc-rubber{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,2fr) auto;gap:.15em .4em;padding:.3em .5em;margin:.2em;align-items:center}
+.competition-bracket.competition-bracket .tc-rubber-head{grid-column:1;grid-row:1;margin:0;gap:.25em}
+.competition-bracket .tc-rubber-head>[data-team-status]{display:none}
+.competition-bracket.competition-bracket .tc-rubber-foot{grid-column:3;grid-row:1;margin:0;gap:.25em}
+.competition-bracket.competition-bracket .tc-players{grid-column:2;grid-row:1;line-height:1.25}
+.competition-bracket.competition-bracket .tc-players>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@container(max-width:15rem){.competition-bracket .tc-ko-shell .tc-versus,.competition-bracket.competition-bracket .tc-players{display:flex;flex-direction:column;gap:.3rem;text-align:center}.competition-bracket .tc-ko-shell .tc-versus strong:last-child,.competition-bracket .tc-players>span:last-child{text-align:center}.competition-bracket.competition-bracket .tc-rubber{padding:.5rem}.competition-bracket.competition-bracket .tc-rubber-head{flex-wrap:wrap}.competition-bracket.competition-bracket .tc-rubber-foot{justify-content:center}.competition-bracket .tc-rubber-target{white-space:nowrap}}
 </style>
 @endonce
