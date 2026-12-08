@@ -34,6 +34,7 @@ class Tournament extends Model
         });
     }
 
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'name',
         'flyer_path',
@@ -70,6 +71,7 @@ class Tournament extends Model
         'stage_number',
     ];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = [
         'start_date' => 'date',
         'end_date' => 'date',

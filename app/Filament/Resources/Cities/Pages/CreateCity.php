@@ -9,6 +9,7 @@ use App\Services\AdminNotifier;
 /** Componente administrativo CreateCity integrado al ciclo de vida y autorización de Filament. */
 class CreateCity extends CreateRecord
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = CityResource::class;
 
     /**

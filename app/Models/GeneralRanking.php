@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class GeneralRanking extends Model
 {
     //
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'RG',
         'RC',

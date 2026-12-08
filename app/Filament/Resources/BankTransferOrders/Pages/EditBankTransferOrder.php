@@ -13,7 +13,9 @@ use Filament\Resources\Pages\EditRecord;
 /** Componente administrativo EditBankTransferOrder integrado al ciclo de vida y autorización de Filament. */
 class EditBankTransferOrder extends EditRecord
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = BankTransferOrderResource::class;
+    /** Título de presentación del componente o página. */
     protected static ?string $title = 'Orden de transferencia';
 
     /**

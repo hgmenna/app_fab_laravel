@@ -9,6 +9,7 @@ use Filament\Resources\Pages\CreateRecord;
 /** Componente administrativo CreateCategory integrado al ciclo de vida y autorización de Filament. */
 class CreateCategory extends CreateRecord
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = CategoryResource::class;
 
     /**

@@ -14,15 +14,19 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Collection;
 
-/** Componente MembershipRenewalConfirmation del módulo Mail: encapsula su responsabilidad dentro de la aplicación. */
+/** Prepara el correo de renovación de membresías con su comprobante PDF adjunto. */
 class MembershipRenewalConfirmation extends Mailable
 {
     use Queueable, SerializesModels;
 
+    /** Datos de presentación preparados para generar el documento PDF. */
     private string $pdfData;
 
     /**
-     * Recibe las dependencias del contenedor; no consulta ni modifica la competencia al construir el servicio.
+     * Carga los datos de disciplina, jugadores y clubes y genera una instantánea PDF del comprobante.
+     * @param Membership $membership Arancel y período al que corresponden las renovaciones.
+     * @param Collection $renewals Renovaciones de jugadores incluidas en el comprobante.
+     * @param User $generatedBy Usuario responsable de emitir el documento.
      */
     public function __construct(
         public Membership $membership,

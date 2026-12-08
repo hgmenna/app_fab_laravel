@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 class FiveQuillasPhase extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = ['competition_id', 'code', 'name', 'phase_type', 'sort_order', 'sets_to_play', 'points_per_set', 'seeding_method', 'split_by_slot', 'is_enabled', 'status', 'is_public', 'settings'];
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = ['split_by_slot' => 'boolean', 'is_enabled' => 'boolean', 'is_public' => 'boolean', 'settings' => 'array'];
 
     /**

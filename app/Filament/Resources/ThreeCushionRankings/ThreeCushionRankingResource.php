@@ -14,14 +14,19 @@ use UnitEnum;
 /** Componente administrativo ThreeCushionRankingResource integrado al ciclo de vida y autorización de Filament. */
 class ThreeCushionRankingResource extends Resource
 {
+    /** Clase Eloquent administrada por el recurso. */
     protected static ?string $model = ThreeCushionRanking::class;
 
+    /** Grupo de navegación que reúne las opciones del módulo. */
     protected static string|UnitEnum|null $navigationGroup = 'Gestión Deportiva';
 
+    /** Icono utilizado por el panel para identificar la opción de navegación. */
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTrophy;
 
+    /** Etiqueta visible del recurso o página en la navegación. */
     protected static ?string $navigationLabel = 'Ranking Carambola 3 Bandas';
 
+    /** Posición de la opción dentro de su grupo de navegación. */
     protected static ?int $navigationSort = 2;
 
     /**

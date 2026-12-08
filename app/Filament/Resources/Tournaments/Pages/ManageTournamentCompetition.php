@@ -51,12 +51,16 @@ class ManageTournamentCompetition extends CompetitionPage
 {
     use InteractsWithRecord;
 
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = TournamentResource::class;
 
+    /** Plantilla Blade que presenta el estado del componente o página. */
     protected string $view = 'filament.resources.tournaments.pages.manage-tournament-competition';
 
+    /** Etiqueta visible del recurso o página en la navegación. */
     protected static ?string $navigationLabel = 'Competencia';
 
+    /** Versión de la estructura visual usada para detectar una vista operativa desactualizada. */
     #[Locked]
     public ?string $competitionLayoutVersion = null;
 
@@ -516,7 +520,7 @@ class ManageTournamentCompetition extends CompetitionPage
                                 ->helperText(fn (Get $get): ?string => $get('phase_type') === 'play_in'
                                     ? 'Se aplica solamente a los partidos de reclasificación. Para Circuito Argentino usá 3 sets aquí y creá después el cuadro Nacional de 64 con 5 sets.'
                                     : null),
-                            TextInput::make('points_per_set')->label('Puntos por set')->integer()->minValue(1)->default(60)->required(),
+                            \App\Filament\Support\CompetitionMatchFields::points('points_per_set')->default(60),
                             Select::make('seeding_method')->label('Ubicación de jugadores')
                                 ->options(fn (Get $get): array => match ($get('phase_type')) {
                                     'zones' => [
@@ -570,9 +574,9 @@ class ManageTournamentCompetition extends CompetitionPage
                                 ->inline(false),
                             TextInput::make('qualifiers')->label('Clasificados a la siguiente fase')->integer()->minValue(1)
                                 ->helperText('En la última fase se ignora porque allí finaliza el torneo.'),
-                            TextInput::make('tables')->label('Mesas disponibles')->integer()->minValue(1),
-                            TextInput::make('estimated_minutes')->label('Duración por partido')->suffix('min')->integer()->minValue(1),
-                            TextInput::make('rest_minutes')->label('Descanso entre partidos')->suffix('min')->integer()->minValue(0)->default(0),
+                            \App\Filament\Support\CompetitionMatchFields::tables(),
+                            \App\Filament\Support\CompetitionMatchFields::estimatedMinutes(),
+                            \App\Filament\Support\CompetitionMatchFields::restMinutes(),
                             Select::make('bracket_size')->label('Tamaño del cuadro')->options([
                                 2 => '2 posiciones',
                                 4 => '4 posiciones',

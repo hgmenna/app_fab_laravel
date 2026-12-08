@@ -13,6 +13,7 @@ class State extends Model
     //
     use HasFactory;
 
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'country_id',
         'federation_id',

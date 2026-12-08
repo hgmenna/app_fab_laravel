@@ -8,10 +8,11 @@ use Filament\Resources\Pages\ListRecords;
 /** Componente administrativo ListThreeCushionRankings integrado al ciclo de vida y autorización de Filament. */
 class ListThreeCushionRankings extends ListRecords
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = ThreeCushionRankingResource::class;
 
     /**
-     * Entrega el título usado por el panel para identificar la página de competencia.
+     * Entrega el título de la página administrativa según el registro y contexto actual.
      */
     public function getTitle(): string
     {

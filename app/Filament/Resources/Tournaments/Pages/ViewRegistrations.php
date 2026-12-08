@@ -20,6 +20,7 @@ class ViewRegistrations extends ViewRecord implements HasTable
 {
     use Tables\Concerns\InteractsWithTable;
 
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = TournamentResource::class;
 
     //protected static string $view = 'filament.resources.tournaments.pages.view-registrations';

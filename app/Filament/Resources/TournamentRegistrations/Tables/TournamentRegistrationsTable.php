@@ -45,6 +45,7 @@ use Illuminate\Validation\ValidationException;
 /** Presentación TournamentRegistrationsTable: reúne columnas, filtros y controles del listado. */
 class TournamentRegistrationsTable
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = TournamentRegistrationResource::class;
 
     /**

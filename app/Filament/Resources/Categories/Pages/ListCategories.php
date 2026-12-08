@@ -9,6 +9,7 @@ use Filament\Resources\Pages\ListRecords;
 /** Componente administrativo ListCategories integrado al ciclo de vida y autorización de Filament. */
 class ListCategories extends ListRecords
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = CategoryResource::class;
 
     /**

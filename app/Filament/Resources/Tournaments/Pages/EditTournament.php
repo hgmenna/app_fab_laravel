@@ -20,12 +20,16 @@ class EditTournament extends EditRecord
 {
     use InteractsWithTournamentRegulationModal;
 
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = TournamentResource::class;
 
+    /** Etiqueta visible del recurso o página en la navegación. */
     protected static ?string $navigationLabel = 'Datos del torneo';
 
+    /** Resultado de la última comprobación reglamentaria del formulario de torneo. */
     private ?TournamentRegulationEvaluation $regulationEvaluation = null;
 
+    /** Indica si existe una excepción reglamentaria autorizada para la operación actual. */
     private bool $regulationOverridden = false;
 
     /**

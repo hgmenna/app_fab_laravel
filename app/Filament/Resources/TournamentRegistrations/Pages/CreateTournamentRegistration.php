@@ -11,8 +11,10 @@ use Illuminate\Support\Facades\Mail;
 /** Componente administrativo CreateTournamentRegistration integrado al ciclo de vida y autorización de Filament. */
 class CreateTournamentRegistration extends CreateRecord
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = TournamentRegistrationResource::class;
 
+    /** Título de presentación del componente o página. */
     protected static ?string $title = 'Nueva Inscripcion';
 
     /**

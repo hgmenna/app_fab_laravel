@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 class FiveQuillasMatch extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = ['phase_id', 'group_id', 'round_number', 'bracket_order', 'label', 'player_one_entry_id', 'player_two_entry_id', 'set_scores', 'player_one_actual_sets', 'player_two_actual_sets', 'player_one_computed_sets', 'player_two_computed_sets', 'player_one_points', 'player_two_points', 'winner_entry_id', 'next_match_id', 'next_match_position', 'loser_next_match_id', 'loser_next_match_position', 'table_number', 'scheduled_at', 'estimated_minutes', 'is_bye', 'status', 'is_public'];
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = ['set_scores' => 'array', 'scheduled_at' => 'datetime', 'is_bye' => 'boolean', 'is_public' => 'boolean'];
 
     /** Identifica el estado del partido que se mostró al abrir el formulario. */

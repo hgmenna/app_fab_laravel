@@ -8,8 +8,10 @@ use Illuminate\Validation\ValidationException;
 /** Modelo de persistencia DisciplineModality y sus relaciones de dominio. */
 class DisciplineModality extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = ['discipline_id', 'name', 'code', 'players_per_registration', 'order', 'is_active'];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = ['players_per_registration' => 'integer', 'is_active' => 'boolean'];
 
     /**

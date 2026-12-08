@@ -7,8 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 /** Modelo de persistencia DisciplineUserRole y sus relaciones de dominio. */
 class DisciplineUserRole extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = ['user_id', 'discipline_id', 'role_id', 'club_id', 'is_active'];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = ['is_active' => 'boolean'];
 
     /**

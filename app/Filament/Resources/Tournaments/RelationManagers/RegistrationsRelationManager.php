@@ -13,7 +13,9 @@ use Illuminate\Contracts\Support\Htmlable;
 /** Componente administrativo RegistrationsRelationManager integrado al ciclo de vida y autorización de Filament. */
 class RegistrationsRelationManager extends RelationManager
 {
+    /** Relación Eloquent administrada desde el registro padre. */
     protected static string $relationship = 'registrations';
+    /** Etiqueta visible del recurso o página en la navegación. */
     protected static ?string $navigationLabel = 'Inscripciones';
 
 

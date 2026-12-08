@@ -11,6 +11,7 @@ class Membership extends Model
 {
     use HasFactory;
 
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'year',
         'discipline_id',
@@ -22,6 +23,7 @@ class Membership extends Model
 
     ];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = [
         'year' => 'integer',
         'amount' => 'decimal:2',

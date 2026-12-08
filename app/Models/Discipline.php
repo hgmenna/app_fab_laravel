@@ -13,6 +13,7 @@ class Discipline extends Model
 {
     use HasFactory;
 
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'name',
         'code',
@@ -24,6 +25,7 @@ class Discipline extends Model
         'direct_federation_id',
     ];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = [
         'scoring_rules' => 'array',
         'active' => 'boolean',

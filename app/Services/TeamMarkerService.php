@@ -44,7 +44,7 @@ class TeamMarkerService
     /**
      * Recupera los puntajes temporales de asignaciones vigentes sin exponer partidas canceladas o importadas.
      *
-     * @param array $state Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
+     * @param  array  $state  Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
      */
     public static function liveScores(array $state): array
     {
@@ -108,10 +108,10 @@ class TeamMarkerService
             }
             $ko = $stage === 'knockout';
             $this->competition->assertTableFree($modality, $matchId, $rubber, $table);
-            $target = $rubber === 'relay' ? ($ko ? 200 : 160) : ($ko ? 120 : 100);
+            $target = TeamFivePinsRules::target($rubber, $ko, $match['targets'] ?? []);
             $scores = $match['result']['scores'] ?? [];
             $scores[$rubber] = [$target, 0];
-            app(TeamFivePinsRules::class)->result($scores, $ko);
+            app(TeamFivePinsRules::class)->result($scores, $ko, $match['targets'] ?? []);
             $positions = ['single_1' => [0], 'single_2' => [1], 'double' => [2, 3], 'relay' => [4, 5, 6, 7]][$rubber];
             $teams = $this->competition->teams($modality);
             $ids = collect($match['lineups'])->flatten()->all();
@@ -132,7 +132,7 @@ class TeamMarkerService
                     $members[] = mb_substr($names[$id]->full_name, 0, 160);
                 }
                 $players[] = ['name' => mb_substr($team->competition_name, 0, 80), 'teamName' => $team->competition_name, 'members' => $members]
-                    + ($rubber === 'relay' ? ['relaySegment' => $ko ? 50 : 40] : []);
+                    + ($rubber === 'relay' ? ['relaySegment' => intdiv($target, 4)] : []);
             }
             $id = (string) Str::uuid();
             $assignment = ['id' => $id, 'link' => $link->external_id, 'status' => 'pending',
@@ -226,7 +226,7 @@ class TeamMarkerService
     /**
      * Localiza la fase y posición de un enfrentamiento dentro del estado de competencia.
      *
-     * @param array $state Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
+     * @param  array  $state  Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
      */
     private function locate(array $state, string $id): array
     {

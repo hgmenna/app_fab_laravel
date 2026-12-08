@@ -10,6 +10,7 @@ class PlayerMembership extends Model
 {
     use HasFactory;
 
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'player_id',
         'membership_id',
@@ -24,6 +25,7 @@ class PlayerMembership extends Model
         'paid_at',
     ];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = [
         'amount_due' => 'decimal:2',
         'amount_paid' => 'decimal:2',

@@ -7,8 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 /** Modelo de persistencia TournamentCategoryPrice y sus relaciones de dominio. */
 class TournamentCategoryPrice extends Model
 {
+    /** Tabla de persistencia correspondiente al modelo. */
     protected $table = 'tournament_category_price';
 
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'tournament_id',
         'tournament_modality_id',
@@ -16,6 +18,7 @@ class TournamentCategoryPrice extends Model
         'price',
     ];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = [
         'category_id' => 'integer',
         'price' => 'decimal:2',

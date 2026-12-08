@@ -9,6 +9,7 @@ use Filament\Resources\Pages\CreateRecord;
 /** Componente administrativo CreateDisciplineModality integrado al ciclo de vida y autorización de Filament. */
 class CreateDisciplineModality extends CreateRecord
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = DisciplineModalityResource::class;
 
     /**

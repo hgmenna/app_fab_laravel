@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 /** Modelo de persistencia TournamentRegistrationParticipant y sus relaciones de dominio. */
 class TournamentRegistrationParticipant extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = ['tournament_registration_id', 'player_id', 'position'];
 
     /**

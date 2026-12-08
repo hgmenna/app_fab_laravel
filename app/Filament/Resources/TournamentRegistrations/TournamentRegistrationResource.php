@@ -174,6 +174,7 @@ class TournamentRegistrationResource extends Resource
         return $digits;
     }
 
+    /** Clase Eloquent administrada por el recurso. */
     protected static ?string $model = TournamentRegistration::class;
 
     /**
@@ -220,14 +221,19 @@ class TournamentRegistrationResource extends Resource
         return 'ViewAny:Tournament';
     }
 
+    /** Grupo de navegación que reúne las opciones del módulo. */
     protected static string|UnitEnum|null $navigationGroup = 'Torneos';
 
+    /** Etiqueta visible del recurso o página en la navegación. */
     protected static ?string $navigationLabel = 'Inscripciones';
 
+    /** Icono utilizado por el panel para identificar la opción de navegación. */
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    /** Título de presentación del componente o página. */
     protected static ?string $title = 'Inscripciones';
 
+    /** Atributo del registro utilizado como título en listados y acciones. */
     protected static ?string $recordTitleAttribute = 'name';
 
     /**

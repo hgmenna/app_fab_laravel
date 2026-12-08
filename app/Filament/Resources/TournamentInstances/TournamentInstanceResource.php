@@ -18,13 +18,19 @@ use UnitEnum;
 /** Componente administrativo TournamentInstanceResource integrado al ciclo de vida y autorización de Filament. */
 class TournamentInstanceResource extends Resource
 {
+    /** Clase Eloquent administrada por el recurso. */
     protected static ?string $model = TournamentInstance::class;
+    /** Etiqueta visible del recurso o página en la navegación. */
     protected static ?string $navigationLabel = 'Puntajes de Torneo';
+    /** Icono utilizado por el panel para identificar la opción de navegación. */
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    /** Grupo de navegación que reúne las opciones del módulo. */
     protected static string|UnitEnum|null $navigationGroup = 'Torneos';
+    /** Posición de la opción dentro de su grupo de navegación. */
     protected static ?int $navigationSort = 13;
    
 
+    /** Atributo del registro utilizado como título en listados y acciones. */
     protected static ?string $recordTitleAttribute = 'name';
 
     /**

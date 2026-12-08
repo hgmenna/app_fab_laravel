@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\URL;
 /** Componente administrativo EditMembershipPayment integrado al ciclo de vida y autorización de Filament. */
 class EditMembershipPayment extends EditRecord
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = MembershipPaymentResource::class;
+    /** Título de presentación del componente o página. */
     protected static ?string $title = 'Detalle del movimiento';
 
     /**

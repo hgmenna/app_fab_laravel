@@ -6,13 +6,13 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** Componente SystemActivityEmailNotification del módulo Notifications: encapsula su responsabilidad dentro de la aplicación. */
+/** Comunica una actividad administrativa por correo utilizando la identidad del cliente configurado. */
 class SystemActivityEmailNotification extends Notification
 {
     use Queueable;
 
     /**
-     * Recibe las dependencias del contenedor; no consulta ni modifica la competencia al construir el servicio.
+     * Conserva el título usado como asunto y el mensaje que recibirá el destinatario; no envía correo al construirla.
      */
     public function __construct(
         public readonly string $title,

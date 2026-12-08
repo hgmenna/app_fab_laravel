@@ -22,12 +22,18 @@ use Filament\Actions\Action;
 /** Componente administrativo ClubResource integrado al ciclo de vida y autorización de Filament. */
 class ClubResource extends Resource
 {
+    /** Clase Eloquent administrada por el recurso. */
     protected static ?string $model = Club::class;
+    /** Grupo de navegación que reúne las opciones del módulo. */
     protected static string|UnitEnum|null $navigationGroup = 'Gestión Deportiva';
+    /** Icono utilizado por el panel para identificar la opción de navegación. */
     protected static string|BackedEnum|null $navigationIcon = Heroicon::BuildingOffice2;
+    /** Etiqueta visible del recurso o página en la navegación. */
     protected static ?string $navigationLabel = 'Clubes';
+    /** Posición de la opción dentro de su grupo de navegación. */
     protected static ?int $navigationSort = 2;
 
+    /** Atributo del registro utilizado como título en listados y acciones. */
     protected static ?string $recordTitleAttribute = 'name';
 
     /**

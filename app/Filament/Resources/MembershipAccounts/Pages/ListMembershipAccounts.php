@@ -24,7 +24,9 @@ use Illuminate\Validation\ValidationException;
 /** Componente administrativo ListMembershipAccounts integrado al ciclo de vida y autorización de Filament. */
 class ListMembershipAccounts extends ListRecords
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = MembershipAccountResource::class;
+    /** Título de presentación del componente o página. */
     protected static ?string $title = 'Cuenta corriente de membresías';
 
     /**

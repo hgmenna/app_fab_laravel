@@ -17,12 +17,15 @@ use RuntimeException;
 #[Isolate]
 class TeamTournamentMarkerLive extends Component
 {
+    /** Identificador de la configuración de modalidad seleccionada. */
     #[Locked]
     public int $modalityId;
 
+    /** Mensaje de error de presentación correspondiente a la última operación del componente. */
     #[Locked]
     public ?string $error = null;
 
+    /** Revisión conocida del estado para detectar cambios persistidos o formularios desactualizados. */
     #[Locked]
     public ?string $revision = null;
 

@@ -24,7 +24,7 @@ class TeamFivePinsRules
     /**
      * Valida los marcadores de las partidas y calcula el resultado deportivo conforme a la fase.
      *
-     * @param array $scores Resultados por tipo de partida, expresados como pares de puntos de ambos lados.
+     * @param  array  $scores  Resultados por tipo de partida, expresados como pares de puntos de ambos lados.
      */
     public function result(array $scores, bool $knockout, array $targets = []): array
     {
@@ -83,8 +83,8 @@ class TeamFivePinsRules
     /**
      * Acumula resultados y resuelve el orden de zona mediante victorias, puntos, promedio y desempates reglamentarios.
      *
-     * @param array $matches Enfrentamientos de la fase o identificadores de partidas según el adaptador consumidor.
-     * @param array $penalties Tiros de desempate registrados por equipo y secuencia.
+     * @param  array  $matches  Enfrentamientos de la fase o identificadores de partidas según el adaptador consumidor.
+     * @param  array  $penalties  Tiros de desempate registrados por equipo y secuencia.
      */
     public function standings(array $teamIds, array $matches, array $penalties = []): array
     {

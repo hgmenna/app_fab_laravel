@@ -8,6 +8,7 @@ use Filament\Resources\Pages\EditRecord;
 /** Componente administrativo EditMembership integrado al ciclo de vida y autorización de Filament. */
 class EditMembership extends EditRecord
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = MembershipResource::class;
 
     /**

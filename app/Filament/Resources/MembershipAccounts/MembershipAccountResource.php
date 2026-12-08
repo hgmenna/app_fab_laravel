@@ -20,12 +20,19 @@ use UnitEnum;
 /** Componente administrativo MembershipAccountResource integrado al ciclo de vida y autorización de Filament. */
 class MembershipAccountResource extends Resource
 {
+    /** Clase Eloquent administrada por el recurso. */
     protected static ?string $model = PlayerMembership::class;
+    /** Grupo de navegación que reúne las opciones del módulo. */
     protected static string|UnitEnum|null $navigationGroup = 'Tesorería';
+    /** Icono utilizado por el panel para identificar la opción de navegación. */
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentCurrencyDollar;
+    /** Etiqueta visible del recurso o página en la navegación. */
     protected static ?string $navigationLabel = 'Cuenta corriente de membresías';
+    /** Nombre singular del recurso mostrado en la interfaz. */
     protected static ?string $modelLabel = 'cuenta de membresía';
+    /** Nombre plural del recurso mostrado en la interfaz. */
     protected static ?string $pluralModelLabel = 'cuentas corrientes de membresías';
+    /** Posición de la opción dentro de su grupo de navegación. */
     protected static ?int $navigationSort = 2;
 
     /**

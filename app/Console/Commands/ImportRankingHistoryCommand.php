@@ -11,11 +11,13 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 /** Comando ImportRankingHistoryCommand: entrada de consola para las operaciones administrativas del módulo. */
 class ImportRankingHistoryCommand extends Command
 {
+    /** Nombre del comando y definición de sus argumentos y opciones de consola. */
     protected $signature = 'ranking:import-history
                         {file : Archivo dentro de storage/app}
                         {season : Temporada histórica}
                         {--dry-run : Analiza el archivo sin modificar la base de datos}';
 
+    /** Descripción de ayuda utilizada para identificar el comando en la consola. */
     protected $description = 'Importa un Ranking Histórico desde Excel';
 
     /**

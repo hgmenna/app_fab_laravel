@@ -10,6 +10,7 @@ use Filament\Resources\Pages\EditRecord;
 /** Componente administrativo EditTournamentRegulationSetting integrado al ciclo de vida y autorización de Filament. */
 class EditTournamentRegulationSetting extends EditRecord
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = TournamentRegulationSettingResource::class;
 
     /**

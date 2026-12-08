@@ -8,8 +8,10 @@ use Illuminate\View\Component;
 /** Modelo de presentación del puntaje compartido por todos los formatos y canales; no calcula resultados deportivos. */
 class Score extends Component
 {
+    /** Indica si el puntaje debe usar la presentación de resultado ganador. */
     public bool $isWinner;
 
+    /** Indica si el puntaje corresponde a una partida que continúa en juego. */
     public bool $isLive;
 
     /**

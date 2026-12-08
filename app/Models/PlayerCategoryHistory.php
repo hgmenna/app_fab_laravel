@@ -15,6 +15,7 @@ class PlayerCategoryHistory extends Model
             $history->previous_category_id ? (int)$history->previous_category_id : null,
         ));
     }
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'player_id',
         'season',
@@ -30,6 +31,7 @@ class PlayerCategoryHistory extends Model
         'notes',
     ];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = [
         'effective_date' => 'date',
         'applied_at' => 'datetime',

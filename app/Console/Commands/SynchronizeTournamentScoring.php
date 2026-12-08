@@ -10,8 +10,10 @@ use Illuminate\Support\Facades\DB;
 /** Comando SynchronizeTournamentScoring: entrada de consola para las operaciones administrativas del módulo. */
 class SynchronizeTournamentScoring extends Command
 {
+    /** Nombre del comando y definición de sus argumentos y opciones de consola. */
     protected $signature = 'torneos:sincronizar-puntuacion {tipo? : ID o código del tipo de torneo}';
 
+    /** Descripción de ayuda utilizada para identificar el comando en la consola. */
     protected $description = 'Aplica las tablas de puntuación vigentes a los torneos, con filtro opcional por tipo';
 
     /**

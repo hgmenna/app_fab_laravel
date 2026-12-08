@@ -37,10 +37,71 @@ class TeamCompetitionService
         return $modality->registrations()->where('status', 'aprobado')->with('participants.player')->get()->keyBy('id');
     }
 
+    /** Obtiene los parámetros comunes de una fase, usando las distancias reglamentarias sólo como valores iniciales. */
+    public static function phaseConfiguration(array $state, bool $knockout): CompetitionPhaseConfiguration
+    {
+        $tables = $state['table_count'] ?? collect([...($state['matches'] ?? []), ...($state['knockout'] ?? [])])->flatMap(fn ($match) => collect($match['schedule'] ?? [])->pluck('table'))->max();
+
+        return CompetitionPhaseConfiguration::fromArray($state['phase_settings'][$knockout ? 'knockout' : 'zones'] ?? [], [
+            'targets' => TeamFivePinsRules::defaultTargets($knockout), 'tables' => max(1, (int) $tables),
+        ]);
+    }
+
+    /**
+     * Guarda distancias y planificación de ambas fases sin reinterpretar partidas que ya comenzaron.
+     *
+     * @param  array  $settings  Parámetros comunes de zones y knockout: targets, tiempos, capacidad e inicio.
+     */
+    public function saveConfiguration(TournamentModality $modality, array $settings): TeamCompetition
+    {
+        return $this->change($modality, function (&$state) use ($settings): void {
+            foreach (['zones' => 'matches', 'knockout' => 'knockout'] as $phase => $stage) {
+                $before = self::phaseConfiguration($state, $phase === 'knockout');
+                $config = CompetitionPhaseConfiguration::fromArray($settings[$phase] ?? [], $before->toArray());
+                if ($config->targets['relay'] % 4 !== 0) {
+                    $this->fail('La distancia del relevo debe ser divisible por cuatro para conservar los cambios de jugador.');
+                }
+                if ($config->targets !== $before->targets && $this->hasPlay($state[$stage])) {
+                    $this->fail('No se puede cambiar la distancia de una fase que tiene partidas llamadas o resultados.');
+                }
+                $reserved = collect($state[$stage])->flatMap(fn ($match) => collect($match['calls'] ?? [])->where('status', 'called')->pluck('table'))->max();
+                if ($reserved && $config->tables < $reserved) {
+                    $this->fail('La cantidad de mesas no puede excluir una mesa que ya está reservada.');
+                }
+                $state['phase_settings'][$phase] = $config->toArray();
+                foreach ($state[$stage] as &$match) {
+                    $match['targets'] = $config->targets;
+                }
+                unset($match);
+            }
+            $state['table_count'] = max($state['phase_settings']['zones']['tables'], $state['phase_settings']['knockout']['tables']);
+        });
+    }
+
+    /** Sugiere horarios a partir de inicio, duración, descanso y capacidad; el organizador confirma cada programación. */
+    public function suggestedSchedule(array $state, array $match): array
+    {
+        $knockout = isset($match['round']);
+        $config = self::phaseConfiguration($state, $knockout);
+        if (! $config->startsAt) {
+            return [];
+        }
+        $matches = $knockout ? $this->knockoutDisplay($state) : $state['matches'];
+        $index = array_search($match['id'], array_column($matches, 'id'), true);
+        $offset = $knockout ? (int) $match['round'] * 4 : (int) $index * ((int) ceil(3 / $config->tables) + 1);
+        $schedule = [];
+        foreach (TeamFivePinsRules::RUBBERS as $i => $rubber) {
+            $wave = $knockout ? $i : ($rubber === 'relay' ? (int) ceil(3 / $config->tables) : intdiv($i, $config->tables));
+            $schedule[$rubber] = ['starts_at' => $config->startForWave($offset + $wave)];
+        }
+
+        return $schedule;
+    }
+
     /**
      * Aplica una modificación dentro del bloqueo transaccional del torneo y sincroniza su grilla derivada.
      *
-     * @param callable $change Operación del consumidor ejecutada bajo las validaciones y el bloqueo del servicio.
+     * @param  callable  $change  Operación del consumidor ejecutada bajo las validaciones y el bloqueo del servicio.
      */
     public function change(TournamentModality $modality, callable $change): TeamCompetition
     {
@@ -74,7 +135,7 @@ class TeamCompetitionService
     /**
      * Valida y guarda las zonas preliminares evitando equipos repetidos y modificaciones después del inicio.
      *
-     * @param array $rows Filas normalizadas recibidas del formulario para validar y almacenar.
+     * @param  array  $rows  Filas normalizadas recibidas del formulario para validar y almacenar.
      */
     public function saveGroups(TournamentModality $modality, array $rows): TeamCompetition
     {
@@ -101,7 +162,7 @@ class TeamCompetitionService
                 }
                 $groups[] = ['id' => (string) Str::uuid(), 'name' => trim($row['name'] ?? '') ?: 'Zona '.($i + 1), 'teams' => $ids, 'slot_id' => null, 'confirmed' => false, 'penalties' => []];
             }
-            $state = ['groups' => $groups, 'matches' => [], 'knockout' => [], 'seed_order' => [], 'table_count' => $state['table_count'] ?? null, 'publication' => $state['publication'] ?? null];
+            $state = ['groups' => $groups, 'matches' => [], 'knockout' => [], 'seed_order' => [], 'table_count' => $state['table_count'] ?? null, 'phase_settings' => $state['phase_settings'] ?? [], 'publication' => $state['publication'] ?? null];
         });
     }
 
@@ -142,7 +203,7 @@ class TeamCompetitionService
                 $group['slot_id'] = $slotId;
                 for ($i = 0; $i < count($group['teams']); $i++) {
                     for ($j = $i + 1; $j < count($group['teams']); $j++) {
-                        $state['matches'][] = ['id' => (string) Str::uuid(), 'group_id' => $group['id'], 'teams' => [$group['teams'][$i], $group['teams'][$j]], 'result' => null];
+                        $state['matches'][] = ['id' => (string) Str::uuid(), 'group_id' => $group['id'], 'teams' => [$group['teams'][$i], $group['teams'][$j]], 'targets' => self::phaseConfiguration($state, false)->targets, 'result' => null];
                     }
                 }
             }
@@ -152,9 +213,9 @@ class TeamCompetitionService
     /**
      * Valida formaciones y resultados, almacena el enfrentamiento y propaga el ganador cuando corresponde.
      *
-     * @param array $scores Resultados por tipo de partida, expresados como pares de puntos de ambos lados.
-     * @param array $lineups Formación de cada lado: individuales y parejas en 0..3; orden de relevo en 4..7.
-     * @param ?array $markerResult Resultado remoto con identificador de asignación, partida y par de puntos confirmados.
+     * @param  array  $scores  Resultados por tipo de partida, expresados como pares de puntos de ambos lados.
+     * @param  array  $lineups  Formación de cada lado: individuales y parejas en 0..3; orden de relevo en 4..7.
+     * @param  ?array  $markerResult  Resultado remoto con identificador de asignación, partida y par de puntos confirmados.
      */
     public function saveResult(TournamentModality $modality, string $matchId, array $scores, array $lineups, ?array $markerResult = null): TeamCompetition
     {
@@ -218,7 +279,7 @@ class TeamCompetitionService
                 }
                 $lineups[$side] = $line;
             }
-            $result = app(TeamFivePinsRules::class)->result($scores, $stage === 'knockout');
+            $result = app(TeamFivePinsRules::class)->result($scores, $stage === 'knockout', $match['targets'] ?? []);
             if ($stage === 'knockout' && ($match['result']['complete'] ?? false) && $result['winner'] !== $match['result']['winner']) {
                 $next = $state['knockout'][$match['next'] ?? -1] ?? null;
                 if ($next && $this->hasPlay([$next])) {
@@ -239,8 +300,8 @@ class TeamCompetitionService
     /**
      * Calcula la clasificación de una zona mediante las reglas deportivas, incluyendo desempates.
      *
-     * @param array $state Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
-     * @param array $group Configuración de la zona con integrantes, confirmación y desempates.
+     * @param  array  $state  Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
+     * @param  array  $group  Configuración de la zona con integrantes, confirmación y desempates.
      */
     public function groupStandings(array $state, array $group): array
     {
@@ -250,7 +311,7 @@ class TeamCompetitionService
     /**
      * Devuelve únicamente las clasificaciones confirmadas y resueltas para completar los cruces progresivamente.
      *
-     * @param array $state Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
+     * @param  array  $state  Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
      */
     private function qualifiedTeamsByGroup(array $state): array
     {
@@ -268,7 +329,7 @@ class TeamCompetitionService
     /**
      * Actualiza horarios de partidas conservando las reservas válidas y evitando conflictos de mesa.
      *
-     * @param array $schedule Programación por partida con fecha, hora y mesa cuando ya está reservada.
+     * @param  array  $schedule  Programación por partida con fecha, hora y mesa cuando ya está reservada.
      */
     public function saveSchedule(TournamentModality $modality, string $matchId, array $schedule): TeamCompetition
     {
@@ -369,7 +430,7 @@ class TeamCompetitionService
     /**
      * Ordena los equipos por puesto de zona y criterios deportivos, sin cambiar los cruces entre zonas.
      *
-     * @param array $state Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
+     * @param  array  $state  Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
      */
     public function rankedTeams(array $state): array
     {
@@ -418,7 +479,7 @@ class TeamCompetitionService
     /**
      * Completa la grilla definitiva desde los cruces entre zonas y conserva identificadores y horarios anticipados.
      *
-     * @param array $state Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
+     * @param  array  $state  Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
      */
     private function fillKnockout(array &$state): void
     {
@@ -436,7 +497,7 @@ class TeamCompetitionService
                 $teams = $round === 0 ? array_map(fn ($slot) => $slot ? $qualified[$slot['group']][$slot['place'] - 1]['id'] : null, $crossings[$i]) : [null, null];
                 $rounds[$round][] = count($matches);
                 $planned = collect($state['knockout_layout'] ?? [])->where('round', $round)->values()->get($i);
-                $matches[] = ['id' => $planned['id'] ?? (string) Str::uuid(), 'round' => $round, 'teams' => $teams, 'result' => null, 'bye' => $round === 0 && count(array_filter($teams)) === 1]
+                $matches[] = ['id' => $planned['id'] ?? (string) Str::uuid(), 'round' => $round, 'teams' => $teams, 'targets' => self::phaseConfiguration($state, true)->targets, 'result' => null, 'bye' => $round === 0 && count(array_filter($teams)) === 1]
                     + (isset($planned['schedule']) ? ['schedule' => $planned['schedule']] : []);
             }
         }
@@ -462,7 +523,7 @@ class TeamCompetitionService
     /**
      * Indica si todas las zonas confirmadas tienen clasificación deportiva resuelta.
      *
-     * @param array $state Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
+     * @param  array  $state  Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
      */
     public function knockoutReady(array $state): bool
     {
@@ -472,7 +533,7 @@ class TeamCompetitionService
     /**
      * Detecta una grilla pendiente de completar o migrar sin reconstruir partidos que ya comenzaron.
      *
-     * @param array $state Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
+     * @param  array  $state  Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
      */
     public function needsKnockoutUpdate(array $state): bool
     {
@@ -484,7 +545,7 @@ class TeamCompetitionService
     /**
      * Genera los cruces primero contra segundo de otra zona, contemplando cantidades variables y pases libres.
      *
-     * @param array $state Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
+     * @param  array  $state  Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
      */
     private function zoneCrossings(array $state): array
     {
@@ -538,7 +599,7 @@ class TeamCompetitionService
                     : ['Ganador del cruce '.($i * 2 + 1).' de la ronda anterior', 'Ganador del cruce '.($i * 2 + 2).' de la ronda anterior'];
                 $planned = collect($state['knockout_layout'] ?? [])->where('round', $round)->values()->get($i);
                 $teams = $round === 0 ? array_map(fn ($slot) => $slot ? ($qualified[$slot['group']][$slot['place'] - 1]['id'] ?? null) : null, $crossings[$i]) : [null, null];
-                $matches[] = ['id' => $planned['id'] ?? (string) Str::uuid(), 'round' => $round, 'teams' => $teams, 'result' => null, 'preview' => true, 'seed_labels' => $labels]
+                $matches[] = ['id' => $planned['id'] ?? (string) Str::uuid(), 'round' => $round, 'teams' => $teams, 'targets' => self::phaseConfiguration($state, true)->targets, 'result' => null, 'preview' => true, 'seed_labels' => $labels]
                     + (isset($planned['schedule']) ? ['schedule' => $planned['schedule']] : []);
             }
         }
@@ -549,7 +610,7 @@ class TeamCompetitionService
     /**
      * Calcula las posiciones finales a partir de la eliminación terminada y la clasificación deportiva de zonas.
      *
-     * @param array $state Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
+     * @param  array  $state  Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
      */
     public function finalRanking(array $state): array
     {
@@ -607,7 +668,7 @@ class TeamCompetitionService
     /**
      * Propaga el ganador de un enfrentamiento terminado al lugar correspondiente de la ronda siguiente.
      *
-     * @param array $matches Enfrentamientos de la fase o identificadores de partidas según el adaptador consumidor.
+     * @param  array  $matches  Enfrentamientos de la fase o identificadores de partidas según el adaptador consumidor.
      */
     private function advance(array &$matches, int $index): void
     {
@@ -644,16 +705,16 @@ class TeamCompetitionService
         if (isset($match['result']['scores'][$rubber][0])) {
             $this->fail('La partida ya tiene resultado.');
         }
-        $target = $rubber === 'relay' ? ($knockout ? 200 : 160) : ($knockout ? 120 : 100);
+        $target = TeamFivePinsRules::target($rubber, $knockout, $match['targets'] ?? []);
         $scores = $match['result']['scores'] ?? [];
         $scores[$rubber] = [$target, 0];
-        app(TeamFivePinsRules::class)->result($scores, $knockout);
+        app(TeamFivePinsRules::class)->result($scores, $knockout, $match['targets'] ?? []);
     }
 
     /**
      * Valida revisión y disponibilidad, reserva una mesa e inicia el llamado de una partida dentro del torneo.
      *
-     * @param ?array $markerTables Mesas habilitadas por el marcador; null permite trabajar sin vínculo remoto.
+     * @param  ?array  $markerTables  Mesas habilitadas por el marcador; null permite trabajar sin vínculo remoto.
      */
     public function callRubber(TournamentModality $modality, string $matchId, string $rubber, int $table, string $startsAt, ?string $revision = null, ?array $markerTables = null): TeamCompetition
     {
@@ -667,6 +728,9 @@ class TeamCompetitionService
             }
             if ($markerTables !== null && ! in_array($table, $markerTables, true)) {
                 $this->fail('La mesa ya no está disponible.');
+            }
+            if (isset($state['phase_settings']) && $state['phase_settings'] && $table > self::phaseConfiguration($state, $stage === 'knockout')->tables) {
+                $this->fail('La mesa supera la cantidad configurada para esta fase.');
             }
             if ($markerTables === null && isset($state['table_count']) && $table > $state['table_count']) {
                 $this->fail('La mesa supera la cantidad configurada para esta competencia.');
@@ -732,10 +796,10 @@ class TeamCompetitionService
     /**
      * Reinicia una partida guardada aplicando la política común y recalculando sólo sus dependencias deportivas.
      *
-     * @param TournamentModality $modality Configuración autorizada que contiene el enfrentamiento.
-     * @param string $matchId Identificador persistido del enfrentamiento.
-     * @param string $rubber Partida interna: individual, parejas o relevo.
-     * @param ?string $revision Huella del formulario; rechaza modificaciones de otro operador.
+     * @param  TournamentModality  $modality  Configuración autorizada que contiene el enfrentamiento.
+     * @param  string  $matchId  Identificador persistido del enfrentamiento.
+     * @param  string  $rubber  Partida interna: individual, parejas o relevo.
+     * @param  ?string  $revision  Huella del formulario; rechaza modificaciones de otro operador.
      */
     public function resetRubberResult(TournamentModality $modality, string $matchId, string $rubber, ?string $revision = null): TeamCompetition
     {
@@ -782,7 +846,7 @@ class TeamCompetitionService
 
             $scores = $match['result']['scores'];
             unset($scores[$rubber]);
-            $state[$stage][$index]['result'] = app(TeamFivePinsRules::class)->result($scores, $stage === 'knockout');
+            $state[$stage][$index]['result'] = app(TeamFivePinsRules::class)->result($scores, $stage === 'knockout', $match['targets'] ?? []);
             unset($state[$stage][$index]['markers'][$rubber], $state[$stage][$index]['calls'][$rubber], $state[$stage][$index]['schedule'][$rubber]['table']);
         });
     }
@@ -810,11 +874,18 @@ class TeamCompetitionService
     /**
      * Construye las opciones de mesas filtrando las ocupadas y, si existe vínculo, las disponibles en el marcador.
      *
-     * @param ?array $markerTables Mesas habilitadas por el marcador; null permite trabajar sin vínculo remoto.
+     * @param  ?array  $markerTables  Mesas habilitadas por el marcador; null permite trabajar sin vínculo remoto.
      */
     public function availableTableOptions(TournamentModality $modality, string $matchId, string $rubber, ?array $markerTables = null): array
     {
         $occupied = $this->occupiedTables($modality, $matchId, $rubber);
+
+        $state = TeamCompetition::where('tournament_modality_id', $modality->id)->first()?->state ?? [];
+        if (! empty($state['phase_settings'])) {
+            [$stage] = $this->locateMatch($state, $matchId);
+            $limit = self::phaseConfiguration($state, $stage === 'knockout')->tables;
+            $markerTables = array_values(array_intersect($markerTables ?? range(1, $limit), range(1, $limit)));
+        }
 
         return collect($markerTables ?? range(1, $this->configuredTableCount($modality)))->reject(fn ($number) => in_array((int) $number, $occupied, true))->mapWithKeys(fn ($number) => [(int) $number => 'Mesa '.$number])->all();
     }
@@ -854,7 +925,7 @@ class TeamCompetitionService
     /**
      * Localiza la fase y el índice de un enfrentamiento persistido o rechaza un identificador inválido.
      *
-     * @param array $state Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
+     * @param  array  $state  Estado de competencia con zonas, enfrentamientos, grilla y configuración vigente.
      */
     private function locateMatch(array $state, string $matchId): array
     {
@@ -881,7 +952,7 @@ class TeamCompetitionService
     /**
      * Detecta resultados, llamados o envíos que impiden reconstruir una fase deportiva.
      *
-     * @param array $matches Enfrentamientos de la fase o identificadores de partidas según el adaptador consumidor.
+     * @param  array  $matches  Enfrentamientos de la fase o identificadores de partidas según el adaptador consumidor.
      */
     private function hasPlay(array $matches): bool
     {

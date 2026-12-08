@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Modelo de persistencia RankingSpecialPosition y sus relaciones de dominio. */
 class RankingSpecialPosition extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'season',
         'champion_player_id',

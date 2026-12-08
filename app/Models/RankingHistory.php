@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 /** Modelo de persistencia RankingHistory y sus relaciones de dominio. */
 class RankingHistory extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
 
         'season',

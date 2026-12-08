@@ -20,11 +20,17 @@ use UnitEnum;
 /** Componente administrativo CountryResource integrado al ciclo de vida y autorización de Filament. */
 class CountryResource extends Resource
 {
+    /** Clase Eloquent administrada por el recurso. */
     protected static ?string $model = Country::class;
+    /** Icono utilizado por el panel para identificar la opción de navegación. */
     protected static string|BackedEnum|null $navigationIcon = Heroicon::GlobeAmericas;
+    /** Atributo del registro utilizado como título en listados y acciones. */
     protected static ?string $recordTitleAttribute = 'name';
+    /** Grupo de navegación que reúne las opciones del módulo. */
     protected static string|UnitEnum|null $navigationGroup = 'Configuración General';
+    /** Etiqueta visible del recurso o página en la navegación. */
     protected static ?string $navigationLabel = 'Países';
+    /** Posición de la opción dentro de su grupo de navegación. */
     protected static ?int $navigationSort = 21;
 
     /**

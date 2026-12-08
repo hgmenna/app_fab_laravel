@@ -21,5 +21,13 @@
 .competition-results-table tbody td{padding:1rem .65rem}
 .competition-results-table tbody tr:nth-child(even){background:rgba(127,127,127,.035)}
 .competition-results-table tbody td:nth-child(2){font-weight:750;min-width:8rem}
+/* La cantidad de rondas es un parámetro; ninguna modalidad reserva columnas de ancho fijo. */
+.competition-bracket.competition-bracket{--competition-round-gap:clamp(.35rem,1vw,1.25rem);display:grid;grid-template-columns:repeat(var(--competition-rounds,1),minmax(0,1fr));gap:var(--competition-round-gap);width:100%;min-width:0;max-width:100%;align-items:stretch;box-sizing:border-box}
+.competition-bracket>section{min-width:0;max-width:100%;width:auto;container-type:inline-size}
+.competition-bracket :is(.tc-match,.fq-match,.match,.tc-ko-shell,.fq-match-shell){min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.competition-bracket :is(.fq-match-player,.line){min-width:0;flex-wrap:wrap}
+.competition-bracket :is(.fq-match-player,.line)>span{min-width:0;overflow-wrap:anywhere}
+.competition-bracket .tc-round:not(:last-child) .tc-ko-shell:after{right:calc(-1 * var(--competition-round-gap));width:var(--competition-round-gap)}
+@container(max-width:240px){.competition-bracket .tc-ko-shell .tc-versus,.competition-bracket .tc-players{display:flex;flex-direction:column;gap:.3rem;text-align:center}.competition-bracket .tc-ko-shell .tc-versus strong:last-child,.competition-bracket .tc-players>span:last-child{text-align:center}.competition-bracket .tc-rubber{padding:.5rem}.competition-bracket .tc-rubber-head{flex-wrap:wrap}.competition-bracket .tc-rubber-foot{justify-content:center}.competition-bracket .tc-rubber-target{white-space:nowrap}}
 </style>
 @endonce

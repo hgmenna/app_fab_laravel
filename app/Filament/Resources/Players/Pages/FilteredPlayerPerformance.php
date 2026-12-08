@@ -22,35 +22,50 @@ use Livewire\Attributes\Locked;
 /** Componente administrativo FilteredPlayerPerformance integrado al ciclo de vida y autorización de Filament. */
 class FilteredPlayerPerformance extends Page
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = PlayerResource::class;
 
+    /** Título de presentación del componente o página. */
     protected static ?string $title = 'Desempeño de jugadores';
 
+    /** Plantilla Blade que presenta el estado del componente o página. */
     protected string $view = 'filament.resources.players.pages.filtered-player-performance';
 
+    /** Identificadores de jugadores seleccionados para el filtro o la operación actual. */
     #[Locked]
     public array $playerIds = [];
 
+    /** Texto de búsqueda del jugador dentro del directorio o filtro de rendimiento. */
     public string $searchPlayer = '';
 
+    /** Disciplina seleccionada para delimitar los datos y sus opciones dependientes. */
     public string $disciplineId = '';
 
+    /** Federación seleccionada para delimitar la consulta. */
     public string $federationId = '';
 
+    /** Categoría seleccionada para filtrar el rendimiento deportivo. */
     public string $categoryId = '';
 
+    /** Tipos de torneo seleccionados para delimitar el rendimiento consultado. */
     public array $typeIds = [];
 
+    /** Fecha inicial del intervalo de consulta. */
     public string $fromDate = '';
 
+    /** Fecha final del intervalo de consulta. */
     public string $untilDate = '';
 
+    /** Límite inferior de puntos admitido por el filtro. */
     public string $minPoints = '';
 
+    /** Límite superior de puntos admitido por el filtro. */
     public string $maxPoints = '';
 
+    /** Indica si la consulta debe limitarse a jugadores con participación registrada. */
     public bool $onlyParticipants = true;
 
+    /** Identificador de la solicitud de exportación para coordinar su estado y descarga. */
     #[Locked]
     public ?string $pdfExportToken = null;
 

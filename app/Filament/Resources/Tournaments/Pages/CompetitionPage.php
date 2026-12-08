@@ -8,6 +8,7 @@ use Filament\Support\Enums\Width;
 /** Página base de Organización: aplica el ancho completo a todos los formatos que la extienden. */
 abstract class CompetitionPage extends Page
 {
+    /** Ancho máximo permitido para presentar el contenido de la página. */
     protected Width|string|null $maxContentWidth = Width::Full;
 
     /**

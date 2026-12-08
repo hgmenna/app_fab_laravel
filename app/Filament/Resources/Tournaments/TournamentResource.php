@@ -52,20 +52,28 @@ class TournamentResource extends Resource
         });
     }
 
+    /** Clase Eloquent administrada por el recurso. */
     protected static ?string $model = Tournament::class;
 
+    /** Grupo de navegación que reúne las opciones del módulo. */
     protected static string|UnitEnum|null $navigationGroup = 'Torneos';
 
+    /** Icono utilizado por el panel para identificar la opción de navegación. */
     protected static string|BackedEnum|null $navigationIcon = Heroicon::CalendarDateRange;
 
+    /** Posición de la opción dentro de su grupo de navegación. */
     protected static ?int $navigationSort = 11;
 
+    /** Etiqueta visible del recurso o página en la navegación. */
     protected static ?string $navigationLabel = 'Gestion de Torneos';
 
+    /** Recurso utilizado para administrar los registros de la relación. */
     protected static ?string $relatedResource = TournamentRegistrationResource::class;
 
+    /** Ubicación de la navegación secundaria dentro de la ficha del recurso. */
     protected static ?SubNavigationPosition $subNavigationPosition = SubNavigationPosition::Top;
 
+    /** Atributo del registro utilizado como título en listados y acciones. */
     protected static ?string $recordTitleAttribute = 'name';
 
     /**

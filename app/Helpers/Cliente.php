@@ -2,7 +2,7 @@
 
 namespace App\Helpers;
 
-/** Componente Cliente del módulo Helpers: encapsula su responsabilidad dentro de la aplicación. */
+/** Centraliza el formato monetario de la organización según su configuración regional. */
 final class Cliente
 {
     /**

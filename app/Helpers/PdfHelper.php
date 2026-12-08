@@ -4,7 +4,7 @@ namespace App\Helpers;
 
 use Illuminate\Support\Facades\Http;
 
-/** Componente PdfHelper del módulo Helpers: encapsula su responsabilidad dentro de la aplicación. */
+/** Convierte documentos PDF a PNG para las vistas que necesitan una representación en imagen. */
 class PdfHelper
 {
     /**

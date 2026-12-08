@@ -9,6 +9,7 @@ use App\Services\AdminNotifier;
 /** Componente administrativo CreateTournamentType integrado al ciclo de vida y autorización de Filament. */
 class CreateTournamentType extends CreateRecord
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = TournamentTypeResource::class;
 
     /**

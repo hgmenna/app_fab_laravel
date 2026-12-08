@@ -17,10 +17,13 @@ class CreateTournament extends CreateRecord
 {
     use InteractsWithTournamentRegulationModal;
 
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = TournamentResource::class;
 
+    /** Resultado de la última comprobación reglamentaria del formulario de torneo. */
     private ?TournamentRegulationEvaluation $regulationEvaluation = null;
 
+    /** Indica si existe una excepción reglamentaria autorizada para la operación actual. */
     private bool $regulationOverridden = false;
 
     /**

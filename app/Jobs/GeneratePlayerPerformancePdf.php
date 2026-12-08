@@ -7,17 +7,19 @@ use App\Helpers\FabPath;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 
-/** Componente GeneratePlayerPerformancePdf del módulo Jobs: encapsula su responsabilidad dentro de la aplicación. */
+/** Genera y almacena el PDF de desempeño filtrado para su descarga posterior. */
 class GeneratePlayerPerformancePdf
 {
 
     /**
-     * Recibe las dependencias del contenedor; no consulta ni modifica la competencia al construir el servicio.
+     * Conserva el identificador de descarga y los filtros del informe para generar el archivo posteriormente.
+     * @param string $token Identificador del archivo dentro de performance-exports.
+     * @param array $filters Filtros compatibles con la página de desempeño de jugadores.
      */
     public function __construct(public string $token, public array $filters) {}
 
     /**
-     * Ejecuta el comando GeneratePlayerPerformancePdf y comunica su resultado por la consola.
+     * Consulta el informe, genera el PDF y lo guarda en el disco local; registra cualquier fallo para diagnóstico.
      */
     public function handle(): void
     {

@@ -26,10 +26,13 @@ class CategoryChangesReport extends Page implements HasTable
 {
     use InteractsWithTable;
 
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = PlayerResource::class;
 
+    /** Título de presentación del componente o página. */
     protected static ?string $title = 'Cambios de categoría';
 
+    /** Plantilla Blade que presenta el estado del componente o página. */
     protected string $view = 'filament.resources.players.pages.category-changes-report';
 
     /**

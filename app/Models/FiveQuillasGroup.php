@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 class FiveQuillasGroup extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = ['phase_id', 'tournament_slot_id', 'name', 'sort_order', 'status', 'is_public'];
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = ['is_public' => 'boolean'];
 
     /**

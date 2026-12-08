@@ -9,8 +9,10 @@ use Illuminate\Support\Facades\DB;
 /** Comando VerifyClientConfiguration: entrada de consola para las operaciones administrativas del módulo. */
 class VerifyClientConfiguration extends Command
 {
+    /** Nombre del comando y definición de sus argumentos y opciones de consola. */
     protected $signature = 'cliente:verificar {--database : Verificar también la conexión a la base de datos}';
 
+    /** Descripción de ayuda utilizada para identificar el comando en la consola. */
     protected $description = 'Verifica la identidad y los archivos de esta instalación sin modificar datos ni mostrar credenciales';
 
     /**

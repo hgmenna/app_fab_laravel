@@ -11,6 +11,7 @@ class Federation extends Model
 {
     use HasFactory;
 
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'name',
         'short_name',

@@ -9,6 +9,7 @@ use Illuminate\Validation\ValidationException;
 /** Modelo de persistencia ThreeCushionStageResult y sus relaciones de dominio. */
 class ThreeCushionStageResult extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'tournament_registration_id',
         'player_id',
@@ -21,6 +22,7 @@ class ThreeCushionStageResult extends Model
         'high_run_achieved_at',
     ];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = [
         'general_average' => 'decimal:6',
         'best_match_average' => 'decimal:6',

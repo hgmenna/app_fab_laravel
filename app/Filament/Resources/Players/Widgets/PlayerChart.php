@@ -12,9 +12,12 @@ class PlayerChart extends ChartWidget
 {
     use AppliesPlayerFilters;
 
+    /** Encabezado visible del componente o página. */
     protected ?string $heading = 'Jugadores por Categoría';
 
+    /** Indica si el panel difiere la carga del componente hasta que sea necesario mostrarlo. */
     protected static bool $isLazy = false;
+    /** Indica si el componente reacciona a cambios de parámetros del componente padre. */
     protected static bool $isReactive = true;
 
     /**

@@ -9,7 +9,7 @@
     <div class="fq-empty">Todavía no hay partidos preparados para esta sección.</div>
 @else
     <div class="fq-bracket-scroll">
-        <div class="fq-bracket" style="{{ ($pairingsOnly ?? false) ? 'min-width:0;' : '' }}grid-template-columns:repeat({{ max($matchesByRound->count() + ($showQualifiedColumn ? 1 : 0), 1) }},minmax(12rem,1fr))">
+        <x-competition.bracket :rounds="$matchesByRound->count() + ($showQualifiedColumn ? 1 : 0)" class="fq-bracket">
             @foreach($matchesByRound as $roundMatches)
                 <section class="fq-round">
                     @foreach($roundMatches->sortBy('bracket_order') as $match)
@@ -146,6 +146,6 @@
                     @endforeach
                 </section>
             @endif
-        </div>
+        </x-competition.bracket>
     </div>
 @endif

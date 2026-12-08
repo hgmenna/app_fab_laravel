@@ -17,8 +17,10 @@ use Filament\Tables\Enums\RecordActionsPosition;
 /** Componente administrativo CategoryHistoriesRelationManager integrado al ciclo de vida y autorización de Filament. */
 class CategoryHistoriesRelationManager extends RelationManager
 {
+    /** Relación Eloquent administrada desde el registro padre. */
     protected static string $relationship = 'categoryHistories';
 
+    /** Título de presentación del componente o página. */
     protected static ?string $title = 'Historial de categorías';
 
     /**

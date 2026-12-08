@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 /** Modelo de persistencia BankTransferOrderItem y sus relaciones de dominio. */
 class BankTransferOrderItem extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = ['payable_type', 'payable_id', 'description', 'amount'];
 
     /**

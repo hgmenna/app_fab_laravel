@@ -13,6 +13,7 @@ class Player extends Model
 {
     use HasFactory;
 
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'first_name',
         'last_name',
@@ -32,6 +33,7 @@ class Player extends Model
         'notes',
     ];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = [
         'birth_date' => 'date',
         'is_active' => 'boolean',

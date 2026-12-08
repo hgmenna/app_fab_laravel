@@ -21,6 +21,7 @@ class DisciplineResource extends Resource
 {
     use ScopesToUserDisciplines;
 
+    /** Clase Eloquent administrada por el recurso. */
     protected static ?string $model = Discipline::class;
 
     /**
@@ -31,14 +32,19 @@ class DisciplineResource extends Resource
         return $query->whereKey($disciplineIds ?: [-1]);
     }
 
+    /** Grupo de navegación que reúne las opciones del módulo. */
     protected static string|UnitEnum|null $navigationGroup = 'Gestión Deportiva';
 
+    /** Icono utilizado por el panel para identificar la opción de navegación. */
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    /** Etiqueta visible del recurso o página en la navegación. */
     protected static ?string $navigationLabel = 'Disciplinas';
 
+    /** Posición de la opción dentro de su grupo de navegación. */
     protected static ?int $navigationSort = 4;
 
+    /** Atributo del registro utilizado como título en listados y acciones. */
     protected static ?string $recordTitleAttribute = 'name';
 
     /**

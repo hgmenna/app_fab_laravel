@@ -14,7 +14,9 @@ use Illuminate\Support\Str;
 /** Diagnostica cruces de disciplinas; solo repara equivalencias inequívocas del historial de ranking con respaldo. */
 class AuditPlayerCategoryDisciplines extends Command
 {
+    /** Nombre del comando y definición de sus argumentos y opciones de consola. */
     protected $signature = 'player-categories:audit-disciplines {--repair-ranking : Corrige únicamente registros de ranking con equivalencia única por código y disciplina}';
+    /** Descripción de ayuda utilizada para identificar el comando en la consola. */
     protected $description = 'Detecta categorías de otra disciplina en el historial y permite reparar los cruces automáticos de ranking';
 
     /**

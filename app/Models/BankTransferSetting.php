@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 /** Modelo de persistencia BankTransferSetting y sus relaciones de dominio. */
 class BankTransferSetting extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'account_holder', 'tax_id', 'bank_name', 'account_type', 'account_number',
         'cbu', 'alias', 'expires_in_days', 'treasury_email', 'instructions', 'is_active',

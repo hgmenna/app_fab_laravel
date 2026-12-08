@@ -17,8 +17,10 @@ class EditTournamentRegistration extends EditRecord
 {
     use HasTabs;
 
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = TournamentRegistrationResource::class;
 
+    /** Título de presentación del componente o página. */
     protected static ?string $title = 'Inscripción';
 
     /**

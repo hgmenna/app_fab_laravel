@@ -14,6 +14,7 @@ use Illuminate\Validation\ValidationException;
 /** Componente administrativo EditPlayer integrado al ciclo de vida y autorización de Filament. */
 class EditPlayer extends EditRecord
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = PlayerResource::class;
 
     /**

@@ -11,12 +11,16 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 /** Componente administrativo SportsSummaryWidget integrado al ciclo de vida y autorización de Filament. */
 class SportsSummaryWidget extends StatsOverviewWidget
 {
+    /** Indica si el panel difiere la carga del componente hasta que sea necesario mostrarlo. */
     protected static bool $isLazy = false;
 
+    /** Posición del componente dentro del conjunto de indicadores del panel. */
     protected static ?int $sort = 1;
 
+    /** Intervalo de consulta periódica utilizado para actualizar el componente. */
     protected ?string $pollingInterval = null;
 
+    /** Columnas de entrada utilizadas al procesar la importación. */
     protected int|array|null $columns = [
         'default' => 1,
         'sm' => 3,

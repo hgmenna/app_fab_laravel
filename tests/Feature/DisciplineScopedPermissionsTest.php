@@ -97,16 +97,16 @@ beforeEach(function () {
         ['permission_id' => 1, 'role_id' => 2],
     ]);
     DB::table('discipline_user_roles')->insert([
-        ['user_id' => 1, 'discipline_id' => 1, 'role_id' => 1, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()],
-        ['user_id' => 1, 'discipline_id' => 2, 'role_id' => 1, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()],
-        ['user_id' => 1, 'discipline_id' => 3, 'role_id' => 2, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()],
+        ['user_id' => 1, 'discipline_id' => 1, 'role_id' => 1, 'club_id' => null, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()],
+        ['user_id' => 1, 'discipline_id' => 2, 'role_id' => 1, 'club_id' => null, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()],
+        ['user_id' => 1, 'discipline_id' => 3, 'role_id' => 2, 'club_id' => null, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()],
         ['user_id' => 2, 'discipline_id' => 1, 'role_id' => 1, 'club_id' => 10, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()],
     ]);
     DB::table('tournaments')->insert([
-        ['id' => 1, 'discipline_id' => 1, 'name' => 'Pool', 'created_at' => now(), 'updated_at' => now()],
-        ['id' => 2, 'discipline_id' => 2, 'name' => 'Carambola', 'created_at' => now(), 'updated_at' => now()],
-        ['id' => 3, 'discipline_id' => 3, 'name' => '5 Quillas', 'created_at' => now(), 'updated_at' => now()],
-        ['id' => 4, 'discipline_id' => 4, 'name' => 'Snooker', 'created_at' => now(), 'updated_at' => now()],
+        ['id' => 1, 'discipline_id' => 1, 'name' => 'Pool', 'venue_type' => 'unassigned', 'venue_id' => null, 'organizer_club_id' => null, 'created_at' => now(), 'updated_at' => now()],
+        ['id' => 2, 'discipline_id' => 2, 'name' => 'Carambola', 'venue_type' => 'unassigned', 'venue_id' => null, 'organizer_club_id' => null, 'created_at' => now(), 'updated_at' => now()],
+        ['id' => 3, 'discipline_id' => 3, 'name' => '5 Quillas', 'venue_type' => 'unassigned', 'venue_id' => null, 'organizer_club_id' => null, 'created_at' => now(), 'updated_at' => now()],
+        ['id' => 4, 'discipline_id' => 4, 'name' => 'Snooker', 'venue_type' => 'unassigned', 'venue_id' => null, 'organizer_club_id' => null, 'created_at' => now(), 'updated_at' => now()],
         ['id' => 5, 'discipline_id' => 1, 'name' => 'Club propio', 'venue_type' => 'club', 'venue_id' => 10, 'organizer_club_id' => 10, 'created_at' => now(), 'updated_at' => now()],
         ['id' => 6, 'discipline_id' => 1, 'name' => 'Otro club', 'venue_type' => 'club', 'venue_id' => 20, 'organizer_club_id' => 20, 'created_at' => now(), 'updated_at' => now()],
     ]);

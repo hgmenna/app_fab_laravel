@@ -15,7 +15,8 @@ Estas reglas se aplican a todos los módulos, formatos de torneo, canales y nuev
 ## Comentarios y documentación
 
 - Cada clase, contrato, trait y método con nombre debe tener un comentario PHPDoc que explique su responsabilidad.
-- Documentar los parámetros cuyo significado no sea evidente, las estructuras de arrays, el resultado, los efectos y las restricciones de concurrencia o autorización.
+- Documentar parámetros y propiedades con su significado de negocio, unidades, valores permitidos y estructuras de arrays; explicar el resultado, los efectos y las restricciones de concurrencia o autorización.
+- Identificar con comentarios las variables de negocio y los estados intermedios de los algoritmos, manteniendo la explicación junto al bloque que los utiliza.
 - Explicar los bloques complejos y los callbacks de formularios; no comentar cada asignación ni limitarse a repetir el nombre del método.
 - Identificar el propósito y los datos de entrada de plantillas, componentes y funciones JavaScript compartidas. Los comentarios de desarrollo no deben aparecer como explicaciones en la interfaz.
 - Al modificar código existente, actualizar sus comentarios y la documentación de arquitectura correspondiente.

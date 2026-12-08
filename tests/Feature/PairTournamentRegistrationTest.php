@@ -116,6 +116,32 @@ function teamCompetitionFixture(int $count = 6): array
     return [$modality, $teams, $slot];
 }
 
+it('preserves configurable phase distances and planning through zone creation and results', function () {
+    [$modality, $teams, $slot] = teamCompetitionFixture(2);
+    $service = app(\App\Services\TeamCompetitionService::class);
+    $targets = ['single_1' => 60, 'single_2' => 70, 'double' => 80, 'relay' => 120];
+    $service->saveConfiguration($modality, ['zones' => ['targets' => $targets, 'tables' => 2, 'estimated_minutes' => 45, 'rest_minutes' => 15, 'starts_at' => '2027-04-17 10:00:00']]);
+    $competition = $service->saveGroups($modality, [['name' => 'A', 'teams' => $teams->pluck('id')->all()]]);
+    $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
+    $match = $competition->state['matches'][0];
+    expect($match['targets'])->toBe($targets)
+        ->and($service->suggestedSchedule($competition->state, $match))->toBe([
+            'single_1' => ['starts_at' => '2027-04-17 10:00:00'],
+            'single_2' => ['starts_at' => '2027-04-17 10:00:00'],
+            'double' => ['starts_at' => '2027-04-17 11:00:00'],
+            'relay' => ['starts_at' => '2027-04-17 12:00:00'],
+        ]);
+    $lines = $teams->map(function ($team) { $ids = $team->participantIds(); return [...$ids, ...$ids]; })->all();
+    $service->saveResult($modality, $match['id'], ['single_1' => [60, 20], 'single_2' => [70, 30], 'double' => [40, 80], 'relay' => [120, 90]], $lines);
+    expect($competition->fresh()->state['matches'][0]['result']['sets'])->toBe([4, 1]);
+    expect(fn () => $service->saveConfiguration($modality, ['zones' => ['targets' => ['single_1' => 100]]]))->toThrow(ValidationException::class);
+});
+
+it('rejects a relay distance that cannot be split between four players', function () {
+    [$modality] = teamCompetitionFixture(2);
+    expect(fn () => app(\App\Services\TeamCompetitionService::class)->saveConfiguration($modality, ['zones' => ['targets' => ['relay' => 123]]]))->toThrow(ValidationException::class);
+});
+
 function saveTeamMatch($modality, array $match, bool $ko = false): void
 {
     $teams = TournamentRegistration::whereKey($match['teams'])->get()->keyBy('id');
@@ -717,6 +743,19 @@ it('sends team and actual singles or doubles participants and safely retries the
     [$lines[0][0], $lines[0][1]] = [$lines[0][1], $lines[0][0]];
     expect(fn () => app(\App\Services\TeamCompetitionService::class)->saveResult($modality, $match['id'], [], $lines))->toThrow(ValidationException::class);
     expect(fn () => app(\App\Services\TeamCompetitionService::class)->saveGroups($modality, [['teams' => []]]))->toThrow(ValidationException::class);
+});
+
+it('sends configured relay distance and player change thresholds to the marker', function () {
+    [$modality, $competition, $match, $lines] = teamMarkerFixture();
+    $service = app(\App\Services\TeamCompetitionService::class);
+    $service->saveConfiguration($modality, ['zones' => ['targets' => ['single_1' => 60, 'single_2' => 60, 'double' => 60, 'relay' => 120], 'tables' => 2]]);
+    $service->saveResult($modality, $match['id'], ['double' => [60, 30]], $lines);
+    \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response([])]);
+    app(\App\Services\TeamMarkerService::class)->send($modality, $match['id'], 'relay');
+    $payload = $competition->fresh()->state['matches'][0]['markers']['relay']['payload'];
+    expect($payload['pointsPerSet'])->toBe(120)
+        ->and($payload['players'][0]['relaySegment'])->toBe(30)
+        ->and($payload['players'][1]['relaySegment'])->toBe(30);
 });
 
 it('imports a completed marker rubber once and uses relay order with the group target', function () {

@@ -2,7 +2,7 @@
 
 namespace App\Helpers;
 
-/** Componente FabPath del módulo Helpers: encapsula su responsabilidad dentro de la aplicación. */
+/** Resuelve rutas de identidad y documentos desde la raíz pública configurada para la instalación. */
 class FabPath
 {
     /**

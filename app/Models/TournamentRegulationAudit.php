@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Modelo de persistencia TournamentRegulationAudit y sus relaciones de dominio. */
 class TournamentRegulationAudit extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'tournament_id',
         'user_id',
@@ -20,6 +21,7 @@ class TournamentRegulationAudit extends Model
         'technical_details',
     ];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = [
         'overridden' => 'boolean',
         'tournament_snapshot' => 'array',

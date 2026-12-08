@@ -9,7 +9,7 @@ use Illuminate\Contracts\Support\Htmlable;
 class Dashboard extends BaseDashboard
 {
     /**
-     * Reutiliza el encabezado común del torneo en la página de Organización.
+     * Entrega la identidad de la aplicación para el encabezado del escritorio.
      */
     public function getHeading(): string|Htmlable
     {

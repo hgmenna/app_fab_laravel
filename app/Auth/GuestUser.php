@@ -5,16 +5,17 @@ namespace App\Auth;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
 
-/** Componente GuestUser del módulo Auth: encapsula su responsabilidad dentro de la aplicación. */
+/** Identidad virtual del visitante público que hereda únicamente los permisos del rol Jugador. */
 class GuestUser extends User
 {
+    /** Valores iniciales de atributos antes de hidratar un registro persistido. */
     protected $attributes = [
         'name' => 'Público',
         'email' => 'guest@example.com',
     ];
 
     /**
-     * Recibe las dependencias del contenedor; no consulta ni modifica la competencia al construir el servicio.
+     * Inicializa la identidad sin persistirla y carga el rol Jugador para resolver su autorización pública.
      */
     public function __construct()
     {

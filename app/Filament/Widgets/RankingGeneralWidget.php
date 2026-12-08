@@ -25,15 +25,20 @@ use Illuminate\Support\Facades\Auth;
 /** Componente administrativo RankingGeneralWidget integrado al ciclo de vida y autorización de Filament. */
 class RankingGeneralWidget extends TableWidget
 {
+    /** Indica si el panel difiere la carga del componente hasta que sea necesario mostrarlo. */
     protected static bool $isLazy = false;
 
+    /** Encabezado visible del componente o página. */
     protected static ?string $heading = 'Ranking Circuito Argentino de 5 Quillas';
 
+    /** Posición del componente dentro del conjunto de indicadores del panel. */
     protected static ?int $sort = 10;
 
+    /** Altura máxima del componente gráfico dentro del panel. */
     protected static ?string $maxHeight = '600px'; // ajustable
 
     // protected static bool $isScrollable = false; // scroll interno
+    /** Cantidad de columnas que ocupa el componente en la distribución del panel. */
     protected int|string|array $columnSpan = 'full';
 
     /**

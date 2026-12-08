@@ -10,6 +10,7 @@ class Country extends Model
 {
     use HasFactory;
 
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'name',
         'iso_3166_2',

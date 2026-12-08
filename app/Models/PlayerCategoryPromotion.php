@@ -15,6 +15,7 @@ class PlayerCategoryPromotion extends Model
             $promotion->previous_category_id ? (int)$promotion->previous_category_id : null,
         ));
     }
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'player_id',
         'season',
@@ -28,6 +29,7 @@ class PlayerCategoryPromotion extends Model
         'notes',
     ];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = [
         'effective_date' => 'date',
         'applied_at' => 'datetime',

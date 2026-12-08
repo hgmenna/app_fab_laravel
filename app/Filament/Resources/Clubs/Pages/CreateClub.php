@@ -12,8 +12,10 @@ use Illuminate\Validation\ValidationException;
 /** Componente administrativo CreateClub integrado al ciclo de vida y autorización de Filament. */
 class CreateClub extends CreateRecord
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = ClubResource::class;
 
+    /** Título de presentación del componente o página. */
     protected static ?string $title = 'Nuevo Club';
 
     /**

@@ -9,6 +9,7 @@ use Filament\Resources\Pages\ListRecords;
 /** Componente administrativo ListDisciplineModalities integrado al ciclo de vida y autorización de Filament. */
 class ListDisciplineModalities extends ListRecords
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = DisciplineModalityResource::class;
 
     /**

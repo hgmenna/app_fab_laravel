@@ -11,8 +11,10 @@ use Illuminate\Support\Facades\Auth;
 /** Componente administrativo ListMemberships integrado al ciclo de vida y autorización de Filament. */
 class ListMemberships extends ListRecords
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = MembershipResource::class;
 
+    /** Título de presentación del componente o página. */
     protected static ?string $title = 'Membresías anuales';
 
     /**

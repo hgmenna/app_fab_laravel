@@ -10,6 +10,7 @@ class TournamentSlot extends Model
 {
     use HasFactory;
 
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'name',
         'tournament_id',
@@ -20,6 +21,7 @@ class TournamentSlot extends Model
 
     ];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = [
         'starts_at' => 'datetime',
         'max_players' => 'integer',

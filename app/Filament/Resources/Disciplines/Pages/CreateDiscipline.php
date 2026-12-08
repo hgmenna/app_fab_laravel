@@ -9,6 +9,7 @@ use App\Services\AdminNotifier;
 /** Componente administrativo CreateDiscipline integrado al ciclo de vida y autorización de Filament. */
 class CreateDiscipline extends CreateRecord
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = DisciplineResource::class;
 
     /**

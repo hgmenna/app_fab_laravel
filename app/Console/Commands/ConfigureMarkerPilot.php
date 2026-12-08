@@ -11,8 +11,10 @@ use RuntimeException;
 /** Comando ConfigureMarkerPilot: entrada de consola para las operaciones administrativas del módulo. */
 class ConfigureMarkerPilot extends Command
 {
+    /** Nombre del comando y definición de sus argumentos y opciones de consola. */
     protected $signature = 'marcador:piloto {torneo? : ID del torneo de prueba} {url? : Dirección HTTPS temporal} {--detener : Deshabilita la prueba}';
 
+    /** Descripción de ayuda utilizada para identificar el comando en la consola. */
     protected $description = 'Habilita el marcador local para un torneo durante cuatro horas';
 
     /**

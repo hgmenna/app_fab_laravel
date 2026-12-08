@@ -25,12 +25,19 @@ use UnitEnum;
 /** Componente administrativo MembershipPaymentResource integrado al ciclo de vida y autorización de Filament. */
 class MembershipPaymentResource extends Resource
 {
+    /** Clase Eloquent administrada por el recurso. */
     protected static ?string $model = Payment::class;
+    /** Grupo de navegación que reúne las opciones del módulo. */
     protected static string|UnitEnum|null $navigationGroup = 'Tesorería';
+    /** Icono utilizado por el panel para identificar la opción de navegación. */
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;
+    /** Etiqueta visible del recurso o página en la navegación. */
     protected static ?string $navigationLabel = 'Movimientos de membresías';
+    /** Nombre singular del recurso mostrado en la interfaz. */
     protected static ?string $modelLabel = 'movimiento de membresía';
+    /** Nombre plural del recurso mostrado en la interfaz. */
     protected static ?string $pluralModelLabel = 'movimientos de membresías';
+    /** Posición de la opción dentro de su grupo de navegación. */
     protected static ?int $navigationSort = 3;
 
     /**

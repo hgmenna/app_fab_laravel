@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class FiveQuillasEntry extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = ['competition_id', 'tournament_registration_id', 'registration_participant_id', 'player_id', 'source_slot_id', 'entry_phase_id', 'national_ranking_snapshot', 'seed', 'final_position', 'status'];
 
     /**

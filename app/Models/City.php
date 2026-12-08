@@ -12,6 +12,7 @@ class City extends Model
 {
     use HasFactory;
 
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'state_id',
         'name',

@@ -23,16 +23,22 @@ class TournamentTypeResource extends Resource
 {
     use ScopesToUserDisciplines;
 
+    /** Clase Eloquent administrada por el recurso. */
     protected static ?string $model = TournamentType::class;
 
+    /** Grupo de navegación que reúne las opciones del módulo. */
     protected static string|UnitEnum|null $navigationGroup = 'Torneos';
 
+    /** Icono utilizado por el panel para identificar la opción de navegación. */
     protected static string|BackedEnum|null $navigationIcon = Heroicon::ArrowDownOnSquareStack;
 
+    /** Etiqueta visible del recurso o página en la navegación. */
     protected static ?string $navigationLabel = 'Tipos de torneo';
 
+    /** Posición de la opción dentro de su grupo de navegación. */
     protected static ?int $navigationSort = 12;
 
+    /** Atributo del registro utilizado como título en listados y acciones. */
     protected static ?string $recordTitleAttribute = 'name';
 
     /**

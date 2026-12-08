@@ -17,10 +17,15 @@ use UnitEnum;
 /** Componente administrativo TournamentRegulationSettingResource integrado al ciclo de vida y autorización de Filament. */
 class TournamentRegulationSettingResource extends Resource
 {
+    /** Clase Eloquent administrada por el recurso. */
     protected static ?string $model = TournamentRegulationSetting::class;
+    /** Grupo de navegación que reúne las opciones del módulo. */
     protected static string|UnitEnum|null $navigationGroup = 'Torneos';
+    /** Icono utilizado por el panel para identificar la opción de navegación. */
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
+    /** Etiqueta visible del recurso o página en la navegación. */
     protected static ?string $navigationLabel = 'Control reglamentario';
+    /** Posición de la opción dentro de su grupo de navegación. */
     protected static ?int $navigationSort = 13;
     /**
      * Configura los campos y validaciones de entrada del formulario. Contexto: TournamentRegulationSettingResource.

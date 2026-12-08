@@ -9,8 +9,10 @@ use Illuminate\Console\Command;
 /** Comando SyncTournamentScoringAssignments: entrada de consola para las operaciones administrativas del módulo. */
 class SyncTournamentScoringAssignments extends Command
 {
+    /** Nombre del comando y definición de sus argumentos y opciones de consola. */
     protected $signature = 'tournaments:sync-scoring {--type= : ID del tipo de torneo}';
 
+    /** Descripción de ayuda utilizada para identificar el comando en la consola. */
     protected $description = 'Sincroniza las puntuaciones asignadas con las tablas vigentes de los tipos de torneo';
 
     /**

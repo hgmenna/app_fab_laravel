@@ -10,6 +10,7 @@ class TournamentInstance extends Model
 {
     use HasFactory;
 
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'code',
         'points',

@@ -12,8 +12,10 @@ use Filament\Resources\Pages\EditRecord;
 /** Componente administrativo EditTournamentType integrado al ciclo de vida y autorización de Filament. */
 class EditTournamentType extends EditRecord
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = TournamentTypeResource::class;
 
+    /** Indica si el ciclo de guardado del recurso se ejecuta dentro de una transacción. */
     protected ?bool $hasDatabaseTransactions = true;
 
     /**

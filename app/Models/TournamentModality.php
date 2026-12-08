@@ -7,8 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 /** Modelo de persistencia TournamentModality y sus relaciones de dominio. */
 class TournamentModality extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = ['tournament_id', 'discipline_modality_id', 'categories'];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = ['categories' => 'array'];
 
     /**

@@ -38,21 +38,28 @@ class ManageTeamCompetition extends CompetitionPage
 {
     use InteractsWithRecord;
 
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = TournamentResource::class;
 
+    /** Plantilla Blade que presenta el estado del componente o página. */
     protected string $view = 'filament.resources.tournaments.pages.manage-team-competition';
 
+    /** Etiqueta visible del recurso o página en la navegación. */
     protected static ?string $navigationLabel = 'Competencia';
 
+    /** Identificador de la configuración de modalidad seleccionada. */
     #[Locked]
     public ?int $modalityId = null;
 
+    /** Fase seleccionada en la navegación de la competencia por equipos. */
     #[Url(as: 'fase', except: 'zones')]
     public string $teamPhase = 'zones';
 
+    /** Zona seleccionada dentro de la fase de grupos. */
     #[Url(as: 'zona')]
     public ?string $teamZone = null;
 
+    /** Último error de comunicación con el servidor de marcadores. */
     #[Locked]
     public ?string $markerError = null;
 
@@ -136,7 +143,7 @@ class ManageTeamCompetition extends CompetitionPage
     /**
      * Ejecuta una operación autorizada y convierte sus errores de validación en avisos del panel.
      *
-     * @param callable $callback Operación del consumidor ejecutada bajo las validaciones y el bloqueo del servicio.
+     * @param  callable  $callback  Operación del consumidor ejecutada bajo las validaciones y el bloqueo del servicio.
      */
     private function perform(callable $callback, Action $action): void
     {
@@ -166,11 +173,16 @@ class ManageTeamCompetition extends CompetitionPage
         $actions = [
             $this->connectTeamMarkersAction(),
             Action::make('teamModality')->label('Configurar formato')->icon('heroicon-o-adjustments-horizontal')->color('info')
-                ->fillForm(fn () => ['id' => $this->modalityId, 'count' => app(TeamCompetitionService::class)->configuredTableCount($this->modality())])->schema([
+                ->modalWidth('7xl')
+                ->fillForm(fn () => ['id' => $this->modalityId, 'settings' => [
+                    'zones' => TeamCompetitionService::phaseConfiguration($this->state(), false)->toArray(),
+                    'knockout' => TeamCompetitionService::phaseConfiguration($this->state(), true)->toArray(),
+                ]])->schema([
                     Select::make('id')->label('Modalidad de equipos')->required()->options(fn () => $this->record->tournamentModalities()
                         ->with('modality')->get()->mapWithKeys(fn ($item) => [$item->id => $item->modality->name])),
-                    TextInput::make('count')->label('Cantidad de mesas')->numeric()->integer()->minValue(1)->maxValue(1000)->required(),
-                ])->action(function (array $data): void {
+                    $this->phaseConfigurationSection('zones', 'Fase de zonas'),
+                    $this->phaseConfigurationSection('knockout', 'Eliminación'),
+                ])->action(function (array $data, Action $action): void {
                     $this->authorizeCompetition();
                     $selected = $this->record->tournamentModalities()->with('modality')->findOrFail((int) $data['id']);
                     if ((int) $selected->modality->players_per_registration !== 4) {
@@ -179,9 +191,7 @@ class ManageTeamCompetition extends CompetitionPage
                         return;
                     }
                     $this->modalityId = (int) $data['id'];
-                    app(TeamCompetitionService::class)->change($this->modality(), function (&$state) use ($data): void {
-                        $state['table_count'] = (int) $data['count'];
-                    });
+                    $this->perform(fn () => app(TeamCompetitionService::class)->saveConfiguration($this->modality(), $data['settings']), $action);
                 }),
             Action::make('teamGroups')->label('Configurar zonas')->fillForm(fn () => ['groups' => $this->state()['groups'], 'count' => 4])
                 ->schema([
@@ -231,6 +241,25 @@ class ManageTeamCompetition extends CompetitionPage
         $actions = $this->competitionActions();
 
         return [$actions[0], $actions[8], $actions[1]];
+    }
+
+    /** Construye una sección de fase con los mismos campos parametrizados de distancia y planificación usados en individuales. */
+    private function phaseConfigurationSection(string $phase, string $label): \Filament\Schemas\Components\Section
+    {
+        $fields = [];
+        foreach (['single_1' => 'Individual A', 'single_2' => 'Individual B', 'double' => 'Parejas', 'relay' => 'Relevo'] as $key => $name) {
+            $fields[] = \App\Filament\Support\CompetitionMatchFields::points('settings.'.$phase.'.targets.'.$key, $name.' · Puntos', $key === 'relay' ? 4 : 1);
+        }
+
+        return \Filament\Schemas\Components\Section::make($label)->schema([
+            Grid::make(4)->schema($fields),
+            Grid::make(3)->schema([
+                \App\Filament\Support\CompetitionMatchFields::tables('settings.'.$phase.'.tables', required: true),
+                \App\Filament\Support\CompetitionMatchFields::estimatedMinutes('settings.'.$phase.'.estimated_minutes', required: true),
+                \App\Filament\Support\CompetitionMatchFields::restMinutes('settings.'.$phase.'.rest_minutes'),
+            ]),
+            \App\Filament\Support\CompetitionMatchFields::startsAt('settings.'.$phase.'.starts_at', 'Fecha y hora de inicio'),
+        ]);
     }
 
     /**
@@ -369,10 +398,11 @@ class ManageTeamCompetition extends CompetitionPage
             ->modalWidth('lg')
             ->fillForm(function (array $arguments): array {
                 $match = $this->match($arguments['match']);
+                $suggested = app(TeamCompetitionService::class)->suggestedSchedule($this->state(), $match);
                 $data = [];
                 foreach (TeamFivePinsRules::RUBBERS as $key) {
                     $data[$key.'_table'] = TeamCompetitionService::rubberSchedule($match, $key)['table'] ?? null;
-                    $data[$key.'_starts_at'] = TeamCompetitionService::rubberSchedule($match, $key)['starts_at'] ?? null;
+                    $data[$key.'_starts_at'] = TeamCompetitionService::rubberSchedule($match, $key)['starts_at'] ?? ($suggested[$key]['starts_at'] ?? null);
                 }
 
                 return $data;

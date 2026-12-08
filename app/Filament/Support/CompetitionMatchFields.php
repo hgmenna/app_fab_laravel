@@ -20,7 +20,12 @@ final class CompetitionMatchFields
         return DateTimePicker::make($name)->label($label)->seconds(false)->native(false)->required($required);
     }
 
-    /** Construye una distancia parametrizada; step permite expresar unidades deportivas como tramos de cuatro integrantes. */
+    /**
+     * Construye una distancia parametrizada para cualquier formato de competencia.
+     * @param string $name Ruta del campo en el estado del formulario consumidor.
+     * @param string $label Etiqueta visible del objetivo deportivo.
+     * @param int $step Incremento del control; el servicio valida las restricciones deportivas, como múltiplos de cuatro.
+     */
     public static function points(string $name, string $label = 'Puntos por set', int $step = 1): TextInput
     {
         return TextInput::make($name)->label($label)->numeric()->integer()->minValue(1)->maxValue(1000000)->step($step)->required();

@@ -14,12 +14,16 @@ class PlayersByClubChart extends ChartWidget
 {
     use HasFiltersSchema;
 
+    /** Encabezado visible del componente o página. */
     protected ?string $heading = 'Afiliados por Club';
 
+    /** Altura máxima del componente gráfico dentro del panel. */
     protected ?string $maxHeight = '300px';
 
+    /** Cantidad de columnas que ocupa el componente en la distribución del panel. */
     protected int|string|array $columnSpan = 'full';
 
+    /** Posición del componente dentro del conjunto de indicadores del panel. */
     protected static ?int $sort = 30;
 
     /**

@@ -11,7 +11,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Storage;
 
-/** Componente TournamentRegistrationNotification del módulo Mail: encapsula su responsabilidad dentro de la aplicación. */
+/** Construye el correo que comunica los datos y estado de una inscripción al torneo. */
 class TournamentRegistrationNotification extends Mailable
 {
     use Queueable, SerializesModels;

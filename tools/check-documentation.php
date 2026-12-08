@@ -46,12 +46,36 @@ $root = dirname(__DIR__);
 $directory = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/app', FilesystemIterator::SKIP_DOTS));
 $missing = [];
 $declarations = 0;
+$properties = 0;
 foreach ($directory as $file) {
     if ($file->getExtension() !== 'php') {
         continue;
     }
     $tokens = token_get_all(file_get_contents($file->getPathname()), TOKEN_PARSE);
+    $parentheses = 0;
     foreach ($tokens as $index => $token) {
+        if ($token === '(') {
+            $parentheses++;
+        } elseif ($token === ')') {
+            $parentheses--;
+        }
+        // Las propiedades promovidas son parámetros del constructor; aquí se controlan las declaraciones del cuerpo de clase.
+        if (is_array($token) && $parentheses === 0 && in_array($token[0], [T_PUBLIC, T_PROTECTED, T_PRIVATE], true)) {
+            $member = $index + 1;
+            while (isset($tokens[$member]) && $tokens[$member] !== ';' && $tokens[$member] !== '{') {
+                if (is_array($tokens[$member]) && in_array($tokens[$member][0], [T_FUNCTION, T_CONST], true)) {
+                    break;
+                }
+                if (is_array($tokens[$member]) && $tokens[$member][0] === T_VARIABLE) {
+                    $properties++;
+                    if (! declarationHasDocumentation($tokens, $index)) {
+                        $missing[] = substr($file->getPathname(), strlen($root) + 1).':'.$token[2].' '.$tokens[$member][1];
+                    }
+                    break;
+                }
+                $member++;
+            }
+        }
         if (! is_array($token) || ! in_array($token[0], [T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM, T_FUNCTION], true)) {
             continue;
         }
@@ -68,5 +92,5 @@ foreach ($directory as $file) {
         }
     }
 }
-echo json_encode(['declarations' => $declarations, 'missing' => $missing], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).PHP_EOL;
+echo json_encode(['declarations' => $declarations, 'properties' => $properties, 'missing' => $missing], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).PHP_EOL;
 exit($missing ? 1 : 0);

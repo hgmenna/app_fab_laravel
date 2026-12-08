@@ -9,7 +9,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 class FiveQuillasCompetition extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = ['tournament_id', 'public_slug', 'status', 'is_public', 'settings'];
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = ['is_public' => 'boolean', 'settings' => 'array'];
 
     /**

@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 /** Componente administrativo CreatePlayer integrado al ciclo de vida y autorización de Filament. */
 class CreatePlayer extends CreateRecord
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = PlayerResource::class;
 
     /**

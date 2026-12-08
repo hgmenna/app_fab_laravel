@@ -7,11 +7,13 @@ use Throwable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 
-/** Componente Handler del módulo Exceptions: encapsula su responsabilidad dentro de la aplicación. */
+/** Configura el registro y la presentación de excepciones HTTP de la aplicación. */
 class Handler extends ExceptionHandler
 {
+    /** Excepciones excluidas del reporte automático configurado por la aplicación. */
     protected $dontReport = [];
 
+    /** Campos sensibles que no deben conservarse en la sesión después de una validación fallida. */
     protected $dontFlash = [
         'current_password',
         'password',

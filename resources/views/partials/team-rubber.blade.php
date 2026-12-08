@@ -9,7 +9,7 @@
     $rubberLive = $assignment ? ($liveScores[$assignment['id']] ?? null) : null;
     $displayPoints = $rubberDone ? $rubberPoints : ($rubberLive['points'] ?? [null,null]);
     $notRequired = $knockout && $rubber === 'relay' && $completed && in_array(3, $match['result']['sets'], true);
-    $target = $rubber === 'relay' ? ($knockout ? 200 : 160) : ($knockout ? 120 : 100);
+    $target = \App\Services\TeamFivePinsRules::target($rubber, $knockout, $match['targets'] ?? []);
     $canPlay = false;
     $playReason = null;
     try { $service->assertCanPlay($match, $rubber, $knockout); $canPlay = true; } catch (\Illuminate\Validation\ValidationException $exception) { $playReason = collect($exception->errors())->flatten()->first(); }

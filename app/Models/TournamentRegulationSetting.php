@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Modelo de persistencia TournamentRegulationSetting y sus relaciones de dominio. */
 class TournamentRegulationSetting extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'discipline_id',
         'enabled',
@@ -22,6 +23,7 @@ class TournamentRegulationSetting extends Model
         'notes',
     ];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = [
         'enabled' => 'boolean',
         'minimum_distance_km' => 'decimal:2',

@@ -15,12 +15,15 @@ use Livewire\Component;
 #[Isolate]
 class CompetitionOrganizationUpdates extends Component
 {
+    /** Identificador del torneo cuyo estado administra o consulta el componente. */
     #[Locked]
     public int $tournamentId;
 
+    /** Revisión conocida del estado para detectar cambios persistidos o formularios desactualizados. */
     #[Locked]
     public ?string $revision = null;
 
+    /** Versión de presentación conocida por la pantalla para coordinar su actualización. */
     #[Locked]
     public ?string $viewVersion = null;
 

@@ -12,6 +12,7 @@ class TournamentType extends Model
 {
     use HasFactory;
 
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'discipline_id',
         'name',
@@ -29,6 +30,7 @@ class TournamentType extends Model
         'is_active',
     ];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = [
         'is_official' => 'boolean',
         'exclusive_during_dates' => 'boolean',

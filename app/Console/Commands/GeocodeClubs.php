@@ -10,7 +10,9 @@ use Cheesegrits\FilamentGoogleMaps\Helpers\Geocoder;
 class GeocodeClubs extends Command
 {
     // El nombre con el que llamarás al comando
+    /** Nombre del comando y definición de sus argumentos y opciones de consola. */
     protected $signature = 'app:geocode-clubs';
+    /** Descripción de ayuda utilizada para identificar el comando en la consola. */
     protected $description = 'Geocodifica clubes con relaciones profundas (ciudad/estado/país)';
 
     /**

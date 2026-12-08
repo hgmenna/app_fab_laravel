@@ -4,8 +4,9 @@ namespace App\Livewire;
 
 use Filament\Widgets\Widget;
 
-/** Componente TournamentSlotsTabsWidget del módulo Livewire: encapsula su responsabilidad dentro de la aplicación. */
+/** Aloja la navegación por turnos de inscripción mediante la plantilla compartida del torneo. */
 class TournamentSlotsTabsWidget extends Widget
 {
+    /** Plantilla Blade que presenta el estado del componente o página. */
     protected string $view = 'livewire.tournament-slots-tabs-widget';
 }

@@ -13,6 +13,7 @@ class TournamentRegistration extends Model
 {
     use HasFactory;
 
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'tournament_id',
         'tournament_modality_id',
@@ -37,6 +38,7 @@ class TournamentRegistration extends Model
         'penalty_points',
     ];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = [
         'tournament_slot_id' => 'integer',
         'price' => 'decimal:2',

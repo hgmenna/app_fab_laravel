@@ -10,6 +10,7 @@ use Filament\Resources\Pages\EditRecord;
 /** Componente administrativo EditTournamentInstance integrado al ciclo de vida y autorización de Filament. */
 class EditTournamentInstance extends EditRecord
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = TournamentInstanceResource::class;
 
     /**

@@ -9,6 +9,7 @@ use Filament\Resources\Pages\ListRecords;
 /** Componente administrativo ListCountries integrado al ciclo de vida y autorización de Filament. */
 class ListCountries extends ListRecords
 {
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = CountryResource::class;
 
     /**

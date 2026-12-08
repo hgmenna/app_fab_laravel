@@ -12,6 +12,7 @@ class Club extends Model
 {
     use HasFactory, HasRoles;
 
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'name',
         'short_name',
@@ -37,6 +38,7 @@ class Club extends Model
         'location',
     ];
 
+    /** Conversiones de tipos aplicadas a los atributos persistidos. */
     protected $casts = [
         'is_active' => 'boolean',
     ];
@@ -94,6 +96,7 @@ class Club extends Model
             && (filled($this->bank_cbu) || filled($this->bank_alias));
     }
 
+    /** Atributos calculados incluidos al serializar el modelo. */
     protected $appends = [
         'location',
     ];

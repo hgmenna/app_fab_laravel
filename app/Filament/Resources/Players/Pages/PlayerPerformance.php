@@ -27,8 +27,10 @@ class PlayerPerformance extends Page implements HasTable
     use InteractsWithRecord;
     use InteractsWithTable;
 
+    /** Recurso Filament que aporta el modelo, permisos y rutas de esta página. */
     protected static string $resource = PlayerResource::class;
 
+    /** Plantilla Blade que presenta el estado del componente o página. */
     protected string $view = 'filament.resources.players.pages.player-performance';
 
     /**
@@ -40,7 +42,7 @@ class PlayerPerformance extends Page implements HasTable
     }
 
     /**
-     * Entrega el título usado por el panel para identificar la página de competencia.
+     * Entrega el título de la página administrativa según el registro y contexto actual.
      */
     public function getTitle(): string
     {

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Modelo de persistencia BankTransferOrder y sus relaciones de dominio. */
 class BankTransferOrder extends Model
 {
+    /** Atributos admitidos para asignación masiva del modelo. */
     protected $fillable = [
         'code', 'user_id', 'club_id', 'discipline_id', 'purpose', 'amount', 'status',
         'expires_at', 'receipt_path', 'transferred_at', 'transferred_amount', 'origin_bank',

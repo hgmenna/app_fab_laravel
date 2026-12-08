@@ -17,12 +17,15 @@ use RuntimeException;
 #[Isolate]
 class TournamentMarkerLive extends Component
 {
+    /** Identificador del torneo cuyo estado administra o consulta el componente. */
     #[Locked]
     public int $tournamentId;
 
+    /** Mensaje de error de presentación correspondiente a la última operación del componente. */
     #[Locked]
     public ?string $error = null;
 
+    /** Cantidad de asignaciones del marcador que requieren revisar su correspondencia con el torneo. */
     #[Locked]
     public int $conflicts = 0;
 
