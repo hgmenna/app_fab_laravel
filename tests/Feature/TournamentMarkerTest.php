@@ -176,7 +176,7 @@ it('envía formato y categorías, recibe el tanteador y registra el resultado co
     $competition = FiveQuillasCompetition::create(['tournament_id' => $tournament->id, 'public_slug' => 'prueba-marcador']);
     $phase = FiveQuillasPhase::create([
         'competition_id' => $competition->id, 'code' => 'final', 'name' => 'Final',
-        'phase_type' => 'bracket', 'sort_order' => 1, 'sets_to_play' => 3, 'points_per_set' => 60,
+        'phase_type' => 'bracket', 'sort_order' => 1, 'sets_to_play' => 3, 'points_per_set' => 60, 'settings' => ['tables' => 4],
     ]);
     $entries = collect(['1', 'M'])->map(function (string $code) use ($competition) {
         $category = Category::create(['name' => 'Categoría '.$code, 'code' => $code]);
@@ -238,9 +238,13 @@ it('envía formato y categorías, recibe el tanteador y registra el resultado co
     ]]))->toThrow(ValidationException::class, 'ya se aplicaron a partidos llamados');
     expect((int) $phase->fresh()->sets_to_play)->toBe(3);
     $other->refresh();
-    expect($organization->availableTableOptions($other))->toBe([])
-        ->and($organization->availableTableOptions($other, $numbers['available']))->toBe([4 => 'Mesa 4']);
-    expect(fn () => $organization->callMatch($other, 3, $other->editRevision(), $numbers['available']))->toThrow(ValidationException::class);
+    expect($organization->availableTableOptions($other))->toBe([1 => 'Mesa 1', 3 => 'Mesa 3', 4 => 'Mesa 4'])
+        ->and($organization->availableTableOptions($other, $numbers))->toBe([1 => 'Mesa 1', 4 => 'Mesa 4']);
+    expect(fn () => $organization->callMatch($other, 3, $other->editRevision(), $numbers))->toThrow(ValidationException::class);
+    expect($service->callAndSend($link, $other, 1, $other->editRevision()))->toBeFalse();
+    expect($service->outstanding($link, $other))->toBeNull()->and($other->fresh()->status)->toBe('called');
+    $organization->cancelMatchCall($other->fresh());
+    $other->refresh();
     expect(fn () => $service->callAndSend($link, $other, 4, $other->editRevision()))->toThrow(RuntimeException::class, 'el envío está pendiente');
     $pending = $service->outstanding($link, $other);
     expect((int) $other->fresh()->table_number)->toBe(4)

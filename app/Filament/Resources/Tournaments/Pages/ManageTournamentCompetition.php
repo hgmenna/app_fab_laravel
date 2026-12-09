@@ -2015,15 +2015,15 @@ class ManageTournamentCompetition extends CompetitionPage
             ->pluck('five_quillas_match_id')->map(fn ($id): int => (int) $id)->all() ?? [];
     }
 
-    /** @return list<int>|null */
-    private function markerTablesForOperation(string $kind): ?array
+    /** Obtiene vínculo y disponibilidad remotos sin utilizarlos como capacidad física del torneo. */
+    private function markerTablesForOperation(): ?array
     {
         if (! $this->markerLink) {
             return null;
         }
 
         try {
-            return app(TournamentMarkerService::class)->tableNumbers($this->markerLink)[$kind];
+            return app(TournamentMarkerService::class)->tableNumbers($this->markerLink);
         } catch (RuntimeException $exception) {
             throw ValidationException::withMessages(['table_number' => $exception->getMessage()]);
         }
@@ -2175,10 +2175,10 @@ class ManageTournamentCompetition extends CompetitionPage
                 $options = [];
                 try {
                     if ($match) {
-                        $options = app(FiveQuillasCompetitionService::class)->availableTableOptions($match, $this->markerTablesForOperation('available'));
+                        $options = app(FiveQuillasCompetitionService::class)->availableTableOptions($match, $this->markerTablesForOperation());
                     }
                     $tableHint = $this->markerLink
-                        ? $this->markerLink->club_name.' · '.count($options).' mesas libres con tablet vinculada'
+                        ? $this->markerLink->club_name.' · '.count($options).' mesas configuradas libres'
                         : 'Solo se muestran mesas libres.';
                 } catch (ValidationException $exception) {
                     $tableHint = collect($exception->errors())->flatten()->first();
@@ -2198,7 +2198,7 @@ class ManageTournamentCompetition extends CompetitionPage
             })
             ->modalHeading('Llamar partido')
             ->modalDescription(fn (): string => $this->markerLink
-                ? 'Al confirmar la mesa, el partido se enviará a su tablet.'
+                ? 'El partido se envía automáticamente cuando la mesa elegida tiene una tablet vinculada.'
                 : 'Asigná la mesa disponible al momento de llamar a los jugadores.')
             ->action(function (array $data, array $arguments): void {
                 $match = $this->competitionMatch((int) ($arguments['matchId'] ?? 0));
@@ -2207,11 +2207,12 @@ class ManageTournamentCompetition extends CompetitionPage
                 $link = $this->markerLink;
                 $table = (int) $data['table_number'];
                 $revision = (string) ($data['match_revision'] ?? '');
+                $sent = false;
 
                 try {
                     if ($link) {
                         $this->authorizeMarkerAccess();
-                        app(TournamentMarkerService::class)->callAndSend($link, $match, $table, $revision);
+                        $sent = app(TournamentMarkerService::class)->callAndSend($link, $match, $table, $revision);
                         unset($this->sentMarkerMatchIds);
                     } else {
                         app(FiveQuillasCompetitionService::class)->callMatch($match, $table, $revision);
@@ -2225,7 +2226,7 @@ class ManageTournamentCompetition extends CompetitionPage
 
                     return;
                 }
-                Notification::make()->success()->title($link ? 'Partido llamado y enviado a la tablet' : 'Partido llamado')
+                Notification::make()->success()->title($sent ? 'Partido llamado y enviado a la tablet' : 'Partido llamado')
                     ->body('Mesa '.$table.' quedó asignada.')->send();
             });
     }

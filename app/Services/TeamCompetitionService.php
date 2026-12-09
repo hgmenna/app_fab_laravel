@@ -714,7 +714,7 @@ class TeamCompetitionService
     /**
      * Valida revisión y disponibilidad, reserva una mesa e inicia el llamado de una partida dentro del torneo.
      *
-     * @param  ?array  $markerTables  Mesas habilitadas por el marcador; null permite trabajar sin vínculo remoto.
+     * @param  ?array  $markerTables  Estado remoto con linked y available; la fase sigue definiendo el rango permitido.
      */
     public function callRubber(TournamentModality $modality, string $matchId, string $rubber, int $table, string $startsAt, ?string $revision = null, ?array $markerTables = null): TeamCompetition
     {
@@ -726,15 +726,7 @@ class TeamCompetitionService
             if ($table < 1 || $table > 1000) {
                 $this->fail('Indicá una mesa entre 1 y 1000.');
             }
-            if ($markerTables !== null && ! in_array($table, $markerTables, true)) {
-                $this->fail('La mesa ya no está disponible.');
-            }
-            if (isset($state['phase_settings']) && $state['phase_settings'] && $table > self::phaseConfiguration($state, $stage === 'knockout')->tables) {
-                $this->fail('La mesa supera la cantidad configurada para esta fase.');
-            }
-            if ($markerTables === null && isset($state['table_count']) && $table > $state['table_count']) {
-                $this->fail('La mesa supera la cantidad configurada para esta competencia.');
-            }
+            CompetitionTableAvailability::assertUsable($this->tableCountForState($state, $stage), $table, $markerTables, 'teams');
             if (in_array($match['markers'][$rubber]['status'] ?? '', ['pending', 'sent'], true)) {
                 $this->fail('La partida ya está enviada al marcador.');
             }
@@ -868,26 +860,32 @@ class TeamCompetitionService
     {
         $state = TeamCompetition::where('tournament_modality_id', $modality->id)->first()?->state ?? [];
 
+        return $this->tableCountForState($state);
+    }
+
+    /** Resuelve la capacidad de la fase vigente; los estados anteriores conservan su configuración o planificación existente. */
+    private function tableCountForState(array $state, ?string $stage = null): int
+    {
+        if ($stage !== null && ! empty($state['phase_settings'])) {
+            return self::phaseConfiguration($state, $stage === 'knockout')->tables;
+        }
+
         return max(1, (int) ($state['table_count'] ?? collect([...($state['matches'] ?? []), ...($state['knockout'] ?? []), ...($state['knockout_layout'] ?? [])])->flatMap(fn ($match) => collect($match['schedule'] ?? [])->pluck('table'))->max()));
     }
 
     /**
-     * Construye las opciones de mesas filtrando las ocupadas y, si existe vínculo, las disponibles en el marcador.
+     * Lista las mesas configuradas de la fase y filtra sus reservas locales y remotas, incluidas mesas sin tablet.
      *
-     * @param  ?array  $markerTables  Mesas habilitadas por el marcador; null permite trabajar sin vínculo remoto.
+     * @param  ?array  $markerTables  Estado remoto con linked y available; no define la capacidad del torneo.
      */
     public function availableTableOptions(TournamentModality $modality, string $matchId, string $rubber, ?array $markerTables = null): array
     {
         $occupied = $this->occupiedTables($modality, $matchId, $rubber);
 
         $state = TeamCompetition::where('tournament_modality_id', $modality->id)->first()?->state ?? [];
-        if (! empty($state['phase_settings'])) {
-            [$stage] = $this->locateMatch($state, $matchId);
-            $limit = self::phaseConfiguration($state, $stage === 'knockout')->tables;
-            $markerTables = array_values(array_intersect($markerTables ?? range(1, $limit), range(1, $limit)));
-        }
+        [$stage] = $this->locateMatch($state, $matchId);
 
-        return collect($markerTables ?? range(1, $this->configuredTableCount($modality)))->reject(fn ($number) => in_array((int) $number, $occupied, true))->mapWithKeys(fn ($number) => [(int) $number => 'Mesa '.$number])->all();
+        return CompetitionTableAvailability::options($this->tableCountForState($state, $stage), $occupied, $markerTables);
     }
 
     /**

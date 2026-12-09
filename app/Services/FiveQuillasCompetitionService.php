@@ -1198,20 +1198,13 @@ class FiveQuillasCompetitionService
      * El partido actual se excluye para permitir conservar o cambiar su mesa.
      * Las partidas terminadas mantienen la mesa como dato histórico, pero ya no la ocupan.
      *
+     * @param ?array $markerTables Estado remoto con linked y available; no reemplaza la cantidad de mesas configurada.
      * @return array<int, string>
      */
     public function availableTableOptions(FiveQuillasMatch $match, ?array $markerTables = null): array
     {
         $match->loadMissing('phase');
         if (! $match->phase) {
-            return [];
-        }
-
-        if ($markerTables === null) {
-            $tableCount = $this->configuredTableCountForMatch($match);
-            $markerTables = $tableCount > 0 ? range(1, $tableCount) : [];
-        }
-        if ($markerTables === []) {
             return [];
         }
 
@@ -1224,10 +1217,7 @@ class FiveQuillasCompetitionService
             ->map(fn ($number): int => (int) $number)
             ->all();
 
-        return collect($markerTables)
-            ->reject(fn (int $number): bool => in_array($number, $occupied, true))
-            ->mapWithKeys(fn (int $number): array => [$number => "Mesa {$number}"])
-            ->all();
+        return CompetitionTableAvailability::options($this->configuredTableCountForMatch($match), $occupied, $markerTables);
     }
 
     /**
@@ -1273,6 +1263,7 @@ class FiveQuillasCompetitionService
 
     /**
      * Llama un partido y reserva de forma exclusiva una mesa disponible.
+     * @param ?array $markerTables Estado remoto para excluir tablets ocupadas, dentro del rango configurado.
      */
     public function callMatch(FiveQuillasMatch $match, int $tableNumber, ?string $expectedRevision = null, ?array $markerTables = null): FiveQuillasMatch
     {
@@ -1286,16 +1277,7 @@ class FiveQuillasCompetitionService
                 ]);
             }
 
-            $allowed = $markerTables === null
-                ? $tableNumber >= 1 && $tableNumber <= $this->configuredTableCountForMatch($lockedMatch)
-                : in_array($tableNumber, $markerTables, true);
-            if (! $allowed) {
-                throw ValidationException::withMessages([
-                    'table_number' => $markerTables === null
-                        ? 'Seleccioná una mesa configurada para este horario.'
-                        : 'La mesa ya no está disponible en el marcador del club.',
-                ]);
-            }
+            CompetitionTableAvailability::assertUsable($this->configuredTableCountForMatch($lockedMatch), $tableNumber, $markerTables);
 
             $occupied = FiveQuillasMatch::query()
                 ->whereHas('phase', fn ($query) => $query->where('competition_id', $lockedMatch->phase->competition_id))

@@ -506,6 +506,41 @@ it('calls an unlinked team rubber locally and reserves its table until a result 
     \Illuminate\Support\Facades\Http::assertNothingSent();
 });
 
+it('offers configured team tables beyond linked tablets and only sends calls for the selected linked table', function () {
+    [$modality, $competition, $match] = teamMarkerFixture();
+    $service = app(\App\Services\TeamCompetitionService::class);
+    $service->saveConfiguration($modality, ['zones' => ['tables' => 6], 'knockout' => ['tables' => 3]]);
+    $snapshot = ['linked' => [1, 2, 99], 'available' => [1, 99], 'unlinked' => [3]];
+    \Illuminate\Support\Facades\Http::fake(function ($request) {
+        return \Illuminate\Support\Facades\Http::response(str_contains($request->url(), '/tables') ? ['tables' => [
+            ['number' => 1, 'linked' => true, 'available' => true],
+            ['number' => 2, 'linked' => true, 'available' => false],
+            ['number' => 3, 'linked' => false, 'available' => false],
+            ['number' => 99, 'linked' => true, 'available' => true],
+        ]] : []);
+    });
+    expect($service->availableTableOptions($modality, $match['id'], 'single_1', $snapshot))->toBe([1 => 'Mesa 1', 3 => 'Mesa 3', 4 => 'Mesa 4', 5 => 'Mesa 5', 6 => 'Mesa 6']);
+    \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+    $page = \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])->call('mountAction', 'callTeamRubber', ['match' => $match['id'], 'rubber' => 'single_1'])->assertOk();
+    $instance = $page->instance();
+    $field = collect($instance->getSchema($instance->getMountedActionSchemaName())->getFlatFields())->first(fn ($field) => $field->getName() === 'table');
+    expect($field->getOptions())->toHaveKey(6)->not->toHaveKey(2)->not->toHaveKey(99);
+    $markers = app(\App\Services\TeamMarkerService::class);
+    $revision = $service::revision($competition->fresh()->state['matches'][0]);
+    $markers->call($modality, $match['id'], 'single_1', 5, '2027-04-17 10:00:00', $revision);
+    $current = $competition->fresh()->state['matches'][0];
+    expect($current['schedule']['single_1']['table'])->toBe(5)->and($current['markers'] ?? [])->toBe([]);
+    \Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => $request->method() === 'POST');
+    expect($service->availableTableOptions($modality, $match['id'], 'single_2', $snapshot))->not->toHaveKey(5);
+    $service->cancelRubberCall($modality, $match['id'], 'single_1');
+    $revision = $service::revision($competition->fresh()->state['matches'][0]);
+    expect(fn () => $markers->call($modality, $match['id'], 'single_1', 2, '2027-04-17 10:00:00', $revision))->toThrow(ValidationException::class);
+    expect(fn () => $markers->call($modality, $match['id'], 'single_1', 99, '2027-04-17 10:00:00', $revision))->toThrow(ValidationException::class);
+    $markers->call($modality, $match['id'], 'single_1', 1, '2027-04-17 10:00:00', $revision);
+    expect($competition->fresh()->state['matches'][0]['markers']['single_1']['status'])->toBe('sent');
+    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->method() === 'POST' && $request['table'] === 1);
+});
+
 it('uses the configured local timezone for a call and ignores times left by legacy cancellations', function () {
     config(['app.timezone' => 'UTC', 'cliente.zona_horaria' => 'America/Argentina/Buenos_Aires']);
     \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-12-07 01:53:00', 'UTC'));
@@ -690,9 +725,11 @@ it('highlights only the called or live rubber rather than the entire encounter',
 it('calls the relay on a free table different from doubles after doubles finishes', function () {
     [$modality, $competition, $match] = teamMarkerFixture();
     $service = app(\App\Services\TeamCompetitionService::class);
-    expect(fn () => $service->callRubber($modality, $match['id'], 'relay', 3, '2027-04-17 12:00:00', null, [3]))->toThrow(ValidationException::class);
+    $service->saveConfiguration($modality, ['zones' => ['tables' => 3]]);
+    $snapshot = ['linked' => [3], 'available' => [3]];
+    expect(fn () => $service->callRubber($modality, $match['id'], 'relay', 3, '2027-04-17 12:00:00', null, $snapshot))->toThrow(ValidationException::class);
     $service->recordRubber($modality, $match['id'], 'double', [100, 70]);
-    $service->callRubber($modality, $match['id'], 'relay', 3, '2027-04-17 12:00:00', null, [3]);
+    $service->callRubber($modality, $match['id'], 'relay', 3, '2027-04-17 12:00:00', null, $snapshot);
     $current = $competition->fresh()->state['matches'][0];
     expect($current['schedule']['double']['table'])->toBe(2)->and($current['schedule']['relay']['table'])->toBe(3)
         ->and($current['calls']['relay']['status'])->toBe('called');

@@ -18,7 +18,7 @@ class TeamMarkerService
     public function __construct(private MarkerApi $api, private TeamCompetitionService $competition) {}
 
     /**
-     * Coordina la reserva local de una partida y su envío al servidor de marcadores cuando existe vínculo.
+     * Reserva una mesa configurada y envía la partida al marcador sólo si la mesa seleccionada tiene tablet vinculada.
      */
     public function call(TournamentModality $modality, string $matchId, string $rubber, int $table, string $startsAt, string $revision): void
     {
@@ -26,13 +26,10 @@ class TeamMarkerService
         $tables = null;
         if ($link) {
             $link = $this->link($modality);
-            $tables = app(TournamentMarkerService::class)->tableNumbers($link)['available'];
-            if (! in_array($table, $tables, true)) {
-                $this->fail('La mesa ya no está disponible.');
-            }
+            $tables = app(TournamentMarkerService::class)->tableNumbers($link);
         }
         $this->competition->callRubber($modality, $matchId, $rubber, $table, $startsAt, $revision, $tables);
-        if ($link) {
+        if ($link && CompetitionTableAvailability::hasTablet($table, $tables)) {
             try {
                 $this->send($modality, $matchId, $rubber);
             } catch (\RuntimeException $exception) {

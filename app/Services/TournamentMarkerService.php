@@ -51,7 +51,7 @@ class TournamentMarkerService
     /**
      * Valida credenciales y vincula el club con el torneo conservando las asignaciones pendientes.
      *
-     * @param array $credentials Datos de autenticación del club; no deben aparecer en vistas públicas ni registros.
+     * @param  array  $credentials  Datos de autenticación del club; no deben aparecer en vistas públicas ni registros.
      */
     public function connect(int $tournamentId, array $credentials): void
     {
@@ -114,12 +114,15 @@ class TournamentMarkerService
     }
 
     /**
-     * Coordina el llamado transaccional y el envío remoto de una partida individual.
+     * Reserva una mesa configurada y envía a la tablet sólo si esa mesa tiene vínculo remoto.
+     *
+     * @return bool Indica si el llamado también fue enviado al marcador.
      */
-    public function callAndSend(MarkerTournamentLink $link, FiveQuillasMatch $match, int $tableNumber, string $revision): void
+    public function callAndSend(MarkerTournamentLink $link, FiveQuillasMatch $match, int $tableNumber, string $revision): bool
     {
-        $tables = $this->tableNumbers($link)['available'];
-        $failure = DB::transaction(function () use ($link, $match, $tableNumber, $revision, $tables): ?RuntimeException {
+        $tables = $this->tableNumbers($link);
+        $send = CompetitionTableAvailability::hasTablet($tableNumber, $tables);
+        $failure = DB::transaction(function () use ($link, $match, $tableNumber, $revision, $tables, $send): ?RuntimeException {
             $called = $this->competition->callMatch($match, $tableNumber, $revision, $tables);
             if ($this->outstanding($link, $called)) {
                 throw ValidationException::withMessages([
@@ -127,12 +130,14 @@ class TournamentMarkerService
                 ]);
             }
 
-            return $this->sendLocked($link, $called);
+            return $send ? $this->sendLocked($link, $called) : null;
         });
 
         if ($failure) {
             throw new RuntimeException('La mesa quedó asignada y el envío está pendiente. '.$failure->getMessage(), previous: $failure);
         }
+
+        return $send;
     }
 
     /**
@@ -250,7 +255,7 @@ class TournamentMarkerService
     /**
      * Adapta el vínculo persistido a la consulta parametrizada de MarkerApi; no implementa otro protocolo de lectura.
      *
-     * @param array $ids Identificadores externos de partidas del marcador.
+     * @param  array  $ids  Identificadores externos de partidas del marcador.
      */
     public function readMatches(MarkerTournamentLink $link, array $ids): array
     {
@@ -260,7 +265,7 @@ class TournamentMarkerService
     /**
      * Consulta puntajes de asignaciones vigentes y, si se solicita, importa los resultados confirmados.
      *
-     * @param iterable $assignments Asignaciones vigentes que relacionan partidas del torneo con el marcador.
+     * @param  iterable  $assignments  Asignaciones vigentes que relacionan partidas del torneo con el marcador.
      */
     public function live(MarkerTournamentLink $link, iterable $assignments, bool $importResults = true): array
     {
@@ -295,7 +300,7 @@ class TournamentMarkerService
     /**
      * Entrega puntajes públicos recientes y consulta el marcador cuando no existe una copia vigente.
      *
-     * @param array $matches Enfrentamientos de la fase o identificadores de partidas según el adaptador consumidor.
+     * @param  array  $matches  Enfrentamientos de la fase o identificadores de partidas según el adaptador consumidor.
      */
     public function publicScores(int $tournamentId, array $matches): array
     {

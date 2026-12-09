@@ -617,7 +617,7 @@ class ManageTeamCompetition extends CompetitionPage
                 $link = \App\Models\MarkerTournamentLink::where('tournament_id', $this->record->id)->first();
                 $table = Select::make('table')->options(function () use ($link, $arguments): array {
                     try {
-                        return app(TeamCompetitionService::class)->availableTableOptions($this->modality(), $arguments['match'], $arguments['rubber'], $link ? app(TournamentMarkerService::class)->tableNumbers($link)['available'] : null);
+                        return app(TeamCompetitionService::class)->availableTableOptions($this->modality(), $arguments['match'], $arguments['rubber'], $link ? app(TournamentMarkerService::class)->tableNumbers($link) : null);
                     } catch (\RuntimeException $exception) {
                         Notification::make()->danger()->title($exception->getMessage())->send();
 
@@ -642,9 +642,10 @@ class ManageTeamCompetition extends CompetitionPage
     {
         return Action::make('teamTables')->label('Mesas de juego')->fillForm(fn () => ['count' => app(TeamCompetitionService::class)->configuredTableCount($this->modality())])
             ->schema([TextInput::make('count')->label('Cantidad de mesas')->numeric()->integer()->minValue(1)->maxValue(1000)->required()])
-            ->action(fn (array $data, Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->change($this->modality(), function (&$state) use ($data): void {
-                $state['table_count'] = (int) $data['count'];
-            }), $action));
+            ->action(fn (array $data, Action $action) => $this->perform(fn () => app(TeamCompetitionService::class)->saveConfiguration($this->modality(), [
+                'zones' => ['tables' => (int) $data['count']],
+                'knockout' => ['tables' => (int) $data['count']],
+            ]), $action));
     }
 
     /**
