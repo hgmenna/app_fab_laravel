@@ -1,4 +1,4 @@
-/** Ajusta cualquier llave al ancho y alto visibles, sin imponer dimensiones fijas a rondas o tarjetas. */
+/** Distribuye cualquier llave en una pantalla completa, independientemente de su posición en el documento. */
 (() => {
     if (window.FabCompetitionBracketFit) return;
     const measurements = new WeakMap();
@@ -10,18 +10,22 @@
         const rect = viewport.getBoundingClientRect();
         if (!canvas || !rect.width || viewport.closest('[hidden]')) return;
         const screenHeight = window.visualViewport?.height || window.innerHeight;
-        const relativeMargin = parseFloat(getComputedStyle(document.documentElement).fontSize) * 4;
-        const available = Math.max(screenHeight * .1, screenHeight - Math.max(0, rect.top) - relativeMargin);
+        const rootFont = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const relativeMargin = rootFont * 4;
+        // Sólo se reserva el marco propio de la grilla; encabezados, pestañas y pie de página no reducen su pantalla.
+        const available = Math.max(screenHeight * .5, screenHeight - relativeMargin);
         const signature = [rect.width, available, canvas.offsetHeight].join(':');
         if (measurements.get(viewport) === signature) return;
 
         // La anchura lógica crece inversamente a la escala: la llave sigue cubriendo el ancho visible completo.
-        viewport.classList.add('is-fitted');
+        viewport.classList.add('is-fitted', 'is-measuring');
         let lower = 0;
-        let upper = 1;
-        let scale = 1;
-        viewport.style.setProperty('--competition-scale', '1');
-        if (canvas.offsetHeight > available) {
+        const rounds = Math.max(1, parseInt(getComputedStyle(canvas.firstElementChild).getPropertyValue('--competition-rounds'), 10) || 1);
+        // Con pocas rondas también se amplía la tarjeta; el límite conserva una anchura lógica proporcional a la tipografía.
+        let upper = Math.max(1, rect.width / (rootFont * rounds * 20));
+        let scale = upper;
+        viewport.style.setProperty('--competition-scale', String(scale));
+        if (canvas.offsetHeight * scale > available) {
             for (let step = 0; step < 10; step++) {
                 scale = (lower + upper) / 2;
                 viewport.style.setProperty('--competition-scale', String(scale));
@@ -31,8 +35,9 @@
             scale = lower || scale;
         }
         viewport.style.setProperty('--competition-scale', String(scale));
-        const height = canvas.offsetHeight * scale;
-        viewport.style.setProperty('--competition-fitted-height', `${height / window.innerHeight * 100}vh`);
+        // Las rondas ocupan toda la altura asignada aunque haya pocos partidos; la final permanece centrada.
+        viewport.style.setProperty('--competition-fitted-height', `${available / window.innerHeight * 100}vh`);
+        viewport.classList.remove('is-measuring');
         measurements.set(viewport, [rect.width, available, canvas.offsetHeight].join(':'));
     }
 

@@ -26,7 +26,9 @@
 .competition-bracket-viewport.is-fitted{height:var(--competition-fitted-height);overflow:clip}
 .competition-bracket-viewport.is-fitted>.competition-bracket-canvas{position:absolute;inset:0 auto auto 0;width:calc(100% / var(--competition-scale,1));transform:scale(var(--competition-scale,1));transform-origin:top left}
 .competition-bracket-canvas{width:100%;min-width:0}
-@media print{.competition-bracket-viewport.is-fitted{height:auto}.competition-bracket-viewport.is-fitted>.competition-bracket-canvas{position:static;width:100%;transform:none}}
+.competition-bracket-viewport.is-fitted .competition-bracket{min-height:calc(var(--competition-fitted-height) / var(--competition-scale,1))}
+.competition-bracket-viewport.is-measuring .competition-bracket{min-height:0}
+@media print{.competition-bracket-viewport.is-fitted{height:auto}.competition-bracket-viewport.is-fitted>.competition-bracket-canvas{position:static;width:100%;transform:none}.competition-bracket-viewport.is-fitted .competition-bracket{min-height:0}}
 .competition-bracket.competition-bracket{--competition-round-gap:clamp(.35rem,1vw,1.25rem);display:grid;grid-template-columns:repeat(var(--competition-rounds,1),minmax(0,1fr));gap:var(--competition-round-gap);width:100%;min-width:0;max-width:100%;align-items:stretch;box-sizing:border-box}
 .competition-bracket>section{min-width:0;max-width:100%;width:auto;container-type:inline-size}
 .competition-bracket :is(.tc-match,.fq-match,.match,.tc-ko-shell,.fq-match-shell){min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
