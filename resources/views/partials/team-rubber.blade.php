@@ -16,19 +16,19 @@
     $rubberStatus = $notRequired ? 'No se disputa' : ($rubberDone ? 'Finalizado' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'En juego' : (($rubberCalled || $pendingMarker) ? 'Llamado' : ($hasTeams ? 'Pendiente' : 'A definir'))));
     $operationStatus = $rubberDone ? 'completed' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'in_progress' : (($rubberCalled || $pendingMarker) ? 'called' : 'pending'));
 @endphp
-<section class="tc-rubber {{ $rubberDone ? 'is-completed' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'is-live' : (($rubberCalled || $pendingMarker) ? 'is-called' : '')) }}" data-team-assignment="{{ $pendingMarker ? $assignment['id'] : '' }}" wire:key="team-rubber-{{ $match['id'] }}-{{ $rubber }}">
+<section class="tc-rubber {{ $rubberDone ? 'is-completed' : (($rubberLive['status'] ?? '') === 'in_progress' ? 'is-live' : (($rubberCalled || $pendingMarker) ? 'is-called' : '')) }}{{ $knockout ? ' competition-match-grid' : '' }}" data-team-assignment="{{ $pendingMarker ? $assignment['id'] : '' }}" wire:key="team-rubber-{{ $match['id'] }}-{{ $rubber }}">
     <div class="tc-rubber-head" title="{{ $rubberStatus }}"><div><span class="tc-rubber-name">{{ $rubberLabel }}</span> <span class="tc-rubber-target">a {{ $target }}</span></div><span class="tc-caption" data-team-status>{{ $rubberStatus }}</span></div>
     @if(!$notRequired)
         <div class="tc-players">
             @foreach([0,1] as $side)
-                @if($side === 1)<b class="tc-points"><x-competition.score :points="$displayPoints[0]" :target="$target" :confirmed="$rubberDone" :live="($rubberLive['status'] ?? '') === 'in_progress'" data-team-score="0" /><span>–</span><x-competition.score :points="$displayPoints[1]" :target="$target" :confirmed="$rubberDone" :live="($rubberLive['status'] ?? '') === 'in_progress'" data-team-score="1" /></b>@endif
+                @if($side === 1)<b class="tc-points competition-score-pair competition-center"><x-competition.score :points="$displayPoints[0]" :target="$target" :confirmed="$rubberDone" :live="($rubberLive['status'] ?? '') === 'in_progress'" data-team-score="0" /><span>–</span><x-competition.score :points="$displayPoints[1]" :target="$target" :confirmed="$rubberDone" :live="($rubberLive['status'] ?? '') === 'in_progress'" data-team-score="1" /></b>@endif
                 @php($participantLabel = isset($match['lineups'][$side]) ? collect($positions)->map(fn ($position) => $playerNames[$match['lineups'][$side][$position] ?? 0] ?? 'A definir')->implode($rubber === 'relay' ? ' → ' : ' / ') : 'A definir')
-                <span title="{{ $participantLabel }}" @class(['competition-winner' => $rubberDone && (int) $rubberPoints[$side] === $target])>{{ $participantLabel }}</span>
+                <span title="{{ $participantLabel }}" @class(['competition-home' => $side === 0, 'competition-away' => $side === 1, 'competition-winner' => $rubberDone && (int) $rubberPoints[$side] === $target])>{{ $participantLabel }}</span>
             @endforeach
         </div>
         <div class="tc-rubber-foot"><span class="tc-caption">{{ isset($rubberSchedule['starts_at']) ? \Carbon\Carbon::parse($rubberSchedule['starts_at'])->format('d/m H:i') : 'Sin horario' }} @if(isset($rubberSchedule['table']))· Mesa {{ $rubberSchedule['table'] }}@endif</span>
             @if($editable)
-                <div class="tc-actions">
+                <div class="tc-actions competition-action-group">
                     {{ ($this->teamScheduleAction)(['match' => $match['id'], 'rubber' => $rubber]) }}
                     @if(!$rubberDone && !$rubberCalled && !$pendingMarker)
                         @if($canPlay){{ ($this->callTeamRubberAction)(['match' => $match['id'], 'rubber' => $rubber]) }}

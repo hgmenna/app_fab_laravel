@@ -42,6 +42,18 @@ La comprobación usa tokens de PHP y admite modificadores y atributos. Detecta d
 
 Una corrección visual reversible no necesita una prueba artificial. Una regla de negocio, cálculo, idempotencia o propagación sí.
 
+La geometría de la llave puede comprobarse sobre las vistas reales exportadas por el caso de prueba, sin acceder a producción. En PowerShell, usando un directorio existente:
+
+```powershell
+New-Item -ItemType Directory -Force storage/framework/testing | Out-Null
+$env:FAB_LAYOUT_EXPORT = (Resolve-Path storage/framework/testing).Path
+php vendor/bin/pest tests/Feature/PairTournamentRegistrationTest.php --filter="renders team encounters and a visual knockout"
+node tools/check-competition-layout.cjs $env:FAB_LAYOUT_EXPORT
+Remove-Item Env:FAB_LAYOUT_EXPORT
+```
+
+El verificador abre una instancia aislada de Edge y comprueba encabezados de una línea, el eje común de los resultados y la separación de nombres y controles en Organización y publicación, a cuatro tamaños de pantalla. `EDGE_BINARY` permite indicar otra instalación del navegador. Las capturas se guardan junto a los HTML de prueba.
+
 ## Flujo de cambio
 
 1. Reproducir con datos mínimos y registrar estado anterior.

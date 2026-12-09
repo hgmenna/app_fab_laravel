@@ -35,16 +35,14 @@
 .competition-bracket :is(.fq-match-player,.line){min-width:0;flex-wrap:wrap}
 .competition-bracket :is(.fq-match-player,.line)>span{min-width:0;overflow-wrap:anywhere}
 .competition-bracket .tc-round:not(:last-child) .tc-ko-shell:after{right:calc(-1 * var(--competition-round-gap));width:var(--competition-round-gap)}
-/* La llave usa filas compactas; conserva nombres, resultados, horarios y controles sin repetir tarjetas altas de la fase de zonas. */
-.competition-bracket.competition-bracket .tc-match-top{padding:.35rem .5rem}
-.competition-bracket.competition-bracket .tc-match-meta{margin-bottom:.15rem}
-.competition-bracket.competition-bracket .tc-match-tools{padding:.2rem .5rem}
-.competition-bracket.competition-bracket .tc-rubber{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,2fr) auto;gap:.15em .4em;padding:.3em .5em;margin:.2em;align-items:center}
-.competition-bracket.competition-bracket .tc-rubber-head{grid-column:1;grid-row:1;margin:0;gap:.25em}
-.competition-bracket .tc-rubber-head>[data-team-status]{display:none}
-.competition-bracket.competition-bracket .tc-rubber-foot{grid-column:3;grid-row:1;margin:0;gap:.25em}
-.competition-bracket.competition-bracket .tc-players{grid-column:2;grid-row:1;line-height:1.25}
-.competition-bracket.competition-bracket .tc-players>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@container(max-width:15rem){.competition-bracket .tc-ko-shell .tc-versus,.competition-bracket.competition-bracket .tc-players{display:flex;flex-direction:column;gap:.3rem;text-align:center}.competition-bracket .tc-ko-shell .tc-versus strong:last-child,.competition-bracket .tc-players>span:last-child{text-align:center}.competition-bracket.competition-bracket .tc-rubber{padding:.5rem}.competition-bracket.competition-bracket .tc-rubber-head{flex-wrap:wrap}.competition-bracket.competition-bracket .tc-rubber-foot{justify-content:center}.competition-bracket .tc-rubber-target{white-space:nowrap}}
+/* Una misma geometría parametrizada alinea encabezados y partidas, sin depender del largo de nombres o controles. */
+.competition-match-grid.competition-match-grid{display:grid;grid-template-columns:var(--competition-match-columns,minmax(0,1fr) auto minmax(0,1fr));align-items:center;gap:var(--competition-match-gap,.5rem)}
+.competition-match-grid .competition-home{grid-column:var(--competition-home-column,1);grid-row:1;min-width:0;text-align:left}
+.competition-match-grid .competition-center{grid-column:var(--competition-center-column,2);grid-row:1;justify-self:center}
+.competition-match-grid .competition-away{grid-column:var(--competition-away-column,3);grid-row:1;min-width:0;text-align:right}
+.competition-score-pair.competition-score-pair{display:inline-grid;grid-template-columns:2.4em .8em 2.4em;align-items:center;justify-content:center;gap:0;font-size:.8rem;font-weight:800;line-height:1;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.competition-score-pair>.competition-score{min-width:0;width:100%;font-size:inherit;line-height:1}
+/* Los iconos Filament amplían su área pulsable con márgenes negativos; el grupo reserva la separación real de esas áreas. */
+.competition-action-group.competition-action-group{gap:1rem}
 </style>
 @endonce

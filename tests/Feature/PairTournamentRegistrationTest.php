@@ -700,6 +700,9 @@ it('calls the relay on a free table different from doubles after doubles finishe
 
 it('renders team encounters and a visual knockout while retaining the detailed group results', function () {
     [$modality, $teams, $slot] = teamCompetitionFixture(4); $service = app(\App\Services\TeamCompetitionService::class);
+    foreach ([1 => ['WALTER','INGEGNIERI'], 2 => ['MARCELO','DELLA GASPERA'], 3 => ['MARCELO','BONVILLANI'], 4 => ['MATIAS','SPATOLA'], 5 => ['ALEJANDRO','YJIAS'], 6 => ['ARIEL','LARRAURI'], 7 => ['RAUL','COMPAGNUCCI'], 8 => ['GUSTAVO','GIACOMELLI']] as $id => [$first, $last]) {
+        DB::table('players')->where('id', $id)->update(['first_name' => $first, 'last_name' => $last]);
+    }
     $groups = $teams->chunk(2)->map(fn ($pair, $index) => ['name' => 'Zona '.($index+1), 'teams' => $pair->pluck('id')->all()])->values()->all();
     $competition = $service->saveGroups($modality, $groups);
     $competition = $service->confirmGroups($modality, array_column($competition->state['groups'], 'id'), $slot->id);
@@ -708,9 +711,32 @@ it('renders team encounters and a visual knockout while retaining the detailed g
     $competition = $service->createKnockout($modality);
     saveTeamMatch($modality, $competition->state['knockout'][0], true);
     $competition->fresh()->update(['is_public' => true]);
-    $this->get(route('team-competition.public', $competition->public_slug))->assertOk()->assertSee('tc-encounters')->assertSee('tc-bracket')
+    $response = $this->get(route('team-competition.public', $competition->public_slug))->assertOk()->assertSee('tc-encounters')->assertSee('tc-bracket')
         ->assertSee('Semifinales')->assertSee('Final')->assertSee('No se disputa')->assertSee('Cuadro de resultados y clasificación de la zona')
         ->assertSee('vs. Equipo 1')->assertSee('PF · PC')->assertDontSee('wire:click')->assertDontSee('Enviar al marcador');
+    \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+    $user = Mockery::mock(\App\Models\User::class)->makePartial();
+    $user->forceFill(['id' => 12]);
+    $user->shouldReceive('canAccessTournament')->andReturn(true);
+    $this->actingAs($user);
+    $page = \Livewire\Livewire::test(TeamCompetitionPageRenderHarness::class, ['record' => 1])
+        ->call('selectTeamPhase', 'knockout')->assertOk()->assertSee('Reiniciar partido')->assertSee('Llamar');
+    foreach ([$response->getContent(), $page->html()] as $html) {
+        $document = new DOMDocument;
+        @$document->loadHTML('<?xml encoding="UTF-8">'.$html);
+        $xpath = new DOMXPath($document);
+        $headers = $xpath->query('//*[contains(concat(" ",normalize-space(@class)," ")," tc-bracket ")]//*[contains(concat(" ",normalize-space(@class)," ")," tc-versus ")]');
+        expect($headers->length)->toBe(3);
+        foreach ($headers as $header) {
+            expect($header->getAttribute('class'))->toContain('competition-match-grid');
+            expect($xpath->query('.//*[contains(concat(" ",normalize-space(@class)," ")," competition-score-pair ")]', $header)->length)->toBe(1);
+        }
+    }
+    // Exportación opcional de las dos vistas reales para comprobar su geometría en navegador con los controles de Filament.
+    if ($exportDirectory = getenv('FAB_LAYOUT_EXPORT')) {
+        file_put_contents($exportDirectory.'/team-layout-public.html', $response->getContent());
+        file_put_contents($exportDirectory.'/team-layout-organization.html', \Livewire\Mechanisms\FrontendAssets\FrontendAssets::styles().$page->html());
+    }
 });
 
 it('programs a time without a table and assigns the table only when calling the rubber', function () {

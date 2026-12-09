@@ -21,8 +21,9 @@
         viewport.classList.add('is-fitted', 'is-measuring');
         let lower = 0;
         const rounds = Math.max(1, parseInt(getComputedStyle(canvas.firstElementChild).getPropertyValue('--competition-rounds'), 10) || 1);
-        // Con pocas rondas también se amplía la tarjeta; el límite conserva una anchura lógica proporcional a la tipografía.
-        let upper = Math.max(1, rect.width / (rootFont * rounds * 20));
+        // El formato aporta su anchura lógica mínima en unidades relativas; también se respeta cuando la pantalla es estrecha.
+        const minimumInline = parseFloat(getComputedStyle(canvas.firstElementChild).getPropertyValue('--competition-round-min-em')) || 20;
+        let upper = rect.width / (rootFont * rounds * minimumInline);
         let scale = upper;
         viewport.style.setProperty('--competition-scale', String(scale));
         if (canvas.offsetHeight * scale > available) {
