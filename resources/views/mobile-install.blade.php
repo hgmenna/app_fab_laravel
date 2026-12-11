@@ -10,12 +10,12 @@
 </head>
 <body>
 <header class="masthead"><div class="wrap header-inner">
-    <img src="{{ asset('fab-mobile/icon-192.png') }}" alt="" width="42" height="42">
+    <img src="{{ asset(\App\Helpers\MobileAppIcons::path()) }}" alt="" width="42" height="42">
     <div><strong>FAB Movil</strong><small>Federación Argentina de Billar</small></div>
 </div></header>
 <main class="wrap pwa-install-page" id="fab-pwa-install" data-install-url="{{ route('mobile-app.install') }}">
     <section class="pwa-install-hero">
-        <img src="{{ asset('fab-mobile/icon-192.png') }}" alt="Escudo de FAB" width="88" height="88">
+        <img src="{{ asset(\App\Helpers\MobileAppIcons::path()) }}" alt="Escudo de FAB" width="88" height="88">
         <h1>FAB Movil, siempre a mano</h1>
         <p>Calendario, inscripciones, resultados en vivo y rankings. Ingresá con tu cuenta para acceder a las funciones que tengas habilitadas.</p>
         <div class="pwa-install-actions">

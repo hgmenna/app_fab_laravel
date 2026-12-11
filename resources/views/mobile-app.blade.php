@@ -12,7 +12,7 @@
 <a class="skip" href="#calendario">Ir al calendario</a>
 <header class="masthead">
     <div class="wrap header-inner">
-        <img src="{{ asset('fab-mobile/icon-192.png') }}" alt="" width="42" height="42">
+        <img src="{{ asset(\App\Helpers\MobileAppIcons::path()) }}" alt="" width="42" height="42">
         <div><strong aria-label="Federación Argentina de Billar">FAB Movil</strong><small>Federación Argentina de Billar</small></div>
         <details class="app-navigation">
             <summary>☰ Menú</summary>
@@ -31,7 +31,7 @@
 </header>
 <main class="wrap">
 <aside class="pwa-install-banner" data-pwa-browser-only>
-    <img src="{{ asset('fab-mobile/icon-192.png') }}" alt="" width="40" height="40">
+    <img src="{{ asset(\App\Helpers\MobileAppIcons::path()) }}" alt="" width="40" height="40">
     <div><strong>FAB Movil en tu celular</strong><small>Instalá la app desde este enlace.</small></div>
     <a class="button" href="{{ route('mobile-app.install') }}">Instalar</a>
 </aside>
