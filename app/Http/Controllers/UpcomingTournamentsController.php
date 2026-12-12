@@ -69,7 +69,7 @@ class UpcomingTournamentsController extends Controller
             ->withCount('registrations');
 
         match ($view) {
-            'proximos' => $query->whereDate('start_date', '>', $today),
+            'proximos' => $query->whereDate('end_date', '>', $today),
             'en-curso' => $query->whereDate('start_date', '<=', $today)
                 ->where(fn ($builder) => $builder->whereDate('end_date', '>=', $today)
                     ->orWhereNull('end_date')->whereDate('start_date', $today)),
