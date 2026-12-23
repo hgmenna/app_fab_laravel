@@ -342,6 +342,9 @@ class TournamentForm
                                     ->helperText('Si lo desactivás, las inscripciones quedan sin horario. Podrás armar zonas preliminares y asignar horarios desde las zonas definitivas.')
                                     ->columnSpanFull(),
                                 Hidden::make('categories')->default([]),
+                                TextInput::make('registration_capacity')->label('Cupo máximo de inscripciones')
+                                    ->integer()->minValue(1)->nullable()->placeholder('Ilimitado')
+                                    ->columnSpan(4),
 
                                 Toggle::make('is_payment_enabled')
                                     ->label('Requiere Pago')

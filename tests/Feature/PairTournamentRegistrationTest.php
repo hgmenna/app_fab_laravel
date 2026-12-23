@@ -7,6 +7,75 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
+/** Configura cupos sin horarios y sus columnas para probar el flujo real de persistencia. */
+function registrationCapacityFixture(?int $limit, bool $mayExceed = false): \App\Models\Tournament
+{
+    Schema::table('tournaments', function (Blueprint $table): void {
+        $table->unsignedInteger('registration_capacity')->nullable();
+        $table->boolean('registration_selects_slot')->default(false);
+        $table->boolean('is_payment_enabled')->default(false);
+    });
+    Schema::table('tournament_registrations', function (Blueprint $table): void {
+        $table->boolean('is_waitlisted')->default(false);
+        $table->string('payment_status')->nullable();
+    });
+    DB::table('tournaments')->where('id', 1)->update(['registration_capacity' => $limit]);
+    $policy = Mockery::mock(\App\Services\TournamentRegistrationCapacity::class)->makePartial();
+    $policy->shouldReceive('mayExceed')->andReturn($mayExceed);
+    app()->instance(\App\Services\TournamentRegistrationCapacity::class, $policy);
+
+    return \App\Models\Tournament::findOrFail(1);
+}
+
+it('approves unlimited unpaid registrations without selecting a time', function () {
+    $tournament = registrationCapacityFixture(null);
+    foreach ([1, 2, 3] as $playerId) {
+        $registration = TournamentRegistration::create(['tournament_id' => 1, 'tournament_modality_id' => 2, 'player_ids' => [$playerId]]);
+        expect($registration->status)->toBe('aprobado')->and($registration->fresh()->is_waitlisted)->toBeFalse();
+    }
+    expect($tournament->registrationDefaultStatus(null))->toBe('aprobado');
+});
+
+it('blocks unprivileged overflow even when the submitted status is approved', function () {
+    $tournament = registrationCapacityFixture(1);
+    TournamentRegistration::create(['tournament_id' => 1, 'tournament_modality_id' => 2, 'player_ids' => [1]]);
+    expect($tournament->registrationDefaultStatus(null))->toBe('pendiente');
+    expect(fn () => TournamentRegistration::create(['tournament_id' => 1, 'tournament_modality_id' => 2, 'player_ids' => [2], 'status' => 'aprobado']))
+        ->toThrow(ValidationException::class);
+    expect(TournamentRegistration::count())->toBe(1);
+});
+
+it('keeps authorized overflow pending and does not reserve capacity for the waiting list', function () {
+    $tournament = registrationCapacityFixture(1, true);
+    $first = TournamentRegistration::create(['tournament_id' => 1, 'tournament_modality_id' => 2, 'player_ids' => [1]]);
+    $waiting = TournamentRegistration::create(['tournament_id' => 1, 'tournament_modality_id' => 2, 'player_ids' => [2], 'status' => 'aprobado']);
+    expect($waiting->status)->toBe('pendiente')->and($waiting->fresh()->is_waitlisted)->toBeTrue();
+    $first->update(['status' => 'rechazado']);
+    expect($tournament->registrationDefaultStatus(null))->toBe('aprobado');
+    $waiting->update(['status' => 'aprobado']);
+    expect($waiting->fresh()->status)->toBe('aprobado')->and($waiting->is_waitlisted)->toBeFalse();
+});
+
+it('reserves a place while awaiting payment and approves only after payment is credited', function () {
+    $tournament = registrationCapacityFixture(1, true);
+    DB::table('tournaments')->where('id', $tournament->id)->update(['is_payment_enabled' => true]);
+    $registration = TournamentRegistration::create(['tournament_id' => 1, 'tournament_modality_id' => 2, 'player_ids' => [1], 'status' => 'aprobado']);
+    expect($registration->status)->toBe('pendiente')->and($registration->fresh()->is_waitlisted)->toBeFalse();
+    $waiting = TournamentRegistration::create(['tournament_id' => 1, 'tournament_modality_id' => 2, 'player_ids' => [2]]);
+    expect($waiting->is_waitlisted)->toBeTrue();
+    $registration->update(['payment_status' => 'paid', 'status' => 'aprobado']);
+    expect($registration->fresh()->status)->toBe('aprobado');
+    $waiting->update(['payment_status' => 'paid', 'status' => 'aprobado']);
+    expect($waiting->fresh()->status)->toBe('pendiente');
+});
+
+it('requires the overflow permission in the discipline of the selected tournament', function () {
+    $user = Mockery::mock(\App\Models\User::class)->makePartial();
+    $user->shouldReceive('canGloballyOrForDiscipline')->with('RegisterBeyondCapacityTournament', 7)->once()->andReturn(false);
+    $tournament = (new \App\Models\Tournament)->forceFill(['discipline_id' => 7]);
+    expect((new \App\Services\TournamentRegistrationCapacity)->mayExceed($tournament, $user))->toBeFalse();
+});
+
 beforeEach(function () {
     config(['app.key' => 'base64:'.base64_encode(str_repeat('a', 32))]);
     $payments = Mockery::mock(\App\Services\BankTransferService::class);
@@ -1114,8 +1183,8 @@ it('defaults approval only for the creator or super administrator and keeps paid
     $tournament = (new \App\Models\Tournament)->forceFill(['created_by' => 12, 'is_payment_enabled' => false]);
     expect($tournament->registrationDefaultStatus($creator))->toBe('aprobado')
         ->and($tournament->registrationDefaultStatus($admin))->toBe('aprobado')
-        ->and($tournament->registrationDefaultStatus($other))->toBe('pendiente')
-        ->and($tournament->registrationDefaultStatus(null))->toBe('pendiente');
+        ->and($tournament->registrationDefaultStatus($other))->toBe('aprobado')
+        ->and($tournament->registrationDefaultStatus(null))->toBe('aprobado');
     $tournament->is_payment_enabled = true;
     expect($tournament->registrationDefaultStatus($creator))->toBe('pendiente')
         ->and($tournament->registrationDefaultStatus($admin))->toBe('pendiente');

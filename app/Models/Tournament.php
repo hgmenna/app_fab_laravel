@@ -24,6 +24,11 @@ class Tournament extends Model
             }
         });
         static::saving(function (Tournament $tournament): void {
+            if ($tournament->registration_capacity !== null && $tournament->registration_capacity < 1) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'registration_capacity' => 'El cupo debe ser mayor que cero o quedar vacío para inscripciones ilimitadas.',
+                ]);
+            }
             $type = $tournament->tournament_type_id
                 ? TournamentType::query()->with('discipline')->find($tournament->tournament_type_id)
                 : null;
@@ -55,6 +60,7 @@ class Tournament extends Model
         'registration_close_at',
         'registration_enabled',
         'registration_selects_slot',
+        'registration_capacity',
         'entry_fee',
         'venue_id',
         'organizer_club_id',
@@ -79,6 +85,7 @@ class Tournament extends Model
         'registration_close_at' => 'datetime',
         'registration_enabled' => 'boolean',
         'registration_selects_slot' => 'boolean',
+        'registration_capacity' => 'integer',
         'regulatory_override' => 'boolean',
         'regulatory_override_at' => 'datetime',
         'manual_route_checks' => 'array',
@@ -88,7 +95,7 @@ class Tournament extends Model
     ];
 
     /**
-     * Define la relación belongsTo con Discipline del modelo Tournament.
+     * Indica si se elige un turno al inscribirse o se asignan horarios posteriormente desde las zonas.
      */
     public function registrationSelectsSlot(): bool
     {
@@ -96,13 +103,12 @@ class Tournament extends Model
     }
 
     /**
-     * Define la relación belongsTo con Discipline del modelo Tournament.
+     * Consulta el estado inicial compartido: aprobado sin pago y con plaza; pendiente en los demás casos.
+     * El usuario se conserva en la firma por compatibilidad; la excepción de cupo se autoriza al guardar.
      */
     public function registrationDefaultStatus(?User $user): string
     {
-        return ! $this->is_payment_enabled && $user && ($user->hasRole('super-admin')
-            || ($this->created_by && (int) $this->created_by === (int) $user->getKey()))
-            ? 'aprobado' : 'pendiente';
+        return app(\App\Services\TournamentRegistrationCapacity::class)->defaultStatus($this);
     }
 
     /**

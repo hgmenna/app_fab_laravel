@@ -42,6 +42,7 @@ class TournamentRegistration extends Model
     protected $casts = [
         'tournament_slot_id' => 'integer',
         'price' => 'decimal:2',
+        'is_waitlisted' => 'boolean',
         'checked_in' => 'boolean',
         'result_instance_value' => 'integer',
         'player_ids' => 'array',
@@ -227,6 +228,10 @@ class TournamentRegistration extends Model
     protected static function booted()
     {
         static::saving(function (TournamentRegistration $registration) {
+            // Toda vía de alta o cambio de estado comparte la política bajo el bloqueo de save().
+            if (! $registration->exists || $registration->isDirty(['tournament_id', 'status', 'payment_status'])) {
+                app(\App\Services\TournamentRegistrationCapacity::class)->apply($registration, \Illuminate\Support\Facades\Auth::user());
+            }
             if ((! $registration->exists || $registration->isDirty(['tournament_modality_id', 'team_name']))
                 && ! $registration->tournament_modality_id && $registration->tournament_id) {
                 $ids = TournamentModality::query()->where('tournament_id', $registration->tournament_id)->limit(2)->pluck('id');

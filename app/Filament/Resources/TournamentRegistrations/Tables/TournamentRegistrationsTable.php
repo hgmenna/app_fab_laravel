@@ -132,6 +132,7 @@ class TournamentRegistrationsTable
                             : '—'),
                 TextColumn::make('status')
                     ->label('Estado')
+                    ->description(fn (TournamentRegistration $record): ?string => $record->is_waitlisted ? 'Fuera de cupo' : null)
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'pendiente' => 'warning',
